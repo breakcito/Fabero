@@ -23,6 +23,8 @@ interface RegistroSucursalProps {
   loadingProvincias: boolean;
   loadingDistritos: boolean;
   error: string;
+  /** `true` cuando el formulario es de edición (no de alta). */
+  isEdit?: boolean;
   onSave: () => void;
   onCancel: () => void;
 }
@@ -47,6 +49,7 @@ export const RegistroSucursal = ({
   loadingProvincias,
   loadingDistritos,
   error,
+  isEdit = false,
   onSave,
   onCancel,
 }: RegistroSucursalProps) => {
@@ -172,7 +175,7 @@ export const RegistroSucursal = ({
           size="xs"
           className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20 border-0 px-8"
         >
-          Registrar Sucursal
+          {isEdit ? "Guardar Cambios" : "Registrar Sucursal"}
         </Button>
       </Group>
     </Stack>

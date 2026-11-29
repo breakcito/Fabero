@@ -58,6 +58,14 @@ export const useSucursales = () => {
     setSucursales((prev) => [nueva, ...prev]);
   };
 
+  const onSucursalActualizada = (actualizada: RES_Sucursal) => {
+    setSucursales((prev) =>
+      prev.map((s) =>
+        s.id_sucursal === actualizada.id_sucursal ? actualizada : s,
+      ),
+    );
+  };
+
   return {
     sucursales,
     loading,
@@ -72,6 +80,7 @@ export const useSucursales = () => {
 
     // Handlers
     onSucursalCreada,
+    onSucursalActualizada,
     recargar: listar,
   };
 };

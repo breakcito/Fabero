@@ -77,9 +77,21 @@ export const useEmpresas = () => {
 
   const handleEmpresaActualizada = (actualizada: RES_Empresa) => {
     setEmpresas((prev) =>
-      prev.map((emp) =>
-        emp.id_empresa === actualizada.id_empresa ? actualizada : emp,
-      ),
+      prev.map((emp) => {
+        if (emp.id_empresa !== actualizada.id_empresa) return emp;
+
+        return {
+          ...emp,
+          ...actualizada,
+          // El conteo de cuentas no siempre viene en la respuesta de
+          // actualización: si falta se conserva el de la lista, para no
+          // dejar la tarjeta en "Sin cuentas".
+          cantidad_cuentas_bancarias:
+            actualizada.cantidad_cuentas_bancarias ??
+            emp.cantidad_cuentas_bancarias ??
+            0,
+        };
+      }),
     );
   };
 

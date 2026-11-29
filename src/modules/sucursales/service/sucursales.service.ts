@@ -26,4 +26,18 @@ export class SucursalesService {
     );
     return response;
   };
+
+  /**
+   * Actualizar los datos de una sucursal existente
+   */
+  public static actualizar_sucursal = async (
+    id: number,
+    data: DTO_RegistroSucursal,
+  ): Promise<IRespuesta<RES_Sucursal>> => {
+    const { data: response } = await api.put<IRespuesta<RES_Sucursal>>(
+      `${this.PATH}/${id}`,
+      data,
+    );
+    return response;
+  };
 }

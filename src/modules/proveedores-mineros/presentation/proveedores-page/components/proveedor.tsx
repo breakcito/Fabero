@@ -54,20 +54,20 @@ export const Proveedor = ({
         {
           accessor: "razon_social",
           title: "Proveedor",
-          width: 300,
+          width: 320,
           textAlign: "center",
           render: (r: ProveedorResponse) => (
             <div className="min-w-0 space-y-1.5">
-              <Tooltip label={r.razon_social} withArrow>
-                <Text
-                  size="sm"
-                  fw={500}
-                  lineClamp={1}
-                  className="text-zinc-100 cursor-default"
-                >
-                  {r.razon_social}
-                </Text>
-              </Tooltip>
+              {/* La razón social se muestra COMPLETA: se envuelve en varias
+                  líneas en vez de recortarse. */}
+              <Text
+                size="sm"
+                fw={500}
+                className="text-zinc-100 cursor-default break-words whitespace-normal"
+                style={{ overflowWrap: "anywhere" }}
+              >
+                {r.razon_social}
+              </Text>
               <Group gap={6} wrap="nowrap" justify="center">
                 <Badge
                   variant="light"

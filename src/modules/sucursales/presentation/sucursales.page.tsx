@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Button,
   TextInput,
@@ -15,6 +16,7 @@ import { RegistroSucursal } from "./registro-sucursal";
 import { useSucursales } from "../hooks/useSucursales";
 import { useRegistrarSucursal } from "../hooks/useRegistrarSucursal";
 import { SucursalCard } from "./sucursal-card";
+import type { RES_Sucursal } from "../service/sucursales.responses";
 
 export const SucursalesPage = () => {
   useTitlePage("Sucursales");
@@ -28,11 +30,26 @@ export const SucursalesPage = () => {
     openCreate,
     closeCreate,
     onSucursalCreada,
+    onSucursalActualizada,
   } = useSucursales();
 
+  const [sucursalAEditar, setSucursalAEditar] = useState<RES_Sucursal | null>(
+    null,
+  );
+
   const registro = useRegistrarSucursal({
-    onSuccess: onSucursalCreada,
-    onClose: closeCreate,
+    onSuccess: (s) => {
+      if (sucursalAEditar) {
+        onSucursalActualizada(s);
+      } else {
+        onSucursalCreada(s);
+      }
+    },
+    onClose: () => {
+      closeCreate();
+      setSucursalAEditar(null);
+    },
+    editingSucursal: sucursalAEditar,
   });
 
   return (
@@ -109,19 +126,31 @@ export const SucursalesPage = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {sucursalesFiltradas.map((sucursal) => (
-            <SucursalCard 
-              key={sucursal.id_sucursal} 
-              sucursal={sucursal} 
+            <SucursalCard
+              key={sucursal.id_sucursal}
+              sucursal={sucursal}
+              onEdit={(s) => {
+                setSucursalAEditar(s);
+                openCreate();
+              }}
             />
           ))}
         </div>
       )}
 
-      {/* Registration Modal */}
+      {/* Modal de alta / edición */}
       <ModalEstandar
         opened={openedCreate}
-        close={closeCreate}
-        title="Registrar Sucursal"
+        close={() => {
+          closeCreate();
+          setSucursalAEditar(null);
+          registro.reset();
+        }}
+        title={
+          sucursalAEditar
+            ? `Editar Sucursal: ${sucursalAEditar.nombre}`
+            : "Registrar Sucursal"
+        }
         size="md"
         validateClose
       >
@@ -145,9 +174,11 @@ export const SucursalesPage = () => {
           loadingProvincias={registro.loadingProvincias}
           loadingDistritos={registro.loadingDistritos}
           error={registro.error}
+          isEdit={registro.isEdit}
           onSave={registro.handleGuardar}
           onCancel={() => {
             closeCreate();
+            setSucursalAEditar(null);
             registro.reset();
           }}
         />

@@ -1,16 +1,19 @@
-import { Stack, Text, Badge } from "@mantine/core";
+import { Stack, Text, Badge, ActionIcon, Tooltip } from "@mantine/core";
 import {
   MapPinIcon,
   PhoneIcon,
   HomeModernIcon,
+  PencilSquareIcon,
 } from "@heroicons/react/24/outline";
 import type { RES_Sucursal } from "../service/sucursales.responses";
 
 interface SucursalCardProps {
   sucursal: RES_Sucursal;
+  /** Abre el modal de edición de la sucursal. */
+  onEdit?: (sucursal: RES_Sucursal) => void;
 }
 
-export const SucursalCard = ({ sucursal }: SucursalCardProps) => {
+export const SucursalCard = ({ sucursal, onEdit }: SucursalCardProps) => {
   // Construir la cadena de ubicación
   const ubicacion = [sucursal.departamento, sucursal.provincia, sucursal.distrito]
     .filter(Boolean)
@@ -36,15 +39,32 @@ export const SucursalCard = ({ sucursal }: SucursalCardProps) => {
             {sucursal.nombre}
           </Text>
         </div>
-        <Badge
-          variant="light"
-          color={sucursal.estado === "activo" || sucursal.estado === "Activo" ? "green" : "red"}
-          size="xs"
-          radius="md"
-          className="font-bold tracking-tight px-3 uppercase"
-        >
-          {sucursal.estado}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge
+            variant="light"
+            color={sucursal.estado === "activo" || sucursal.estado === "Activo" ? "green" : "red"}
+            size="xs"
+            radius="md"
+            className="font-bold tracking-tight px-3 uppercase"
+          >
+            {sucursal.estado}
+          </Badge>
+
+          {onEdit ? (
+            <Tooltip label="Editar Sucursal" withArrow>
+              <ActionIcon
+                variant="subtle"
+                color="indigo"
+                radius="xl"
+                size="sm"
+                aria-label="Editar Sucursal"
+                onClick={() => onEdit(sucursal)}
+              >
+                <PencilSquareIcon className="w-4 h-4" />
+              </ActionIcon>
+            </Tooltip>
+          ) : null}
+        </div>
       </div>
 
       {/* Content: Location, Address & Phone */}
