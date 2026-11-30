@@ -133,8 +133,6 @@ export const ModalEditarGuias = ({
   const remitenteBloqueado = bloqueados.includes("guia_remitente");
   const transportistaBloqueado = bloqueados.includes("guia_transportista");
 
-  const proveedores = recepcion.proveedores ?? [];
-
   /** Actualiza un bloque por su clave. */
   const actualizarGuia = (clave: string, patch: Partial<BloqueGuia>) => {
     setBloques((prev) =>
@@ -226,27 +224,14 @@ export const ModalEditarGuias = ({
         archivosPorPosicion,
       );
 
-      // El backend sincroniza la lista de proveedores de la carga
-      // (`proveedor_recepcion`) con las guías: se relee para dejar la fila
-      // al día.
-      const proveedoresActualizados =
-        await RecepcionUnidadesService.getProveedores(recepcion.id);
+      // Se relee la recepción: la fila del listado se repinta con lo que
+      // realmente quedó guardado (guías, archivos y proveedores).
+      const actualizada = await RecepcionUnidadesService.getRecepcion(
+        recepcion.id,
+      );
 
       notifySuccess("Guías actualizadas correctamente");
-      onGuardada({
-        ...recepcion,
-        guias: actualizadas,
-        proveedores: proveedoresActualizados,
-        id_proveedor_minero: proveedoresActualizados[0]?.id_proveedor ?? null,
-        proveedor_razon_social: proveedoresActualizados[0]?.razon_social ?? null,
-        proveedor_ruc: proveedoresActualizados[0]?.ruc ?? null,
-        guia_remitente:
-          actualizadas.find((g) => g.id_proveedor === proveedores[0]?.id_proveedor)
-            ?.guia_remitente ?? null,
-        guia_transportista:
-          actualizadas.find((g) => g.id_proveedor === proveedores[0]?.id_proveedor)
-            ?.guia_transportista ?? null,
-      });
+      onGuardada(actualizada);
       onClose();
     } catch (e) {
       console.error(e);

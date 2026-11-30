@@ -289,8 +289,15 @@ export const ModalRegistrarSalida = ({
           evidencias: evidenciasSalida,
         },
       );
+
+      // Se relee la recepción para que la fila muestre las guías de salida
+      // (y sus archivos) tal como quedaron guardadas.
+      const refrescada = await RecepcionUnidadesService.getRecepcion(
+        recepcion.id,
+      );
+
       notifySuccess("Salida de unidad registrada correctamente");
-      onGuardada(actualizada);
+      onGuardada(refrescada ?? actualizada);
       onClose();
     } catch (err: unknown) {
       console.error(err);

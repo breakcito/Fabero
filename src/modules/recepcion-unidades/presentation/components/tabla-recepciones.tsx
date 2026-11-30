@@ -40,6 +40,32 @@ interface Props {
   ) => void;
 }
 
+/**
+ * Botón para ver el archivo de una guía.
+ *
+ * Abre el archivo en otra pestaña. Si la guía no tiene archivo, no se
+ * muestra nada.
+ */
+const BotonVerArchivo = ({
+  url,
+  etiqueta,
+}: {
+  url?: string;
+  etiqueta: string;
+}) =>
+  url ? (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      title={`Ver archivo: ${etiqueta}`}
+      aria-label={`Ver archivo: ${etiqueta}`}
+      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-zinc-700 bg-zinc-800/70 text-zinc-400 transition-colors hover:border-indigo-500/40 hover:bg-indigo-500/10 hover:text-indigo-300"
+    >
+      <IconPaperclip size={13} />
+    </a>
+  ) : null;
+
 
 export const TablaRecepciones = ({
   recepciones,
@@ -478,21 +504,6 @@ export const TablaRecepciones = ({
               const proveedores = r.proveedores ?? [];
               const guias = r.guias ?? [];
 
-              /** Enlace al archivo de una guía (abre en otra pestaña). */
-              const archivoGuia = (url: string | undefined) =>
-                url ? (
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                    title="Ver archivo"
-                    aria-label="Ver archivo de la guía"
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-indigo-500/10 hover:text-indigo-300"
-                  >
-                    <IconPaperclip size={15} />
-                  </a>
-                ) : null;
-
               return (
                 <div className="flex flex-col items-stretch gap-2">
                   {/* Encabezado con el pencil de proveedores
@@ -525,7 +536,10 @@ export const TablaRecepciones = ({
                               {g.guia_remitente || "—"}
                             </span>
                           </span>
-                          {archivoGuia(g.guia_remitente_archivo?.url)}
+                          {BotonVerArchivo({
+                            url: g.guia_remitente_archivo?.url,
+                            etiqueta: "guía remitente de ingreso",
+                          })}
                         </div>
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-xs text-zinc-400">
@@ -534,7 +548,10 @@ export const TablaRecepciones = ({
                               {g.guia_transportista || "—"}
                             </span>
                           </span>
-                          {archivoGuia(g.guia_transportista_archivo?.url)}
+                          {BotonVerArchivo({
+                            url: g.guia_transportista_archivo?.url,
+                            etiqueta: "guía transportista de ingreso",
+                          })}
                         </div>
                       </div>
                     ))
@@ -573,21 +590,6 @@ export const TablaRecepciones = ({
               const guiasSalida = r.guias_salida ?? [];
               const proveedores = r.proveedores ?? [];
 
-              /** Enlace al archivo de una guía de salida. */
-              const archivoGuia = (url: string | undefined) =>
-                url ? (
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                    title="Ver archivo"
-                    aria-label="Ver archivo de la guía de salida"
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-indigo-500/10 hover:text-indigo-300"
-                  >
-                    <IconPaperclip size={15} />
-                  </a>
-                ) : null;
-
               return (
                 <div className="flex flex-col items-stretch gap-2">
                   {guiasSalida.length === 0 ? (
@@ -614,7 +616,10 @@ export const TablaRecepciones = ({
                               {g.guia_remitente || "—"}
                             </span>
                           </span>
-                          {archivoGuia(g.guia_remitente_archivo?.url)}
+                          {BotonVerArchivo({
+                            url: g.guia_remitente_archivo?.url,
+                            etiqueta: "guía remitente de salida",
+                          })}
                         </div>
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-xs text-zinc-400">
@@ -623,7 +628,10 @@ export const TablaRecepciones = ({
                               {g.guia_transportista || "—"}
                             </span>
                           </span>
-                          {archivoGuia(g.guia_transportista_archivo?.url)}
+                          {BotonVerArchivo({
+                            url: g.guia_transportista_archivo?.url,
+                            etiqueta: "guía transportista de salida",
+                          })}
                         </div>
                       </div>
                     ))

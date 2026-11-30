@@ -221,11 +221,15 @@ export const ModalEditarGuiasSalida = ({
         actualizadas,
         archivosPorPosicion,
       );
+
+      // Se relee la recepción: la fila del listado se repinta con lo que
+      // realmente quedó guardado (guías, archivos y proveedores).
+      const actualizada = await RecepcionUnidadesService.getRecepcion(
+        recepcion.id,
+      );
+
       notifySuccess("Guías de salida actualizadas correctamente");
-      onGuardada({
-        ...recepcion,
-        guias_salida: actualizadas,
-      });
+      onGuardada(actualizada);
       onClose();
     } catch (e) {
       console.error(e);

@@ -130,6 +130,17 @@ export const RecepcionUnidadesService = {
   },
 
   /**
+   * Obtener una recepción puntual (con guías, proveedores y archivos).
+   *
+   * Se usa después de modificar guías o la salida: la fila del listado se
+   * repinta con lo que realmente quedó guardado en el servidor.
+   */
+  getRecepcion: async (id: number): Promise<RecepcionUnidadResponse> => {
+    const { data } = await api.get(`/recepcion-unidades/${id}`);
+    return data.data;
+  },
+
+  /**
    * Registrar la salida de una unidad.
    *
    * Las guías de salida viajan como string JSON (el endpoint acepta FormData
