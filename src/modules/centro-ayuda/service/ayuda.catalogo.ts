@@ -14,21 +14,19 @@ import {
   IconTruckDelivery,
   IconTruckLoading,
 } from "@tabler/icons-react";
-import manifiesto, { type IArchivoAyuda } from "virtual:ayuda-videos";
-import type { IModuloAyuda, IconoModuloAyuda } from "./ayuda.responses";
+import type { IArchivoAyuda, IModuloAyuda, IconoModuloAyuda } from "./ayuda.responses";
 
 /**
  * Catálogo del Centro de Ayuda.
  *
- * Los videos NO se versionan en el código: viven en
- * `public/videos/ayuda/<carpeta-del-modulo>/` y se sirven como archivos
- * estáticos. Para agregar un tutorial basta con soltar el archivo en la carpeta
- * del módulo: el plugin `fabero:ayuda-videos` de `vite.config.ts` arma el
- * listado y la app lo consume sin tocar nada.
+ * Los videos viven en
+ * `src/presentation/assets/videos/ayuda/<carpeta-del-modulo>/` y se listan con
+ * `import.meta.glob`: para agregar un tutorial basta con soltar el archivo en
+ * la carpeta del módulo, sin tocar código ni reiniciar Vite.
  *
  * Estructura de la carpeta:
  *
- *   public/videos/ayuda/
+ *   src/presentation/assets/videos/ayuda/
  *     programacion de recepcion/
  *       programacion de unidad - registro.mp4   <- el video
  *       programacion de unidad - registro.jpg   <- thumbnail (opcional)
@@ -53,6 +51,30 @@ import type { IModuloAyuda, IconoModuloAyuda } from "./ayuda.responses";
  * (`"01 guias primer tramo registro"`), pero el parámetro `numero` tiene
  * prioridad.
  */
+
+/** Carpeta raiz de los videos, relativa a la raiz del proyecto. */
+const BASE_VIDEOS = "/src/presentation/assets/videos/ayuda/";
+
+/**
+ * Videos: URL publica de cada `.mp4` de los folders de modulo.
+ *
+ * OJO: `import.meta.glob` exige un patron literal (no se puede interpolar).
+ */
+const VIDEOS = import.meta.glob("/src/presentation/assets/videos/ayuda/**/*.mp4", {
+  query: "?url",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+
+/** Thumbnails: URL publica de cada imagen (mismo nombre base que el video). */
+const THUMBNAILS = import.meta.glob(
+  "/src/presentation/assets/videos/ayuda/**/*.{jpg,jpeg,png,webp}",
+  {
+    query: "?url",
+    import: "default",
+    eager: true,
+  },
+) as Record<string, string>;
 
 interface IVideoDefinido {
   /** Posición del video dentro del módulo (opcional). */
@@ -255,6 +277,49 @@ const normalizar = (texto: string): string =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+
+/** Nombre base de un archivo (sin extension). */
+const sinExtension = (archivo: string): string => archivo.replace(/\.[^.]+$/, "");
+
+/**
+ * Arma el manifiesto de videos: `{ "<carpeta-normalizada>": IArchivoAyuda[] }`.
+ *
+ * La carpeta sale de la ruta del archivo y el thumbnail se busca por el mismo
+ * nombre base (extension de imagen).
+ */
+const construirManifiesto = (): Record<string, IArchivoAyuda[]> => {
+  const thumbnails = new Map<string, string>();
+  for (const [ruta, url] of Object.entries(THUMBNAILS)) {
+    thumbnails.set(sinExtension(ruta.split("/").pop() ?? ruta).toLowerCase(), url);
+  }
+
+  const porCarpeta: Record<string, IArchivoAyuda[]> = {};
+
+  for (const [ruta, url] of Object.entries(VIDEOS)) {
+    const relativa = ruta.slice(BASE_VIDEOS.length);
+    const separador = relativa.lastIndexOf("/");
+    const carpeta = normalizar(relativa.slice(0, separador));
+    const archivo = relativa.slice(separador + 1);
+    const base = sinExtension(archivo);
+
+    (porCarpeta[carpeta] ??= []).push({
+      base,
+      url,
+      poster: thumbnails.get(base.toLowerCase()) ?? null,
+    });
+  }
+
+  for (const archivos of Object.values(porCarpeta)) {
+    archivos.sort((a, b) =>
+      a.base.localeCompare(b.base, "es", { numeric: true, sensitivity: "base" }),
+    );
+  }
+
+  return porCarpeta;
+};
+
+/** Videos encontrados en disco, agrupados por carpeta de módulo. */
+const manifiesto = construirManifiesto();
 
 /** Título deducido del nombre del archivo, para videos sin título en el catálogo. */
 const tituloDesdeArchivo = (base: string): string => {

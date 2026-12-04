@@ -7,12 +7,27 @@ import type { IconCalendarPlus } from "@tabler/icons-react";
 export type IconoModuloAyuda = typeof IconCalendarPlus;
 
 /**
+ * Archivo de video (y su thumbnail) encontrado en disco.
+ *
+ * El listado se arma con `import.meta.glob` sobre
+ * `src/presentation/assets/videos/ayuda/<carpeta>/`, asi que un video solo
+ * entra al catalogo si su archivo existe: `url` siempre esta presente.
+ */
+export interface IArchivoAyuda {
+  /** Nombre base del archivo (sin extension). */
+  base: string;
+  /** URL publica del video. */
+  url: string;
+  /** URL publica del thumbnail, o null si no hay imagen con el mismo nombre base. */
+  poster: string | null;
+}
+
+/**
  * Video de ayuda.
  *
- * El archivo y su thumbnail se resuelven en el modulo virtual
- * `virtual:ayuda-videos` (plugin `fabero:ayuda-videos` de `vite.config.ts`),
- * que lista lo que hay en `public/videos/ayuda/<carpeta>/`. Un video solo
- * entra al catalogo si su archivo existe, asi que `url` siempre esta presente.
+ * El archivo y su thumbnail se resuelven con `import.meta.glob` sobre
+ * `src/presentation/assets/videos/ayuda/<carpeta>/`. Un video solo entra al
+ * catalogo si su archivo existe, asi que `url` siempre esta presente.
  */
 export interface IVideoAyuda {
   /** Nombre base del archivo (sin extension). */

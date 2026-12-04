@@ -4,13 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 3500",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview",
-    "ayuda:faststart": "node scripts/ayuda-faststart.mjs",
-    "predev": "npm run ayuda:faststart",
-    "prebuild": "npm run ayuda:faststart"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
