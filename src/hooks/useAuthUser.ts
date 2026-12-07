@@ -20,7 +20,8 @@ export const useAuthUser = () => {
 
   /**
    * Permisos especificos del usuario logueado.
-   * Array vacio = sin restricciones adicionales (solo manda el rol).
+   * Lista de CÓDIGOS concedidos: si el código no está en la lista, el
+   * usuario NO tiene ese acceso.
    */
   const permisos = useMemo(
     () => usuario?.permisos ?? [],
@@ -45,14 +46,12 @@ export const useAuthUser = () => {
     const universallyAllowed = ["/", "/home", "/perfil", "/system", "/centro-ayuda"];
     if (universallyAllowed.includes(location.pathname)) return true;
 
-    // Permisos especificos por usuario: si el permiso de esta ruta esta
-    // listado y denegado, no se permite el acceso.
+    // Permisos especificos por usuario: la lista es blanca. Si esta ruta
+    // esta protegida por un permiso que el usuario no tiene en su lista,
+    // no se permite el acceso.
     const rutaEfectiva = RUTAS_LEGACY[location.pathname] ?? location.pathname;
     const codigoPermiso = PERMISO_POR_RUTA[rutaEfectiva];
-    if (codigoPermiso) {
-      const entrada = permisos.find((p) => p.codigo === codigoPermiso);
-      if (entrada && !entrada.decision) return false;
-    }
+    if (codigoPermiso && !permisos.includes(codigoPermiso)) return false;
 
     // Si el menú aún no carga pero está autenticado, permitimos el paso inicial.
     if (!menu || menu.length === 0) return true;
@@ -83,14 +82,10 @@ export const useAuthUser = () => {
   /**
    * Indica si el usuario tiene un permiso específico.
    *
-   * Si el permiso no está listado en `usuario.permisos`, no se restringe
-   * (solo manda el rol). Si está listado, gana su `decision`.
+   * Lista blanca: solo tiene el permiso si su código está en la lista.
    */
   const tienePermiso = useCallback(
-    (codigo: string) => {
-      const entrada = permisos.find((p) => p.codigo === codigo);
-      return entrada ? entrada.decision : true;
-    },
+    (codigo: string) => permisos.includes(codigo),
     [permisos],
   );
 

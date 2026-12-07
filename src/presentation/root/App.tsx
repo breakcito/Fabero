@@ -6,6 +6,7 @@ import { PublicRoute } from "./publicRoute.tsx";
 // import { PlaceholderPage } from "../pages/placeholder.page.tsx";
 // Vistas
 import { LoginPage } from "../../modules/login/presentation/login.page.tsx";
+import { LoginClientesPage } from "../../modules/login-clientes/presentation/login-clientes.page.tsx";
 import { HomePage } from "../pages/home/home.page.tsx";
 import { HomeGateway } from "../pages/home/home.gateway.tsx";
 import { EmpresasPage } from "../../modules/empresas/presentation/empresas.page.tsx";
@@ -83,6 +84,8 @@ export const App = () => {
         }
       >
         <Route path="/login" element={<LoginPage />} />
+        {/* Portal de clientes (acceso restringido a cuentas tipo Cliente) */}
+        <Route path="/login-clientes" element={<LoginClientesPage />} />
       </Route>
 
       {/* Ruta oculta de auditoría (Sin layout) */}

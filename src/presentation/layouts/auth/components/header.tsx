@@ -3,6 +3,7 @@ import { ActionIcon, Select, Tooltip } from "@mantine/core";
 import { Bars3Icon } from "@heroicons/react/24/outline";
 import { IconHeadset } from "@tabler/icons-react";
 import { UserMenu } from "./user-menu";
+import { SoloLecturaBadge } from "./solo-lectura-badge";
 import { IndicadorTipoCambio } from "./header-indicadores/indicador-tipo-cambio";
 import { IndicadorPrecioInter } from "./header-indicadores/indicador-precio-inter";
 import { useTitlePage } from "../../../../hooks/useTitlePage";
@@ -113,6 +114,9 @@ export const Header = ({ onMenuToggle }: HeaderProps) => {
             <IndicadorPrecioInter />
           </>
         )}
+
+        {/* Aviso de vista de solo lectura (nivel Visor) */}
+        <SoloLecturaBadge />
 
         {/* Acceso al Centro de Ayuda (tutoriales en video). Se abre en una
             pestaña aparte para no perder el módulo en el que se está trabajando. */}

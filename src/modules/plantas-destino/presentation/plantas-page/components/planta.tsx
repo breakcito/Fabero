@@ -51,16 +51,11 @@ export const Planta = ({
         },
         {
           accessor: "razon_social",
-          title: "Planta Destino",
-          width: 280,
+          title: "Cliente",
+          width: 350,
           render: (r: PlantaDestinoResponse) => (
             <Group gap="sm">
-              <ThemeIcon
-                variant="light"
-                color="indigo"
-                radius="xl"
-                size="lg"
-              >
+              <ThemeIcon variant="light" color="indigo" radius="xl" size="lg">
                 <IconBuilding className="w-5 h-5" />
               </ThemeIcon>
               <div>
@@ -77,7 +72,7 @@ export const Planta = ({
         {
           accessor: "cantidad_cuentas",
           title: "Cuentas",
-          width: 150,
+          width: 200,
           textAlign: "center",
           render: (r: PlantaDestinoResponse) => (
             <Group gap="xs" justify="center" wrap="nowrap">
@@ -139,6 +134,7 @@ export const Planta = ({
         {
           accessor: "direccion",
           title: "Dirección",
+          width: 360,
           render: (r: PlantaDestinoResponse) => (
             <Text
               size="sm"
@@ -211,7 +207,14 @@ export const Planta = ({
                   </ActionIcon>
                 </Tooltip>
 
-                <Tooltip label={r.estado === EstadoBase.Activo ? "Inactivar Planta" : "Activar Planta"} withArrow>
+                <Tooltip
+                  label={
+                    r.estado === EstadoBase.Activo
+                      ? "Inactivar Planta"
+                      : "Activar Planta"
+                  }
+                  withArrow
+                >
                   <ActionIcon
                     variant="subtle"
                     color={r.estado === EstadoBase.Activo ? "orange" : "green"}

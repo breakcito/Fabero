@@ -17,7 +17,7 @@ Cada módulo vive en `src/modules/<nombre>/` y expone una ruta propia registrada
 | `/areas_cargos` | Organigrama (áreas y cargos) | `organigrama` |
 | `/trabajadores` | Personal (Trabajadores) | `personal` |
 | `/roles` | Roles | `roles` |
-| `/cuentas` | Cuentas (Usuarios y Cuentas) | `cuentas` |
+| `/cuentas` | Cuentas (Usuarios Internos y Cuentas de Clientes) | `cuentas` |
 | `/perfil` | Perfil | `perfil` |
 | `/proveedores-mineros` | Proveedores Mineros | `proveedores-mineros` |
 | `/plantas-destino` | Plantas Destino | `plantas-destino` |
@@ -44,8 +44,9 @@ Cada módulo vive en `src/modules/<nombre>/` y expone una ruta propia registrada
 | `/system` | Sistema (configuración del árbol de navegación) | `system` |
 | `/centro-ayuda` | Centro de Ayuda | `centro-ayuda` |
 
-Además: `/login` (pública, `login`) y `/modo-auditoria` (ruta oculta sin layout,
-`modo-auditoria`). `/home/acciones` conserva los accesos rápidos del home (legacy).
+Además: `/login` (pública, `login`), `/login-clientes` (pública, portal de
+clientes) y `/modo-auditoria` (ruta oculta sin layout, `modo-auditoria`).
+`/home/acciones` conserva los accesos rápidos del home (legacy).
 
 ### Catálogos transversales (sin página propia)
 
@@ -244,6 +245,44 @@ Un proveedor puede tener varios **contactos** (personas con nombre, DNI, teléfo
 - **Service**: `ProveedoresService.getContactosProveedor / crearContactoProveedor / editarContactoProveedor / eliminarContactoProveedor` y `getContactoDocumento`.
 - **En los documentos** (orden de compra): se pide el contacto al backend con `GET /proveedores/{id}/contacto-documento`. Si el proveedor **no tiene contactos registrados**, el backend **replica los datos del propio proveedor** (razón social, teléfono y correo) y el documento los imprime igual. Si el contacto existe pero le falta el teléfono o el correo, se completan con los del proveedor.
 - `ProveedorResponse` trae `cantidad_contactos` (lo calcula el backend en el listado).
+
+## Cuentas de usuario (`src/modules/cuentas`)
+
+El módulo tiene **dos vistas** con un segmented control (`Internos` / `Clientes`)
+a la izquierda de los filtros.
+
+| | Internos | Clientes |
+|---|---|---|
+| Identidad | un `empleado` | una `planta_destino` (`id_cliente`) |
+| `usuario.tipo` | `Interno` | `Cliente` |
+| Identificador extra | `codigo` (código del trabajador) | — |
+| Clave | solo hasheada | hasheada **y** en claro (`password_plano`), visible en la ficha |
+| Username | libre | autocompletado con el RUC del cliente (editable) |
+| Acceso por vista | Visor / Editor configurable | siempre **Visor** (no se muestra el selector) |
+
+- **Permisos**: `usuario.permisos` es una **lista de códigos** (`["ver_dashboard"]`).
+  Es una lista blanca: si el código está en la lista, el usuario tiene el acceso;
+  si no, no lo tiene. Un permiso nuevo no se concede a nadie hasta que se asigne
+  explícitamente. `useAuthUser().tienePermiso(codigo)` implementa la regla.
+- **Acceso por vista**: cada vista del árbol (menu / submenu / modulo) tiene un
+  nivel `Visor` o `Editor` guardado en `acceso_usuario`. El **rol** decide a qué
+  vistas llega el usuario; `acceso_usuario` decide el nivel. **Sin fila, el
+  nivel por defecto es `Visor`** (se consulta, no se escribe): hay que
+  conceder `Editor` explícitamente. La ficha de la cuenta solo muestra las
+  vistas a las que el rol tiene acceso (se piden con `GET /roles/permisos/{id_rol}`)
+  e incluye los atajos "Todo Editor" / "Todo Visor" para asignar el nivel a
+  todas de una vez. El backend guarda el resto de vistas como `Visor`
+  (fallback), de modo que el dato queda explícito para toda vista.
+- **Bloqueo de escrituras**: el interceptor de `src/service/_api.ts` rechaza
+  POST/PUT/PATCH/DELETE cuando la vista actual es `Visor`. El header muestra la
+  insignia "Solo lectura". `useNivelAcceso()` expone `nivel`, `esEditor` y
+  `soloLectura` para ocultar botones de escritura vista por vista.
+
+## Login de clientes (`src/modules/login-clientes`)
+
+Ruta pública `/login-clientes` (`POST /api/login/clientes`): solo admite cuentas
+de tipo `Cliente`. La sesión usa el mismo store de autenticación, así que el
+cliente entra en la app con el menú de su rol y todas sus vistas en `Visor`.
 
 ## Catálogo Mantine v8 (instalado)
 

@@ -20,9 +20,10 @@ const DashboardFallback = () => (
 /**
  * Puerta de entrada de "/home".
  *
- * Con el permiso `ver_dashboard` concedido se muestra el Dashboard de
- * indicadores; si está denegado, el usuario ve la pantalla de Inicio con
- * los accesos rápidos en lugar de una pantalla bloqueada.
+ * La lista de permisos del usuario es blanca: si `ver_dashboard` está en su
+ * lista, se muestra el Dashboard de indicadores; si no, el usuario ve la
+ * pantalla de Inicio con los accesos rápidos en lugar de una pantalla
+ * bloqueada.
  */
 export const HomeGateway = () => {
   const { tienePermiso } = useAuthUser();

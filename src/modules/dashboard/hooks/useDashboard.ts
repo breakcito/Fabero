@@ -58,13 +58,11 @@ export const useDashboard = () => {
   const idSucursal = sucursal?.id_sucursal ?? null;
 
   /**
-   * Permiso `ver_dashboard`. Si está denegado no se piden los indicadores.
+   * Permiso `ver_dashboard`. Lista blanca: si el código no está en la lista
+   * del usuario, no se piden los indicadores.
    */
   const permisos = useAuthStore((state) => state.usuario?.permisos);
-  const puedeVerDashboard = (() => {
-    const entrada = permisos?.find((p) => p.codigo === "ver_dashboard");
-    return entrada ? entrada.decision : true;
-  })();
+  const puedeVerDashboard = permisos?.includes("ver_dashboard") ?? false;
 
   const load = useCallback(async () => {
     if (!puedeVerDashboard) return;

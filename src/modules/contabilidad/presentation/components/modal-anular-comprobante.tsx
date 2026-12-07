@@ -112,7 +112,7 @@ export const ModalAnularComprobante = ({
           </Text>
           <Group justify="space-between" gap="xs">
             <Text size="xs" c="dimmed">
-              {isVenta ? "Planta Destino" : "Proveedor"}
+              {isVenta ? "Cliente" : "Proveedor"}
             </Text>
             <Text size="xs" c="white" fw={600}>
               {entidadNombre}

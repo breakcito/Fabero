@@ -6,9 +6,9 @@ import {
   Group,
   PasswordInput,
   MultiSelect,
-  Switch,
   Text,
   Loader,
+  Alert,
 } from "@mantine/core";
 import {
   UserIcon,
@@ -16,24 +16,35 @@ import {
   IdentificationIcon,
   KeyIcon,
   BuildingOfficeIcon,
+  TagIcon,
+  ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
-import { useRegistroCuenta } from "../hooks/useRegistroCuenta";
+import { useRegistroCuentaInterno } from "../hooks/useRegistroCuentaInterno";
 import type {
   RES_Cuenta,
   RES_RolDisponible,
 } from "../service/cuentas.responses";
 import type { RES_Empleado } from "../../../service/responses/empleado";
 import type { RES_Sucursal } from "../../sucursales/service/sucursales.responses";
+import type { RES_MenuEstructura } from "../../roles/service/roles.responses";
+import { AccesosUsuario } from "./accesos-usuario";
 
 interface RegistroCuentaProps {
   cuentaEdit: RES_Cuenta | null;
   onClose: () => void;
-  refresh: () => void;
+  refresh: (conEmpleados?: boolean) => void;
   roles: RES_RolDisponible[];
   empleadosSinCuenta: RES_Empleado[];
   sucursalesDisponibles: RES_Sucursal[];
+  estructuraPermisos: RES_MenuEstructura[];
+  loadingEstructura: boolean;
+  errorEstructura: string;
+  onRecargarEstructura: () => void;
 }
 
+/**
+ * Alta / edición de una cuenta de usuario INTERNO (trabajador).
+ */
 export const RegistroCuenta = ({
   cuentaEdit,
   onClose,
@@ -41,17 +52,25 @@ export const RegistroCuenta = ({
   roles,
   empleadosSinCuenta,
   sucursalesDisponibles,
+  estructuraPermisos,
+  loadingEstructura,
+  errorEstructura,
+  onRecargarEstructura,
 }: RegistroCuentaProps) => {
   const {
     form,
     updateForm,
-    togglePermiso,
+    accesos,
+    setAccesos,
+    nodosPermitidos,
+    loadingRol,
+    loadingAccesos,
     catalogo,
     loadingCatalogo,
     loading,
     handleGuardar,
     isEdit,
-  } = useRegistroCuenta(cuentaEdit, onClose, refresh);
+  } = useRegistroCuentaInterno(cuentaEdit, onClose, refresh);
 
   const fieldClasses = {
     input:
@@ -69,8 +88,9 @@ export const RegistroCuenta = ({
             isEdit && cuentaEdit
               ? [
                   {
-                    value: cuentaEdit.id_empleado.toString(),
-                    label: `${cuentaEdit.nombre_empleado} ${cuentaEdit.apellido_empleado}`,
+                    value: String(cuentaEdit.id_empleado),
+                    label:
+                      `${cuentaEdit.nombre_empleado ?? ""} ${cuentaEdit.apellido_empleado ?? ""}`.trim(),
                   },
                 ]
               : empleadosSinCuenta.map((e: RES_Empleado) => ({
@@ -87,6 +107,7 @@ export const RegistroCuenta = ({
           leftSection={<IdentificationIcon className="w-4 h-4 text-zinc-500" />}
           classNames={fieldClasses}
           searchable
+          comboboxProps={{ withinPortal: true }}
         />
 
         <Select
@@ -103,7 +124,9 @@ export const RegistroCuenta = ({
           withAsterisk
           leftSection={<ShieldCheckIcon className="w-4 h-4 text-zinc-500" />}
           classNames={fieldClasses}
-          disabled={isEdit || loading}
+          disabled={loading}
+          searchable
+          comboboxProps={{ withinPortal: true }}
         />
       </Group>
 
@@ -118,9 +141,8 @@ export const RegistroCuenta = ({
           withAsterisk
           leftSection={<UserIcon className="w-4 h-4 text-zinc-500" />}
           classNames={fieldClasses}
-          disabled={isEdit || loading}
+          disabled={loading}
         />
-
         <PasswordInput
           label={isEdit ? "Nueva Contraseña" : "Contraseña"}
           placeholder={isEdit ? "Nueva contraseña..." : "Mínimo 6 caracteres"}
@@ -140,29 +162,46 @@ export const RegistroCuenta = ({
         />
       </Group>
 
-      <MultiSelect
-        label="Sucursales Asociadas"
-        placeholder="Seleccione las sucursales"
-        data={sucursalesDisponibles.map((s) => ({
-          value: s.id_sucursal.toString(),
-          label: s.nombre,
-        }))}
-        value={form.sucursales.map(String)}
-        onChange={(val) => updateForm({ sucursales: val.map(Number) })}
-        radius="lg"
-        leftSection={<BuildingOfficeIcon className="w-4 h-4 text-zinc-500" />}
-        classNames={fieldClasses}
-        disabled={loading}
-        searchable
-        clearable
-        hidePickedOptions
-      />
+      <Group grow>
+        <TextInput
+          label="Código"
+          placeholder="Ej: A-014"
+          value={form.codigo}
+          onChange={(e) => updateForm({ codigo: e.currentTarget.value })}
+          radius="lg"
+          leftSection={<TagIcon className="w-4 h-4 text-zinc-500" />}
+          classNames={fieldClasses}
+          disabled={loading}
+        />
+        <MultiSelect
+          label="Sucursales Asociadas"
+          placeholder="Seleccione las sucursales"
+          data={sucursalesDisponibles.map((s) => ({
+            value: s.id_sucursal.toString(),
+            label: s.nombre,
+          }))}
+          value={form.sucursales.map(String)}
+          onChange={(val) => updateForm({ sucursales: val.map(Number) })}
+          radius="lg"
+          leftSection={<BuildingOfficeIcon className="w-4 h-4 text-zinc-500" />}
+          classNames={fieldClasses}
+          disabled={loading}
+          searchable
+          clearable
+          hidePickedOptions
+          comboboxProps={{ withinPortal: true }}
+        />
+      </Group>
 
       {/* Permisos específicos del usuario */}
       <div className="rounded-2xl border border-zinc-800 bg-zinc-950/40 p-4 space-y-3">
         <div className="flex items-center gap-2">
           <ShieldCheckIcon className="w-4 h-4 text-indigo-400" />
-          <Text size="xs" fw={700} className="text-zinc-300 uppercase tracking-widest">
+          <Text
+            size="xs"
+            fw={700}
+            className="text-zinc-300 uppercase tracking-widest"
+          >
             Permisos
           </Text>
         </div>
@@ -175,29 +214,66 @@ export const RegistroCuenta = ({
             </Text>
           </Group>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
-            {catalogo.map((item) => {
-              const permiso = form.permisos.find((p) => p.codigo === item.codigo);
-              return (
-                <Switch
-                  key={item.codigo}
-                  size="xs"
-                  color="indigo"
-                  radius="lg"
-                  label={item.nombre}
-                  checked={permiso?.decision ?? false}
-                  onChange={(e) =>
-                    togglePermiso(item.codigo, e.currentTarget.checked)
-                  }
-                  disabled={loading}
-                  classNames={{
-                    label: "text-zinc-300 text-xs",
-                    track: "cursor-pointer",
-                  }}
-                />
-              );
-            })}
-          </div>
+          <MultiSelect
+            placeholder="Seleccione los permisos concedidos"
+            data={catalogo.map((item) => ({
+              value: item.codigo,
+              label: item.nombre,
+            }))}
+            value={form.permisos}
+            onChange={(val) => updateForm({ permisos: val })}
+            size="sm"
+            radius="lg"
+            searchable
+            clearable
+            hidePickedOptions
+            comboboxProps={{ withinPortal: true }}
+            classNames={fieldClasses}
+            disabled={loading}
+          />
+        )}
+      </div>
+
+      {/* Nivel de acceso por vista */}
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-950/40 p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheckIcon className="w-4 h-4 text-teal-400" />
+          <Text
+            size="xs"
+            fw={700}
+            className="text-zinc-300 uppercase tracking-widest"
+          >
+            Acceso por vista
+          </Text>
+        </div>
+
+        {errorEstructura ? (
+          <Alert
+            variant="light"
+            color="red"
+            icon={<ExclamationTriangleIcon className="w-4 h-4" />}
+            className="text-xs"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span>{errorEstructura}</span>
+              <Button
+                size="compact-xs"
+                variant="light"
+                color="red"
+                onClick={onRecargarEstructura}
+              >
+                Reintentar
+              </Button>
+            </div>
+          </Alert>
+        ) : (
+          <AccesosUsuario
+            estructura={estructuraPermisos}
+            nodosPermitidos={nodosPermitidos}
+            loading={loadingAccesos || loadingEstructura || loadingRol}
+            accesos={accesos}
+            onChange={setAccesos}
+          />
         )}
       </div>
 

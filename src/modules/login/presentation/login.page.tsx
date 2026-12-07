@@ -1,9 +1,7 @@
 import { TextInput, PasswordInput, Button } from "@mantine/core";
 import { IconUser, IconLock } from "@tabler/icons-react";
-import {
-  FaberoLogo,
-  Wallpapers,
-} from "../../../presentation/assets/imports";
+
+import { FaberoLogo, Wallpapers } from "../../../presentation/assets/imports";
 import { useLogin } from "../hooks/useLogin";
 import { motion } from "motion/react";
 
@@ -35,8 +33,9 @@ export const LoginPage = () => {
         return (
           <div
             key={index}
-            className={`absolute inset-0 w-full h-full transition-opacity duration-1000 ease-in-out ${isActive ? "opacity-100" : "opacity-0"
-              }`}
+            className={`absolute inset-0 w-full h-full transition-opacity duration-1000 ease-in-out ${
+              isActive ? "opacity-100" : "opacity-0"
+            }`}
           >
             <img
               src={bg}
@@ -118,7 +117,7 @@ export const LoginPage = () => {
                 className="mx-auto mb-8 mt-3 h-8 sm:h-14 w-auto drop-shadow-md"
               />
               <p className="text-[10px] sm:text-xs text-zinc-400 font-medium tracking-[0.2em] relative inline-block">
-                SISTEMA DE GESTIÓN MINERA
+                SISTEMA DE GESTIÓN COMERCIAL
                 <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-16 h-0.5 bg-linear-to-r from-transparent via-amber-500 to-transparent" />
               </p>
             </div>
@@ -218,7 +217,7 @@ export const LoginPage = () => {
 
             {/* Footer */}
             <div className="mt-10 relative z-10">
-              <p className="text-center text-[11px] text-zinc-500/70 font-medium">
+              <p className="text-center text-[11px] text-zinc-400/70 font-medium">
                 &copy; {new Date().getFullYear()}
                 <br />
                 Secure Authentication Gateway

@@ -1,15 +1,12 @@
 /**
- * Permiso específico de un usuario.
+ * Permisos específicos de un usuario.
  *
- * Se aplica ENCIMA de los permisos por rol (menu / submenu / modulo).
- * Si el usuario no tiene entradas en `usuario.permisos`, no tiene restricciones
- * adicionales: solo manda su rol.
+ * `usuario.permisos` guarda SOLO la lista de códigos concedidos:
+ * `["ver_dashboard"]`. La regla es de lista blanca: si el código está en la
+ * lista, el usuario tiene el acceso; si no está, NO lo tiene. Un permiso
+ * nuevo no se concede a nadie hasta que se asigne explícitamente.
  */
-export interface RES_Permiso {
-  codigo: string;
-  nombre: string;
-  decision: boolean;
-}
+export type ListaPermisos = string[];
 
 /** Entrada del catálogo de permisos disponibles. */
 export interface RES_PermisoCatalogo {

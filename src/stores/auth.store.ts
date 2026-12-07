@@ -8,8 +8,14 @@ import type {
 export interface IAuthStore {
   token: string;
   usuario: RES_Usuario | null;
+  /**
+   * Nivel de acceso del usuario por ruta: '/cuentas' => 'Editor'.
+   * Define si la vista actual permite registrar, editar o eliminar.
+   */
+  niveles: Record<string, string>;
   isAuthenticated: boolean;
   updateAuth: (auth: RES_Login) => void;
+  setNiveles: (niveles: Record<string, string>) => void;
   clearAuth: () => void;
 }
 
@@ -19,19 +25,24 @@ export const useAuthStore = create<IAuthStore>()(
     (set) => ({
       token: "",
       usuario: null,
+      niveles: {},
       isAuthenticated: false,
 
       updateAuth: (auth: RES_Login) =>
         set({
           token: auth.token,
           usuario: auth.usuario,
+          niveles: auth.niveles ?? {},
           isAuthenticated: true,
         }),
+
+      setNiveles: (niveles) => set({ niveles }),
 
       clearAuth: () =>
         set({
           token: "",
           usuario: null,
+          niveles: {},
           isAuthenticated: false,
         }),
     }),

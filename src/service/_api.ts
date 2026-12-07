@@ -3,8 +3,13 @@ import { useAuthStore } from "../stores/auth.store";
 import { useMenuNavegacionStore } from "../stores/menu.store";
 import { usePerfilStore } from "../modules/perfil/hooks/usePerfilStore";
 import { useUIStore } from "../stores/ui.store";
+import { NivelAcceso } from "../shared/enums/_generic/nivel-acceso";
+import { nivelDeRuta } from "../shared/functions/nivel-acceso";
 
 const API_URL = import.meta.env.VITE_API_URL;
+
+/** Métodos que escriben datos: se bloquean en las vistas de solo lectura. */
+const METODOS_ESCRITURA = ["post", "put", "patch", "delete"];
 
 const api = axios.create({
   baseURL: API_URL,
@@ -24,6 +29,27 @@ api.interceptors.request.use(
       `[API] Solicitud - ${request.method} a: ${request.url}`,
       request.data,
     );
+
+    // Bloqueo de escrituras: si la vista actual es de solo lectura (Visor),
+    // no se permite registrar, editar ni eliminar.
+    const metodo = (request.method ?? "").toLowerCase();
+    if (METODOS_ESCRITURA.includes(metodo)) {
+      const { niveles } = useAuthStore.getState();
+      const nivel = nivelDeRuta(window.location.pathname, niveles);
+      if (nivel === NivelAcceso.Visor) {
+        useUIStore
+          .getState()
+          .notify({
+            type: "error",
+            content:
+              "No tienes permiso de edición en esta vista: tu acceso es de solo lectura.",
+          });
+        return Promise.reject(
+          new Error("Acceso de solo lectura en la vista actual"),
+        );
+      }
+    }
+
     return request;
   },
   (error) => {

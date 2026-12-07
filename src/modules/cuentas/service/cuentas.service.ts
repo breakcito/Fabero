@@ -1,7 +1,15 @@
 import { api } from "../../../service/_api";
 import type { IRespuesta } from "../../../shared/interfaces/_response";
-import type { RES_Cuenta, RES_RolDisponible } from "./cuentas.responses";
-import type { REQ_CrearCuenta, REQ_ActualizarCuenta } from "./cuentas.requests";
+import type {
+  RES_Cuenta,
+  RES_RolDisponible,
+  RES_AccesoUsuario,
+} from "./cuentas.responses";
+import type {
+  REQ_CrearCuenta,
+  REQ_ActualizarCuenta,
+  REQ_Acceso,
+} from "./cuentas.requests";
 import type { RES_Empleado } from "../../../service/responses/empleado";
 import type { RES_PermisoCatalogo } from "../../../shared/interfaces/permiso";
 
@@ -52,6 +60,48 @@ export const CuentasService = {
       {
         headers: { "Content-Type": "multipart/form-data" },
       },
+    );
+    return res.data;
+  },
+
+  /** Resetea la contraseña de la cuenta a la clave por defecto (123456). */
+  resetearClave: async (id_usuario: number) => {
+    const res = await api.post<IRespuesta<{ password: string }>>(
+      `${path}/${id_usuario}/reset-password`,
+    );
+    return res.data;
+  },
+
+  /** Elimina la cuenta (borrado lógico). */
+  eliminarCuenta: async (id_usuario: number) => {
+    const res = await api.delete<IRespuesta<null>>(`${path}/${id_usuario}`);
+    return res.data;
+  },
+
+  /** Cambia el estado de la cuenta (Activo | Inactivo | Eliminado). */
+  cambiarEstado: async (
+    id_usuario: number,
+    estado: "Activo" | "Inactivo" | "Eliminado",
+  ) => {
+    const res = await api.patch<IRespuesta<null>>(
+      `${path}/${id_usuario}/estado`,
+      { estado },
+    );
+    return res.data;
+  },
+
+  /** Nivel de acceso (Visor/Editor) del usuario en cada vista. */
+  fetchAccesos: async (id_usuario: number) => {
+    const res = await api.get<IRespuesta<RES_AccesoUsuario[]>>(
+      `${path}/${id_usuario}/accesos`,
+    );
+    return res.data;
+  },
+
+  guardarAccesos: async (id_usuario: number, accesos: REQ_Acceso[]) => {
+    const res = await api.put<IRespuesta<RES_AccesoUsuario[]>>(
+      `${path}/${id_usuario}/accesos`,
+      { accesos },
     );
     return res.data;
   },

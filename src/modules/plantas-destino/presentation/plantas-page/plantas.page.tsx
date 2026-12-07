@@ -15,7 +15,7 @@ import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { plantaCuentasAdapter } from "../../service/cuentas-bancarias.adapter";
 
 export const PlantasDestinoPage = () => {
-  useTitlePage("Plantas Destino");
+  useTitlePage("Clientes");
   
   const {
     plantas,
@@ -59,7 +59,7 @@ export const PlantasDestinoPage = () => {
       <ModalEstandar
         opened={openRegistro}
         close={() => setOpenRegistro(false)}
-        title="Nueva Planta Destino"
+        title="Nuevo Cliente"
         size="lg"
         validateClose
       >
@@ -76,7 +76,7 @@ export const PlantasDestinoPage = () => {
       <ModalEstandar
         opened={!!plantaAEditar}
         close={() => setPlantaAEditar(null)}
-        title={plantaAEditar ? `Editar Planta Destino: ${plantaAEditar.razon_social}` : ""}
+        title={plantaAEditar ? `Editar Cliente: ${plantaAEditar.razon_social}` : ""}
         size="lg"
         validateClose
       >

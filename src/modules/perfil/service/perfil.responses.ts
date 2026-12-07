@@ -1,7 +1,10 @@
 export interface RES_Perfil {
   id_usuario: number;
   username: string;
-  id_empleado: number;
+  /** `Interno` = trabajador · `Cliente` = planta destino. */
+  tipo: "Interno" | "Cliente";
+  /** null en las cuentas de cliente (no tienen empleado). */
+  id_empleado: number | null;
   nombre: string;
   apellido: string;
   dni: string;
@@ -14,4 +17,6 @@ export interface RES_Perfil {
   nombre_cargo: string | null;
   nombre_area: string | null;
   empresa_nombre: string | null;
+  nombre_cliente: string | null;
+  ruc_cliente: string | null;
 }

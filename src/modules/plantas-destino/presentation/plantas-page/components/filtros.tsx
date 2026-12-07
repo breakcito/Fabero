@@ -11,7 +11,7 @@ export const Filtros = ({ onOpenRegistro, searchQuery, setSearchQuery }: Props) 
   return (
     <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-end justify-between">
       <TextInput
-        label="Buscar Planta Destino"
+        label="Buscar Cliente"
         placeholder="Buscar por razón social o RUC..."
         leftSection={<IconSearch size={16} className="text-zinc-400" />}
         value={searchQuery}
@@ -32,7 +32,7 @@ export const Filtros = ({ onOpenRegistro, searchQuery, setSearchQuery }: Props) 
         className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20 shrink-0 px-6 font-semibold"
         onClick={onOpenRegistro}
       >
-        Nueva Planta Destino
+        Nuevo Cliente
       </Button>
     </div>
   );
