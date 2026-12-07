@@ -79,8 +79,18 @@ export const useOrganigrama = () => {
     recargarAreas: listarAreas,
     recargarCargos: () =>
       areaSeleccionada && listarCargos(areaSeleccionada.id_area),
-    onAreaCreada: (nueva: RES_Area) => setAreas((prev) => [nueva, ...prev]),
-    onCargoCreado: (nuevo: RES_Cargo) => setCargos((prev) => [nuevo, ...prev]),
+    onAreaGuardado: (area: RES_Area) =>
+      setAreas((prev) =>
+        prev.some((a) => a.id_area === area.id_area)
+          ? prev.map((a) => (a.id_area === area.id_area ? area : a))
+          : [area, ...prev],
+      ),
+    onCargoGuardado: (cargo: RES_Cargo) =>
+      setCargos((prev) =>
+        prev.some((c) => c.id_cargo === cargo.id_cargo)
+          ? prev.map((c) => (c.id_cargo === cargo.id_cargo ? cargo : c))
+          : [cargo, ...prev],
+      ),
     handleCambiarEstadoCargo: async (id_cargo: number) => {
       try {
         const resp = await OrganigramaService.cambiar_estado_cargo(id_cargo);

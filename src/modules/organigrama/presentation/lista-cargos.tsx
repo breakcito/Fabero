@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Button,
   TextInput,
+  Select,
   Stack,
   Text,
   Badge,
@@ -14,18 +15,26 @@ import {
   PlusIcon,
   BriefcaseIcon,
   ArrowsRightLeftIcon,
+  PencilSquareIcon,
 } from "@heroicons/react/24/outline";
 import { DataTableEstandar } from "../../../presentation/utils/datatable-estandar";
-import type { RES_Cargo } from "../service/organigrama.responses";
+import type { RES_Area, RES_Cargo } from "../service/organigrama.responses";
 
 interface Props {
   areaNombre: string;
+  areas: RES_Area[];
   cargos: RES_Cargo[];
   loading: boolean;
   nombre: string;
   setNombre: (v: string) => void;
+  idArea: string | null;
+  setIdArea: (v: string | null) => void;
+  /** Cargo en edición (null si el formulario es de alta). */
+  editando: RES_Cargo | null;
   loadingGuardar: boolean;
   onSave: () => void;
+  onCancelEdit: () => void;
+  onEdit: (cargo: RES_Cargo) => void;
   error: string;
   onToggleStatus: (id: number) => Promise<void>;
 }
@@ -37,12 +46,18 @@ const inputClasses = {
 
 export const ListaCargos = ({
   areaNombre,
+  areas,
   cargos,
   loading,
   nombre,
   setNombre,
+  idArea,
+  setIdArea,
+  editando,
   loadingGuardar,
   onSave,
+  onCancelEdit,
+  onEdit,
   error,
   onToggleStatus,
 }: Props) => {
@@ -96,7 +111,18 @@ export const ListaCargos = ({
       render: (cargo: RES_Cargo) => {
         const isUpdating = updatingId === cargo.id_cargo;
         return (
-          <Group justify="flex-end">
+          <Group justify="flex-end" gap={4}>
+            <Tooltip label="Editar Cargo" position="left" withArrow>
+              <ActionIcon
+                variant="subtle"
+                color="zinc"
+                size="sm"
+                onClick={() => onEdit(cargo)}
+                disabled={isUpdating}
+              >
+                <PencilSquareIcon className="w-4 h-4" />
+              </ActionIcon>
+            </Tooltip>
             <Tooltip label="Cambiar Estado" position="left" withArrow>
               <ActionIcon
                 variant="subtle"
@@ -117,7 +143,7 @@ export const ListaCargos = ({
 
   return (
     <Stack gap="lg" className="animate-fade-in">
-      {/* SECCIÓN REGISTRO */}
+      {/* SECCIÓN REGISTRO / EDICIÓN */}
       <Stack
         gap="md"
         className="p-4 border border-zinc-800 bg-zinc-900/40 rounded-xl"
@@ -132,15 +158,17 @@ export const ListaCargos = ({
               fw={700}
               className="text-zinc-300 uppercase tracking-wider"
             >
-              Nuevo Cargo
+              {editando ? "Editar Cargo" : "Nuevo Cargo"}
             </Text>
             <Text size="xs" className="text-zinc-500">
-              Área: {areaNombre}
+              {editando
+                ? `Cargo: ${editando.nombre}`
+                : `Área: ${areaNombre}`}
             </Text>
           </Stack>
         </Group>
 
-        <Group align="flex-end" gap="xs">
+        <Group align="flex-end" gap="xs" wrap="nowrap">
           <div className="flex flex-col flex-1 gap-1">
             <TextInput
               label="Nombre del Cargo"
@@ -148,26 +176,61 @@ export const ListaCargos = ({
               className="flex-1"
               radius="lg"
               classNames={{
-               ...inputClasses,
-               label: "text-zinc-300 mb-1 font-medium text-xs ml-1"
+                ...inputClasses,
+                label: "text-zinc-300 mb-1 font-medium text-xs ml-1",
               }}
               value={nombre}
               onChange={(e) => setNombre(e.currentTarget.value)}
               disabled={loadingGuardar}
             />
           </div>
+
+          {editando && (
+            <Select
+              label="Área"
+              className="w-56 shrink-0"
+              radius="lg"
+              size="sm"
+              classNames={{
+                ...inputClasses,
+                label: "text-zinc-300 mb-1 font-medium text-xs ml-1",
+              }}
+              data={areas.map((a) => ({ value: a.id_area.toString(), label: a.nombre }))}
+              value={idArea}
+              onChange={setIdArea}
+              searchable
+              disabled={loadingGuardar}
+              comboboxProps={{ withinPortal: true }}
+            />
+          )}
+
           <Button
             size="sm"
             variant="filled"
-            leftSection={<PlusIcon className="w-4 h-4" />}
+            leftSection={
+              editando ? null : <PlusIcon className="w-4 h-4" />
+            }
             className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20 px-6 h-9 shrink-0 flex items-center"
             radius="lg"
             onClick={onSave}
             loading={loadingGuardar}
-            disabled={!nombre.trim()}
+            disabled={!nombre.trim() || (!!editando && !idArea)}
           >
-            Añadir
+            {editando ? "Guardar" : "Añadir"}
           </Button>
+
+          {editando && (
+            <Button
+              size="sm"
+              variant="subtle"
+              className="text-zinc-400 hover:text-white shrink-0"
+              radius="lg"
+              onClick={onCancelEdit}
+              disabled={loadingGuardar}
+            >
+              Cancelar
+            </Button>
+          )}
         </Group>
 
         {error && (

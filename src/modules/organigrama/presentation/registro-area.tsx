@@ -8,6 +8,8 @@ interface Props {
   error: string;
   onSave: () => void;
   onCancel: () => void;
+  /** true cuando el formulario está editando un área existente. */
+  esEdicion?: boolean;
 }
 
 const fieldClasses = {
@@ -23,6 +25,7 @@ export const RegistroArea = ({
   error,
   onSave,
   onCancel,
+  esEdicion = false,
 }: Props) => {
   return (
     <Stack gap="md" className="animate-fade-in">
@@ -32,7 +35,9 @@ export const RegistroArea = ({
           <RectangleGroupIcon className="w-4 h-4 text-indigo-400" />
         </Box>
         <Text size="sm" className="text-zinc-500">
-          Define un nuevo departamento en la empresa
+          {esEdicion
+            ? "Modifica el nombre del departamento"
+            : "Define un nuevo departamento en la empresa"}
         </Text>
       </Group>
 
@@ -73,7 +78,7 @@ export const RegistroArea = ({
           size="sm"
           className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20 px-8"
         >
-          Guardar Área
+          {esEdicion ? "Guardar Cambios" : "Guardar Área"}
         </Button>
       </Group>
     </Stack>

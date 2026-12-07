@@ -1,8 +1,9 @@
-import { Button, TextInput, Badge, Skeleton, ScrollArea } from "@mantine/core";
+import { Button, TextInput, Badge, Skeleton, ScrollArea, ActionIcon, Tooltip } from "@mantine/core";
 import {
   MagnifyingGlassIcon,
   PlusIcon,
   Bars2Icon,
+  PencilSquareIcon,
 } from "@heroicons/react/24/outline";
 import { useTitlePage } from "../../../hooks/useTitlePage";
 import { ModalEstandar } from "../../../presentation/utils/modal-estandar";
@@ -23,12 +24,13 @@ export const OrganigramaPage = () => {
     loadingCargos,
     busquedaAreas,
     setBusquedaAreas,
+    areas,
     areasFiltradas,
     cargosFiltrados,
     areaSeleccionada,
     setAreaSeleccionada,
-    onAreaCreada,
-    onCargoCreado,
+    onAreaGuardado,
+    onCargoGuardado,
     handleCambiarEstadoCargo,
   } = useOrganigrama();
 
@@ -39,12 +41,12 @@ export const OrganigramaPage = () => {
 
   // Hook de Registro de Cargo — Integrado para que no necesite modal extra
   const regCargo = useRegistroCargo(
-    onCargoCreado,
+    onCargoGuardado,
     () => {},
     areaSeleccionada?.id_area,
   );
 
-  const regArea = useRegistroArea(onAreaCreada, closeArea);
+  const regArea = useRegistroArea(onAreaGuardado, closeArea);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -139,6 +141,20 @@ export const OrganigramaPage = () => {
                   <h3 className="text-sm font-bold text-white truncate group-hover:text-indigo-300 transition-colors uppercase tracking-tight">
                     {area.nombre}
                   </h3>
+                  <Tooltip label="Editar Área" position="top" withArrow radius="md">
+                    <ActionIcon
+                      variant="subtle"
+                      size="xs"
+                      color="zinc"
+                      onClick={() => {
+                        regArea.iniciarEdicion(area);
+                        openArea();
+                      }}
+                      className="hover:bg-zinc-800 hover:text-indigo-300 shrink-0"
+                    >
+                      <PencilSquareIcon className="w-3.5 h-3.5" />
+                    </ActionIcon>
+                  </Tooltip>
                 </div>
 
                 {/* Caja central con listado de cargos y botón integrado */}
@@ -201,7 +217,7 @@ export const OrganigramaPage = () => {
       <ModalEstandar
         opened={openedArea}
         close={closeArea}
-        title="Nueva Área"
+        title={regArea.areaEdit ? "Editar Área" : "Nueva Área"}
         size="md"
         validateClose
       >
@@ -212,6 +228,7 @@ export const OrganigramaPage = () => {
           error={regArea.error}
           onSave={regArea.handleGuardar}
           onCancel={closeArea}
+          esEdicion={!!regArea.areaEdit}
         />
       </ModalEstandar>
 
@@ -225,12 +242,18 @@ export const OrganigramaPage = () => {
       >
         <ListaCargos
           areaNombre={areaSeleccionada?.nombre || ""}
+          areas={areas}
           cargos={cargosFiltrados}
           loading={loadingCargos}
           nombre={regCargo.nombre}
           setNombre={regCargo.setNombre}
+          idArea={regCargo.idArea}
+          setIdArea={regCargo.setIdArea}
+          editando={regCargo.cargoEdit}
           loadingGuardar={regCargo.loading}
           onSave={regCargo.handleGuardar}
+          onCancelEdit={regCargo.cancelarEdicion}
+          onEdit={regCargo.iniciarEdicion}
           error={regCargo.error}
           onToggleStatus={handleCambiarEstadoCargo}
         />
