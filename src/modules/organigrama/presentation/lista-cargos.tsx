@@ -19,6 +19,8 @@ import {
 } from "@heroicons/react/24/outline";
 import { DataTableEstandar } from "../../../presentation/utils/datatable-estandar";
 import type { RES_Area, RES_Cargo } from "../service/organigrama.responses";
+import { IconX } from "@tabler/icons-react";
+import { EstadoBase } from "../../../shared/enums/_generic/estado-base";
 
 interface Props {
   areaNombre: string;
@@ -93,7 +95,7 @@ export const ListaCargos = ({
         const isActive = cargo.estado === "Activo";
         return (
           <Badge
-            size="xs"
+            size="sm"
             variant="light"
             color={isActive ? "green" : "gray"}
             radius="sm"
@@ -123,10 +125,16 @@ export const ListaCargos = ({
                 <PencilSquareIcon className="w-4 h-4" />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label="Cambiar Estado" position="left" withArrow>
+            <Tooltip
+              label={
+                cargo.estado == EstadoBase.Activo ? "Desactivar" : "Activar"
+              }
+              position="left"
+              withArrow
+            >
               <ActionIcon
                 variant="subtle"
-                color="indigo"
+                color={cargo.estado == EstadoBase.Activo ? "teal" : "red"}
                 size="sm"
                 loading={isUpdating}
                 disabled={isUpdating}
@@ -160,42 +168,41 @@ export const ListaCargos = ({
             >
               {editando ? "Editar Cargo" : "Nuevo Cargo"}
             </Text>
-            <Text size="xs" className="text-zinc-500">
-              {editando
-                ? `Cargo: ${editando.nombre}`
-                : `Área: ${areaNombre}`}
+            <Text size="xs" className="text-zinc-300">
+              {editando ? `Cargo: ${editando.nombre}` : `Área: ${areaNombre}`}
             </Text>
           </Stack>
         </Group>
 
         <Group align="flex-end" gap="xs" wrap="nowrap">
-          <div className="flex flex-col flex-1 gap-1">
-            <TextInput
-              label="Nombre del Cargo"
-              placeholder="Ingresar nombre del cargo..."
-              className="flex-1"
-              radius="lg"
-              classNames={{
-                ...inputClasses,
-                label: "text-zinc-300 mb-1 font-medium text-xs ml-1",
-              }}
-              value={nombre}
-              onChange={(e) => setNombre(e.currentTarget.value)}
-              disabled={loadingGuardar}
-            />
-          </div>
+          <TextInput
+            label="Nombre"
+            placeholder="Ingresar nombre del cargo..."
+            className="flex-1"
+            radius="lg"
+            classNames={{
+              ...inputClasses,
+              label: "text-zinc-300 mb-1 font-medium text-xs ml-1",
+            }}
+            value={nombre}
+            onChange={(e) => setNombre(e.currentTarget.value)}
+            disabled={loadingGuardar}
+          />
 
           {editando && (
             <Select
               label="Área"
-              className="w-56 shrink-0"
+              className="shrink-0"
               radius="lg"
               size="sm"
               classNames={{
                 ...inputClasses,
                 label: "text-zinc-300 mb-1 font-medium text-xs ml-1",
               }}
-              data={areas.map((a) => ({ value: a.id_area.toString(), label: a.nombre }))}
+              data={areas.map((a) => ({
+                value: a.id_area.toString(),
+                label: a.nombre,
+              }))}
               value={idArea}
               onChange={setIdArea}
               searchable
@@ -207,9 +214,7 @@ export const ListaCargos = ({
           <Button
             size="sm"
             variant="filled"
-            leftSection={
-              editando ? null : <PlusIcon className="w-4 h-4" />
-            }
+            leftSection={editando ? null : <PlusIcon className="w-4 h-4" />}
             className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20 px-6 h-9 shrink-0 flex items-center"
             radius="lg"
             onClick={onSave}
@@ -220,16 +225,19 @@ export const ListaCargos = ({
           </Button>
 
           {editando && (
-            <Button
-              size="sm"
-              variant="subtle"
-              className="text-zinc-400 hover:text-white shrink-0"
-              radius="lg"
-              onClick={onCancelEdit}
-              disabled={loadingGuardar}
-            >
-              Cancelar
-            </Button>
+            <Tooltip label="Cancelar" withArrow className="relative bottom-1">
+              <ActionIcon
+                size="md"
+                variant="subtle"
+                className="text-zinc-400 hover:text-white shrink-0"
+                radius="lg"
+                onClick={onCancelEdit}
+                disabled={loadingGuardar}
+                aria-label="Cancelar"
+              >
+                <IconX size={18} />
+              </ActionIcon>
+            </Tooltip>
           )}
         </Group>
 
@@ -242,7 +250,11 @@ export const ListaCargos = ({
 
       {/* SECCIÓN TABLA DE CARGOS */}
       <Stack gap="xs">
-        <Text size="xs" fw={700} className="text-zinc-500 uppercase tracking-widest px-1">
+        <Text
+          size="xs"
+          fw={700}
+          className="text-zinc-500 uppercase tracking-widest px-1"
+        >
           Lista de Cargos Registrados
         </Text>
         <DataTableEstandar
