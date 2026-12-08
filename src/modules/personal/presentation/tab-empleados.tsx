@@ -53,7 +53,7 @@ export const TabEmpleados = ({ controller, onEditar }: TabEmpleadosProps) => {
     {
       accessor: "empleado",
       title: "Empleado",
-      width: 250,
+      width: 300,
       render: (r) => {
         const isUpdatingFoto = r.id_empleado === idActualizandoFoto;
         return (
@@ -104,7 +104,7 @@ export const TabEmpleados = ({ controller, onEditar }: TabEmpleadosProps) => {
       title: "DNI",
       width: 150,
       render: (r) => (
-        <Text size="md" fw={600} className="text-white font-mono">
+        <Text size="xs" fw={600} className="text-white font-mono">
           {r.dni || "---"}
         </Text>
       ),
@@ -208,15 +208,39 @@ export const TabEmpleados = ({ controller, onEditar }: TabEmpleadosProps) => {
           </Text>
         </div>
       ) : (
-        groupedByCompany.map((group) => (
-          <CompanyGroupCard
-            key={group.id}
-            nombre={group.nombre}
-            empleados={group.empleados}
-            columns={columns}
-            loading={loading}
-          />
-        ))
+        groupedByCompany.map((group) => {
+          const empleadosOrdenados = group.empleados
+            .filter((e) => e.id_empleado !== 1)
+            .sort((a, b) => {
+              const areaA = a.area ?? "";
+              const areaB = b.area ?? "";
+              const porArea = areaA.localeCompare(areaB, "es", {
+                sensitivity: "base",
+              });
+              if (porArea !== 0) return porArea;
+
+              const porNombre = (a.nombre ?? "").localeCompare(
+                b.nombre ?? "",
+                "es",
+                { sensitivity: "base" },
+              );
+              if (porNombre !== 0) return porNombre;
+
+              return (a.apellido ?? "").localeCompare(b.apellido ?? "", "es", {
+                sensitivity: "base",
+              });
+            });
+
+          return (
+            <CompanyGroupCard
+              key={group.id}
+              nombre={group.nombre}
+              empleados={empleadosOrdenados}
+              columns={columns}
+              loading={loading}
+            />
+          );
+        })
       )}
     </Stack>
   );

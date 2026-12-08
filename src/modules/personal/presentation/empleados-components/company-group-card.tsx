@@ -29,7 +29,7 @@ export const CompanyGroupCard = ({
           columns={filteredColumns}
           records={empleados}
           loading={loading}
-          initialPageSize={10}
+          initialPageSize={25}
           minHeight={0}
         />
       </div>

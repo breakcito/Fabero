@@ -20,7 +20,7 @@ import { RegistroEmpleado } from "./registro-empleado";
 import type { RES_EmpleadoResumen } from "../service/empleados.responses";
 
 export const PersonalPage = () => {
-  useTitlePage("Trabajadores / Personal");
+  useTitlePage("Personal");
 
   const empleadosCtrl = useEmpleados();
 
@@ -123,7 +123,7 @@ export const PersonalPage = () => {
         close={cerrarEdicion}
         title={
           empleadoAEditar
-            ? `Editar Empleado: ${empleadoAEditar.nombre} ${empleadoAEditar.apellido}`
+            ? `Editar: ${empleadoAEditar.nombre} ${empleadoAEditar.apellido}`
             : "Editar Empleado"
         }
         size="md"
