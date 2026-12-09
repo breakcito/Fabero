@@ -7,7 +7,7 @@ export interface RES_EmpleadoResumen {
   id_cargo: number | null;
   cargo: string | null;
   nombre: string;
-  apellido: string;
+  apellido: string | null;
   dni: string | null;
   ruc: string | null;
   carnet_extranjeria: string | null;

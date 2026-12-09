@@ -122,15 +122,13 @@ export const RegistroEmpleado = ({
           disabled={loading}
         />
         <TextInput
-          label="Apellidos"
+          label="Apellidos (opc.)"
           placeholder="Ej. Pérez"
-          value={form.apellido}
+          value={form.apellido ?? ""}
           onChange={(e) => setField("apellido", e.currentTarget.value)}
           leftSection={<UserIcon className="w-4 h-4 text-zinc-500" />}
           classNames={fieldClasses}
           radius="lg"
-          required
-          withAsterisk
           disabled={loading}
         />
       </Group>

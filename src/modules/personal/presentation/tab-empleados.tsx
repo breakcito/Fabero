@@ -93,7 +93,7 @@ export const TabEmpleados = ({ controller, onEditar }: TabEmpleadosProps) => {
               </FileButton>
             </div>
             <Text size="sm" fw={500} className="text-zinc-200">
-              {r.nombre} {r.apellido}
+              {[r.nombre, r.apellido].filter(Boolean).join(" ")}
             </Text>
           </Group>
         );

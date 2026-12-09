@@ -49,17 +49,25 @@ export const useRegistroEmpleado = (
   const [loadingAreas, setLoadingAreas] = useState(false);
   const [loadingCargos, setLoadingCargos] = useState(false);
 
-  const cargarEmpresas = useCallback(async () => {
-    setLoadingEmpresas(true);
-    try {
-      const resp = await AuxService.get_empresas();
-      if (resp.success) setEmpresas(resp.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoadingEmpresas(false);
+const cargarEmpresas = useCallback(async () => {
+  setLoadingEmpresas(true);
+  try {
+    const resp = await AuxService.get_empresas();
+    if (resp.success) {
+      setEmpresas(resp.data);
+      const tieneEmpresaPorDefecto = resp.data.some((emp) => emp.id_empresa == 1); // Ajusta 'id' si tu propiedad se llama distinto
+      if (!esEdicion && tieneEmpresaPorDefecto) {
+        setForm((prev) =>
+          prev.id_empresa === 0 ? { ...prev, id_empresa: 1 } : prev,
+        );
+      }
     }
-  }, []);
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setLoadingEmpresas(false);
+  }
+}, [esEdicion]);
 
   const cargarAreas = useCallback(async () => {
     setLoadingAreas(true);

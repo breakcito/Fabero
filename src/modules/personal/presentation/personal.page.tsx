@@ -105,7 +105,7 @@ export const PersonalPage = () => {
         opened={openedRegEmp}
         close={closeRegEmp}
         title="Registrar Empleado"
-        size="md"
+        size="lg"
         validateClose
       >
         <RegistroEmpleado
@@ -123,7 +123,7 @@ export const PersonalPage = () => {
         close={cerrarEdicion}
         title={
           empleadoAEditar
-            ? `Editar: ${empleadoAEditar.nombre} ${empleadoAEditar.apellido}`
+            ? `Editar: ${[empleadoAEditar.nombre, empleadoAEditar.apellido].filter(Boolean).join(" ")}`
             : "Editar Empleado"
         }
         size="md"

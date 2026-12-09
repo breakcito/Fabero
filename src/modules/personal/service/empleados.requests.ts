@@ -8,7 +8,11 @@ import { z } from "zod";
  */
 const BaseSchema_Empleado = z.object({
   nombre: z.string().min(1, "Los nombres son obligatorios"),
-  apellido: z.string().min(1, "Los apellidos son obligatorios"),
+  apellido: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => val?.trim() ?? ""),
   dni: z
     .string()
     .optional()

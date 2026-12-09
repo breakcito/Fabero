@@ -41,7 +41,7 @@ export const useEmpleados = () => {
       results = results.filter(
         (e) =>
           e.nombre.toLowerCase().includes(query) ||
-          e.apellido.toLowerCase().includes(query) ||
+          (e.apellido?.toLowerCase().includes(query) ?? false) ||
           e.dni?.includes(query) ||
           (e.cargo?.toLowerCase().includes(query) ?? false) ||
           (e.area?.toLowerCase().includes(query) ?? false),
