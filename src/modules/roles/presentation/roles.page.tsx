@@ -13,6 +13,7 @@ import {
   PencilSquareIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
+import { useSearchParams } from "react-router";
 import { useTitlePage } from "../../../hooks/useTitlePage";
 import { ModalEstandar } from "../../../presentation/utils/modal-estandar";
 import { useRoles } from "../hooks/useRoles";
@@ -21,6 +22,11 @@ import { RegistroRol } from "./registro-rol";
 
 export const RolesPage = () => {
   useTitlePage("Roles y Permisos");
+
+  const [searchParams] = useSearchParams();
+  const adminParam = searchParams.get("admin");
+  const mostrarAdmin =
+    searchParams.has("admin") && adminParam !== "0" && adminParam !== "false";
 
   const {
     rolesFiltrados,
@@ -34,6 +40,10 @@ export const RolesPage = () => {
     handleOpenEdit,
     onRolCreado,
   } = useRoles();
+
+  const rolesVisibles = mostrarAdmin
+    ? rolesFiltrados
+    : rolesFiltrados.filter((r) => r.id !== 1);
 
   const registro = useRegistroRol({
     onSuccess: onRolCreado,
@@ -99,7 +109,7 @@ export const RolesPage = () => {
             </div>
           ))}
         </div>
-      ) : rolesFiltrados.length === 0 ? (
+      ) : rolesVisibles.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 bg-zinc-900/20 rounded-2xl border border-dashed border-zinc-800">
           <UserGroupIcon className="w-10 h-10 text-zinc-700 mb-3" />
           <p className="text-zinc-500 text-sm font-medium">
@@ -108,7 +118,7 @@ export const RolesPage = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {rolesFiltrados.map((rol) => {
+          {rolesVisibles.map((rol) => {
             const isActive = rol.estado === "Activo";
             return (
               <div
@@ -136,7 +146,7 @@ export const RolesPage = () => {
                     <h3 className="text-sm font-bold text-white truncate group-hover:text-indigo-300 transition-colors uppercase tracking-tight">
                       {rol.nombre}
                     </h3>
-                    <p className="text-xs text-zinc-500 line-clamp-2 mt-0.5">
+                    <p className="text-xs text-zinc-400 line-clamp-2 mt-0.5">
                       {rol.descripcion || "Sin descripción proporcionada"}
                     </p>
                   </div>
