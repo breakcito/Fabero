@@ -20,10 +20,7 @@ import {
   ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
 import { useRegistroCuentaInterno } from "../hooks/useRegistroCuentaInterno";
-import type {
-  RES_Cuenta,
-  RES_RolDisponible,
-} from "../service/cuentas.responses";
+import type { RES_Cuenta } from "../service/cuentas.responses";
 import type { RES_Empleado } from "../../../service/responses/empleado";
 import type { RES_Sucursal } from "../../sucursales/service/sucursales.responses";
 import type { RES_MenuEstructura } from "../../roles/service/roles.responses";
@@ -33,7 +30,6 @@ interface RegistroCuentaProps {
   cuentaEdit: RES_Cuenta | null;
   onClose: () => void;
   refresh: (conEmpleados?: boolean) => void;
-  roles: RES_RolDisponible[];
   empleadosSinCuenta: RES_Empleado[];
   sucursalesDisponibles: RES_Sucursal[];
   estructuraPermisos: RES_MenuEstructura[];
@@ -49,7 +45,6 @@ export const RegistroCuenta = ({
   cuentaEdit,
   onClose,
   refresh,
-  roles,
   empleadosSinCuenta,
   sucursalesDisponibles,
   estructuraPermisos,
@@ -62,8 +57,6 @@ export const RegistroCuenta = ({
     updateForm,
     accesos,
     setAccesos,
-    nodosPermitidos,
-    loadingRol,
     loadingAccesos,
     catalogo,
     loadingCatalogo,
@@ -80,55 +73,34 @@ export const RegistroCuenta = ({
 
   return (
     <Stack gap="md">
-      <Group grow>
-        <Select
-          label="Empleado"
-          placeholder="Seleccione un empleado"
-          data={
-            isEdit && cuentaEdit
-              ? [
-                  {
-                    value: String(cuentaEdit.id_empleado),
-                    label:
-                      `${cuentaEdit.nombre_empleado ?? ""} ${cuentaEdit.apellido_empleado ?? ""}`.trim(),
-                  },
-                ]
-              : empleadosSinCuenta.map((e: RES_Empleado) => ({
-                  value: e.id_empleado.toString(),
-                  label: e.nombre_completo,
-                }))
-          }
-          value={form.id_empleado ? form.id_empleado.toString() : null}
-          onChange={(val) => updateForm({ id_empleado: Number(val) })}
-          disabled={isEdit || loading}
-          radius="lg"
-          required
-          withAsterisk
-          leftSection={<IdentificationIcon className="w-4 h-4 text-zinc-500" />}
-          classNames={fieldClasses}
-          searchable
-          comboboxProps={{ withinPortal: true }}
-        />
-
-        <Select
-          label="Rol de Usuario"
-          placeholder="Seleccione un rol"
-          data={roles.map((r: RES_RolDisponible) => ({
-            value: r.id.toString(),
-            label: r.nombre,
-          }))}
-          value={form.id_rol ? form.id_rol.toString() : null}
-          onChange={(val) => updateForm({ id_rol: Number(val) })}
-          radius="lg"
-          required
-          withAsterisk
-          leftSection={<ShieldCheckIcon className="w-4 h-4 text-zinc-500" />}
-          classNames={fieldClasses}
-          disabled={loading}
-          searchable
-          comboboxProps={{ withinPortal: true }}
-        />
-      </Group>
+      <Select
+        label="Empleado"
+        placeholder="Seleccione un empleado"
+        data={
+          isEdit && cuentaEdit
+            ? [
+                {
+                  value: String(cuentaEdit.id_empleado),
+                  label:
+                    `${cuentaEdit.nombre_empleado ?? ""} ${cuentaEdit.apellido_empleado ?? ""}`.trim(),
+                },
+              ]
+            : empleadosSinCuenta.map((e: RES_Empleado) => ({
+                value: e.id_empleado.toString(),
+                label: e.nombre_completo,
+              }))
+        }
+        value={form.id_empleado ? form.id_empleado.toString() : null}
+        onChange={(val) => updateForm({ id_empleado: Number(val) })}
+        disabled={isEdit || loading}
+        radius="lg"
+        required
+        withAsterisk
+        leftSection={<IdentificationIcon className="w-4 h-4 text-zinc-500" />}
+        classNames={fieldClasses}
+        searchable
+        comboboxProps={{ withinPortal: true }}
+      />
 
       <Group grow>
         <TextInput
@@ -194,7 +166,7 @@ export const RegistroCuenta = ({
       </Group>
 
       {/* Permisos específicos del usuario */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-950/40 p-4 space-y-3">
+      <div className="mt-1 space-y-3">
         <div className="flex items-center gap-2">
           <ShieldCheckIcon className="w-4 h-4 text-indigo-400" />
           <Text
@@ -235,7 +207,7 @@ export const RegistroCuenta = ({
       </div>
 
       {/* Nivel de acceso por vista */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-950/40 p-4 space-y-3">
+      <div className="space-y-3">
         <div className="flex items-center gap-2">
           <ShieldCheckIcon className="w-4 h-4 text-teal-400" />
           <Text
@@ -269,8 +241,7 @@ export const RegistroCuenta = ({
         ) : (
           <AccesosUsuario
             estructura={estructuraPermisos}
-            nodosPermitidos={nodosPermitidos}
-            loading={loadingAccesos || loadingEstructura || loadingRol}
+            loading={loadingAccesos || loadingEstructura}
             accesos={accesos}
             onChange={setAccesos}
           />

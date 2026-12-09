@@ -375,7 +375,7 @@ export const CuentasPage = () => {
                     <Text
                       size="10px"
                       fw={800}
-                      color="dimmed"
+                      c="dimmed"
                       className="uppercase tracking-widest mb-2.5 italic"
                     >
                       Usuario
@@ -402,7 +402,7 @@ export const CuentasPage = () => {
                     <Text
                       size="10px"
                       fw={800}
-                      color="dimmed"
+                      c="dimmed"
                       className="uppercase tracking-widest mb-2.5 italic"
                     >
                       Contraseña
@@ -449,7 +449,7 @@ export const CuentasPage = () => {
                 {/* Código del trabajador / RUC del cliente */}
                 {cliente
                   ? cuenta.ruc_cliente && (
-                      <div className="flex items-center gap-2 text-[11px] text-zinc-500">
+                      <div className="flex items-center gap-2 text-[11px] text-zinc-400">
                         <TagIcon className="w-3 h-3" />
                         <span className="uppercase tracking-wider">RUC</span>
                         <span className="font-bold text-zinc-300">
@@ -458,7 +458,7 @@ export const CuentasPage = () => {
                       </div>
                     )
                   : cuenta.codigo && (
-                      <div className="flex items-center gap-2 text-[11px] text-zinc-500">
+                      <div className="flex items-center gap-2 text-[11px] text-zinc-400">
                         <TagIcon className="w-3 h-3" />
                         <span className="uppercase tracking-wider">Código</span>
                         <span className="font-bold text-zinc-300">

@@ -13,7 +13,7 @@ export const SoloLecturaBadge = () => {
 
   return (
     <Tooltip
-      label="Tu acceso en esta vista es de solo lectura (Visor): no puedes registrar, editar ni eliminar."
+      label="Tu acceso en esta vista es de solo lectura: no puedes registrar, editar ni eliminar."
       withArrow
       position="bottom"
       radius="md"

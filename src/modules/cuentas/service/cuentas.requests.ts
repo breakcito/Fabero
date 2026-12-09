@@ -8,7 +8,7 @@ export interface REQ_Acceso {
 }
 
 export interface REQ_CrearCuenta {
-  id_rol: number;
+  id_rol?: number;
   tipo: TipoCuenta;
   id_empleado?: number | null;
   id_cliente?: number | null;
@@ -21,7 +21,7 @@ export interface REQ_CrearCuenta {
 }
 
 export interface REQ_ActualizarCuenta {
-  id_rol: number;
+  id_rol?: number;
   id_cliente?: number | null;
   codigo?: string | null;
   username: string;

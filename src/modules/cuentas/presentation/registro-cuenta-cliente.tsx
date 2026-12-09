@@ -18,15 +18,20 @@ import {
   ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
 import { useRegistroCuentaCliente } from "../hooks/useRegistroCuentaCliente";
-import type { RES_Cuenta, RES_RolDisponible } from "../service/cuentas.responses";
+import type { RES_Cuenta } from "../service/cuentas.responses";
 import type { PlantaDestinoSimple } from "../hooks/useCuentas";
+import type { RES_MenuEstructura } from "../../roles/service/roles.responses";
+import { AccesosUsuario } from "./accesos-usuario";
 
 interface RegistroCuentaClienteProps {
   cuentaEdit: RES_Cuenta | null;
   onClose: () => void;
   refresh: (conEmpleados?: boolean) => void;
-  roles: RES_RolDisponible[];
   plantasDestino: PlantaDestinoSimple[];
+  estructuraPermisos: RES_MenuEstructura[];
+  loadingEstructura: boolean;
+  errorEstructura: string;
+  onRecargarEstructura: () => void;
 }
 
 /**
@@ -39,13 +44,19 @@ export const RegistroCuentaCliente = ({
   cuentaEdit,
   onClose,
   refresh,
-  roles,
   plantasDestino,
+  estructuraPermisos,
+  loadingEstructura,
+  errorEstructura,
+  onRecargarEstructura,
 }: RegistroCuentaClienteProps) => {
   const {
     form,
     updateForm,
     seleccionarCliente,
+    accesos,
+    setAccesos,
+    loadingAccesos,
     catalogo,
     loadingCatalogo,
     loading,
@@ -61,15 +72,6 @@ export const RegistroCuentaCliente = ({
 
   return (
     <Stack gap="md">
-      <Alert
-        variant="light"
-        color="teal"
-        icon={<ExclamationTriangleIcon className="w-4 h-4" />}
-        className="text-xs"
-      >
-        La cuenta de cliente accede en modo <strong>solo lectura</strong> a las
-        vistas de su rol. El usuario es el RUC del cliente y puede cambiarlo.
-      </Alert>
 
       <Select
         label="Cliente"
@@ -95,28 +97,8 @@ export const RegistroCuentaCliente = ({
       />
 
       <Group grow>
-        <Select
-          label="Rol de Usuario"
-          placeholder="Seleccione un rol"
-          data={roles.map((r: RES_RolDisponible) => ({
-            value: r.id.toString(),
-            label: r.nombre,
-          }))}
-          value={form.id_rol ? form.id_rol.toString() : null}
-          onChange={(val) => updateForm({ id_rol: Number(val) })}
-          radius="lg"
-          required
-          withAsterisk
-          leftSection={<ShieldCheckIcon className="w-4 h-4 text-zinc-500" />}
-          classNames={fieldClasses}
-          disabled={loading}
-          searchable
-          comboboxProps={{ withinPortal: true }}
-        />
-
         <TextInput
-          label="Nombre de Usuario"
-          description="Por defecto es el RUC del cliente"
+          label="Usuario/RUC"
           placeholder="Ej: 20512345678"
           value={form.username}
           onChange={(e) => updateForm({ username: e.currentTarget.value })}
@@ -127,29 +109,28 @@ export const RegistroCuentaCliente = ({
           classNames={fieldClasses}
           disabled={loading}
         />
+
+        <PasswordInput
+          label={isEdit ? "Nueva Contraseña" : "Contraseña"}
+          placeholder={isEdit ? "Nueva contraseña..." : "Mínimo 6 caracteres"}
+          value={form.password}
+          onChange={(e) => updateForm({ password: e.currentTarget.value })}
+          radius="lg"
+          required={!isEdit}
+          withAsterisk={!isEdit}
+          leftSection={<KeyIcon className="w-4 h-4 text-zinc-500" />}
+          classNames={{
+            ...fieldClasses,
+            innerInput: "text-white placeholder:text-zinc-500",
+            visibilityToggle:
+              "text-zinc-500 hover:text-zinc-300 transition-colors",
+          }}
+          disabled={loading}
+        />
       </Group>
 
-      <PasswordInput
-        label={isEdit ? "Nueva Contraseña" : "Contraseña"}
-        placeholder={isEdit ? "Nueva contraseña..." : "Mínimo 6 caracteres"}
-        description="Se guarda además en texto plano para poder recuperarla"
-        value={form.password}
-        onChange={(e) => updateForm({ password: e.currentTarget.value })}
-        radius="lg"
-        required={!isEdit}
-        withAsterisk={!isEdit}
-        leftSection={<KeyIcon className="w-4 h-4 text-zinc-500" />}
-        classNames={{
-          ...fieldClasses,
-          innerInput: "text-white placeholder:text-zinc-500",
-          visibilityToggle:
-            "text-zinc-500 hover:text-zinc-300 transition-colors",
-        }}
-        disabled={loading}
-      />
-
       {/* Permisos específicos del usuario */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-950/40 p-4 space-y-3">
+      <div className="mt-1 space-y-3">
         <div className="flex items-center gap-2">
           <ShieldCheckIcon className="w-4 h-4 text-indigo-400" />
           <Text size="xs" fw={700} className="text-zinc-300 uppercase tracking-widest">
@@ -181,6 +162,49 @@ export const RegistroCuentaCliente = ({
             comboboxProps={{ withinPortal: true }}
             classNames={fieldClasses}
             disabled={loading}
+          />
+        )}
+      </div>
+
+      {/* Vistas habilitadas (siempre Visor para Cliente) */}
+      <div className=" space-y-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheckIcon className="w-4 h-4 text-teal-400" />
+          <Text
+            size="xs"
+            fw={700}
+            className="text-zinc-300 uppercase tracking-widest"
+          >
+            Acceso por vista
+          </Text>
+        </div>
+
+        {errorEstructura ? (
+          <Alert
+            variant="light"
+            color="red"
+            icon={<ExclamationTriangleIcon className="w-4 h-4" />}
+            className="text-xs"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span>{errorEstructura}</span>
+              <Button
+                size="compact-xs"
+                variant="light"
+                color="red"
+                onClick={onRecargarEstructura}
+              >
+                Reintentar
+              </Button>
+            </div>
+          </Alert>
+        ) : (
+          <AccesosUsuario
+            estructura={estructuraPermisos}
+            loading={loadingAccesos || loadingEstructura}
+            accesos={accesos}
+            onChange={setAccesos}
+            soloLectura
           />
         )}
       </div>

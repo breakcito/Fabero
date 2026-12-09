@@ -3,11 +3,7 @@ import { CuentasService } from "../service/cuentas.service";
 import { SucursalesService } from "../../sucursales/service/sucursales.service";
 import { AuxService } from "../../../service/auxiliar.service";
 import { useDisclosure } from "@mantine/hooks";
-import type {
-  RES_Cuenta,
-  RES_RolDisponible,
-  TipoCuenta,
-} from "../service/cuentas.responses";
+import type { RES_Cuenta, TipoCuenta } from "../service/cuentas.responses";
 import type { RES_Empleado } from "../../../service/responses/empleado";
 import type { RES_Sucursal } from "../../sucursales/service/sucursales.responses";
 import { useNotify } from "../../../hooks/useNotify";
@@ -23,7 +19,6 @@ export interface PlantaDestinoSimple {
 
 export const useCuentas = () => {
   const [cuentas, setCuentas] = useState<RES_Cuenta[]>([]);
-  const [roles, setRoles] = useState<RES_RolDisponible[]>([]);
   const [empleadosSinCuenta, setEmpleadosSinCuenta] = useState<RES_Empleado[]>(
     [],
   );
@@ -53,17 +48,15 @@ export const useCuentas = () => {
   const cargarDatos = useCallback(async () => {
     setLoading(true);
     try {
-      const [resCuentas, resRoles, resEmpleados, resSucursales, resPlantas] =
+      const [resCuentas, resEmpleados, resSucursales, resPlantas] =
         await Promise.all([
           CuentasService.fetchCuentas(),
-          CuentasService.fetchRolesDisponibles(),
           CuentasService.fetchEmpleadosSinCuenta(),
           SucursalesService.get_sucursales(),
           AuxService.get_plantas_despachable(),
         ]);
 
       if (resCuentas.success) setCuentas(resCuentas.data);
-      if (resRoles.success) setRoles(resRoles.data);
       if (resEmpleados.success) setEmpleadosSinCuenta(resEmpleados.data);
       if (resSucursales.success) setSucursalesDisponibles(resSucursales.data);
       setPlantasDestino(resPlantas ?? []);
@@ -234,7 +227,6 @@ export const useCuentas = () => {
 
   return {
     cuentasFiltradas,
-    roles,
     empleadosSinCuenta,
     sucursalesDisponibles,
     plantasDestino,
