@@ -6,6 +6,7 @@ import {
   IconPlus,
 } from "@tabler/icons-react";
 import { ModalEstandar } from "../modal-estandar";
+import { mostrarConfirmacion } from "../modal-confirmacion";
 import { EstadoBase } from "../../../shared/enums/_generic/estado-base";
 import type { CuentaBancariaItem } from "../../../shared/interfaces/cuenta-bancaria";
 import type { CuentasBancariasAdapter } from "../../../shared/interfaces/cuenta-bancaria";
@@ -59,7 +60,7 @@ export function CuentasBancariasGenerico<
     );
   }, [cuentas, searchQuery]);
 
-  const handleToggleStatus = async (
+  const handleToggleStatus = (
     id: number,
     currentEstado: EstadoBase,
   ) => {
@@ -67,20 +68,22 @@ export function CuentasBancariasGenerico<
       currentEstado === EstadoBase.Activo
         ? EstadoBase.Inactivo
         : EstadoBase.Activo;
-    if (
-      !confirm(
-        `¿Está seguro de cambiar el estado de esta cuenta bancaria a ${nuevoEstado}?`,
-      )
-    )
-      return;
-    setLoadingDelete(id);
-    try {
-      await toggleEstadoCuenta(id, currentEstado);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoadingDelete(null);
-    }
+    mostrarConfirmacion({
+      title: `${nuevoEstado === EstadoBase.Activo ? "Activar" : "Inactivar"} cuenta bancaria`,
+      message: `¿Está seguro de cambiar el estado de esta cuenta bancaria a ${nuevoEstado}?`,
+      confirmLabel: nuevoEstado === EstadoBase.Activo ? "Activar" : "Inactivar",
+      tipo: nuevoEstado === EstadoBase.Inactivo ? "peligro" : "info",
+      onConfirm: async () => {
+        setLoadingDelete(id);
+        try {
+          await toggleEstadoCuenta(id, currentEstado);
+        } catch (e) {
+          console.error(e);
+        } finally {
+          setLoadingDelete(null);
+        }
+      },
+    });
   };
 
   return (

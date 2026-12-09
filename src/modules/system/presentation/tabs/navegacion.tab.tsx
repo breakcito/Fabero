@@ -17,6 +17,7 @@ import {
   ArrowRightEndOnRectangleIcon,
 } from "@heroicons/react/24/outline";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
+import { mostrarConfirmacion } from "../../../../presentation/utils/modal-confirmacion";
 import { useNotify } from "../../../../hooks/useNotify";
 import { useMenuSystem } from "../../hooks/useMenuSystem";
 import type {
@@ -264,17 +265,24 @@ export const NavegacionTab = () => {
     }
   };
 
-  const handleDelete = async (
+  const handleDelete = (
     tipo: "menu" | "submenu" | "modulo",
     id: number,
     nombre: string,
   ) => {
-    if (!confirm(`¿Eliminar "${nombre}"?`)) return;
-    let r;
-    if (tipo === "menu") r = await eliminarMenu(id);
-    else if (tipo === "submenu") r = await eliminarSubmenu(id);
-    else r = await eliminarModulo(id);
-    notify({ type: r.success ? "success" : "error", content: r.message });
+    mostrarConfirmacion({
+      title: "Eliminar elemento",
+      message: `¿Está seguro de eliminar "${nombre}"?`,
+      confirmLabel: "Eliminar",
+      tipo: "peligro",
+      onConfirm: async () => {
+        let r;
+        if (tipo === "menu") r = await eliminarMenu(id);
+        else if (tipo === "submenu") r = await eliminarSubmenu(id);
+        else r = await eliminarModulo(id);
+        notify({ type: r.success ? "success" : "error", content: r.message });
+      },
+    });
   };
 
   return (

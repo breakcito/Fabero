@@ -6,6 +6,7 @@ import { RegistroProveedor } from "../registro-proveedor/registro-proveedor";
 import { CuentasBancariasGenerico } from "../../../../presentation/utils/cuentas-bancarias";
 import { ModalConcesiones } from "./components/ModalConcesiones";
 import { ModalContactos } from "./components/ModalContactos";
+import { ModalPuntosPartida } from "./components/ModalPuntosPartida";
 import { useState } from "react";
 import type {
   CuentaBancariaResponse,
@@ -30,6 +31,7 @@ export const ProveedoresPage = () => {
     toggleEstado,
     actualizarCantidadCuentasProveedor,
     actualizarCantidadContactosProveedor,
+    actualizarCantidadPuntosPartidaProveedor,
   } = useProveedores();
 
   const [openRegistro, setOpenRegistro] = useState(false);
@@ -40,6 +42,8 @@ export const ProveedoresPage = () => {
   const [selectedProveedorConcesiones, setSelectedProveedorConcesiones] =
     useState<ProveedorResponse | null>(null);
   const [selectedProveedorContactos, setSelectedProveedorContactos] =
+    useState<ProveedorResponse | null>(null);
+  const [selectedProveedorPuntosPartida, setSelectedProveedorPuntosPartida] =
     useState<ProveedorResponse | null>(null);
 
   return (
@@ -58,6 +62,7 @@ export const ProveedoresPage = () => {
           onOpenCuentas={(p) => setSelectedProveedor(p)}
           onOpenConcesiones={(p) => setSelectedProveedorConcesiones(p)}
           onOpenContactos={(p) => setSelectedProveedorContactos(p)}
+          onOpenPuntosPartida={(p) => setSelectedProveedorPuntosPartida(p)}
           onEdit={(p) => setProveedorAEditar(p)}
           onDelete={deleteProveedor}
           onToggleEstado={toggleEstado}
@@ -139,7 +144,7 @@ export const ProveedoresPage = () => {
         close={() => setSelectedProveedorConcesiones(null)}
         title={
           selectedProveedorConcesiones
-            ? `Concesiones del Proveedor: ${selectedProveedorConcesiones.razon_social}`
+            ? `Concesiones de: ${selectedProveedorConcesiones.razon_social}`
             : ""
         }
         size="xl"
@@ -167,6 +172,30 @@ export const ProveedoresPage = () => {
             onCantidadChange={(count) =>
               actualizarCantidadContactosProveedor(
                 selectedProveedorContactos.id_proveedor,
+                count,
+              )
+            }
+          />
+        )}
+      </ModalEstandar>
+
+      {/* Modal: Gestión de Puntos de Partida */}
+      <ModalEstandar
+        opened={!!selectedProveedorPuntosPartida}
+        close={() => setSelectedProveedorPuntosPartida(null)}
+        title={
+          selectedProveedorPuntosPartida
+            ? `Puntos de Partida: ${selectedProveedorPuntosPartida.razon_social}`
+            : ""
+        }
+        size="lg"
+      >
+        {selectedProveedorPuntosPartida && (
+          <ModalPuntosPartida
+            proveedor={selectedProveedorPuntosPartida}
+            onCantidadChange={(count) =>
+              actualizarCantidadPuntosPartidaProveedor(
+                selectedProveedorPuntosPartida.id_proveedor,
                 count,
               )
             }

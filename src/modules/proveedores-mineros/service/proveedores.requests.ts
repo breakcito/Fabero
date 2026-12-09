@@ -80,3 +80,20 @@ export const Schema_EditarContactoProveedor = z.object({
 export type EditarContactoProveedorRequest = z.infer<
   typeof Schema_EditarContactoProveedor
 >;
+
+export const Schema_CrearPuntoPartida = z.object({
+  id_proveedor: z.number().min(1, "Seleccione un proveedor"),
+  id_departamento: z.number().min(1, "Seleccione un departamento"),
+  id_provincia: z.number().min(1, "Seleccione una provincia"),
+  id_distrito: z.number().min(1, "Seleccione un distrito"),
+  direccion: z.string().trim().min(3, "La dirección debe tener al menos 3 caracteres").max(500, "La dirección es demasiado larga"),
+});
+export type CrearPuntoPartidaRequest = z.infer<typeof Schema_CrearPuntoPartida>;
+
+export const Schema_EditarPuntoPartida = z.object({
+  id_departamento: z.number().min(1, "Seleccione un departamento"),
+  id_provincia: z.number().min(1, "Seleccione una provincia"),
+  id_distrito: z.number().min(1, "Seleccione un distrito"),
+  direccion: z.string().trim().min(3, "La dirección debe tener al menos 3 caracteres").max(500, "La dirección es demasiado larga"),
+});
+export type EditarPuntoPartidaRequest = z.infer<typeof Schema_EditarPuntoPartida>;

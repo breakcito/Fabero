@@ -80,9 +80,9 @@ export const usePlantasDestino = () => {
     );
   };
 
-  const actualizarCantidadProveedoresPlanta = (idPlanta: number, count: number) => {
+  const actualizarCantidadPuntosLlegadaPlanta = (idPlanta: number, count: number) => {
     setPlantas((prev) =>
-      prev.map((p) => (p.id === idPlanta ? { ...p, cantidad_proveedores: count } : p))
+      prev.map((p) => (p.id === idPlanta ? { ...p, cantidad_puntos_llegada: count } : p))
     );
   };
 
@@ -97,6 +97,6 @@ export const usePlantasDestino = () => {
     updatePlanta,
     toggleEstado,
     actualizarCantidadCuentasPlanta,
-    actualizarCantidadProveedoresPlanta,
+    actualizarCantidadPuntosLlegadaPlanta,
   };
 };

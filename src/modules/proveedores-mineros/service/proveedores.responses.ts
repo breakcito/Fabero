@@ -1,4 +1,5 @@
 import type { EstadoBase } from "../../../shared/enums/_generic/estado-base";
+import type { TipoPuntoGuia } from "../../../shared/enums/_generic/tipo-punto-guia";
 import type { CuentaBancariaItem } from "../../../shared/interfaces/cuenta-bancaria";
 
 export interface ProveedorResponse {
@@ -14,6 +15,7 @@ export interface ProveedorResponse {
   destino_guias: string | null;
   cantidad_cuentas_bancarias: number;
   cantidad_contactos: number;
+  cantidad_puntos_partida: number;
   estado: EstadoBase;
 }
 
@@ -43,6 +45,20 @@ export interface RES_ContactoDocumento {
   telefono: string | null;
   correo: string | null;
   origen: "contacto" | "proveedor";
+}
+
+export interface RES_PuntoPartidaProveedor {
+  id: number;
+  id_proveedor: number;
+  id_departamento: number;
+  departamento: string | null;
+  id_provincia: number;
+  provincia: string | null;
+  id_distrito: number;
+  distrito: string | null;
+  tipo: TipoPuntoGuia;
+  direccion: string;
+  estado: EstadoBase;
 }
 
 export type CuentaBancariaResponse = CuentaBancariaItem;

@@ -4,10 +4,13 @@ import type {
   CrearPlantaDestinoRequest,
   CrearCuentaPlantaRequest,
   EditarCuentaPlantaRequest,
+  CrearPuntoLlegadaRequest,
+  EditarPuntoLlegadaRequest,
 } from "./plantas-destino.requests";
 import type {
   PlantaDestinoResponse,
   CuentaBancariaPlantaResponse,
+  RES_PuntoLlegadaCliente,
 } from "./plantas-destino.responses";
 
 export const PlantasDestinoService = {
@@ -64,24 +67,33 @@ export const PlantasDestinoService = {
     return data.data;
   },
 
-  /* Asociación de Proveedores */
-  getProveedoresAsociados: async (idPlanta: number): Promise<any[]> => {
-    const { data } = await api.get(`/plantas-destino/${idPlanta}/proveedores`);
+  /* Puntos de Llegada */
+  getPuntosLlegada: async (
+    idCliente: number,
+  ): Promise<RES_PuntoLlegadaCliente[]> => {
+    const { data } = await api.get(`/plantas-destino/${idCliente}/puntos-llegada`);
     return data.data;
   },
-  asociarProveedor: async (
-    idPlanta: number,
-    idProveedor: number,
-  ): Promise<void> => {
-    await api.post("/plantas-destino/proveedores", {
-      id_planta: idPlanta,
-      id_proveedor: idProveedor,
-    });
+  crearPuntoLlegada: async (
+    payload: CrearPuntoLlegadaRequest,
+  ): Promise<RES_PuntoLlegadaCliente> => {
+    const { data } = await api.post("/plantas-destino/puntos-llegada", payload);
+    return data.data;
   },
-  desasociarProveedor: async (
-    idPlanta: number,
-    idProveedor: number,
-  ): Promise<void> => {
-    await api.delete(`/plantas-destino/${idPlanta}/proveedores/${idProveedor}`);
+  editarPuntoLlegada: async (
+    id: number,
+    payload: EditarPuntoLlegadaRequest,
+  ): Promise<RES_PuntoLlegadaCliente> => {
+    const { data } = await api.put(`/plantas-destino/puntos-llegada/${id}`, payload);
+    return data.data;
+  },
+  cambiarEstadoPuntoLlegada: async (
+    id: number,
+    estado: EstadoBase,
+  ): Promise<RES_PuntoLlegadaCliente> => {
+    const { data } = await api.patch(`/plantas-destino/puntos-llegada/${id}/estado`, {
+      estado,
+    });
+    return data.data;
   },
 };

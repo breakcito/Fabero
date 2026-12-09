@@ -156,22 +156,22 @@ export const ProgramarRecepcionPage = () => {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col xl:flex-row gap-4 items-end justify-between w-full">
-        <FiltrosProgramaciones
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          estadoConfirmacion={estadoConfirmacion}
-          setEstadoConfirmacion={setEstadoConfirmacion}
-          fechaInicio={fechaInicio}
-          setFechaInicio={setFechaInicio}
-          fechaFin={fechaFin}
-          setFechaFin={setFechaFin}
-        />
+      <div className="flex flex-col 2xl:flex-row gap-4 2xl:items-end justify-between w-full">
+        <div className="flex-1 min-w-0">
+          <FiltrosProgramaciones
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            estadoConfirmacion={estadoConfirmacion}
+            setEstadoConfirmacion={setEstadoConfirmacion}
+            fechaInicio={fechaInicio}
+            setFechaInicio={setFechaInicio}
+            fechaFin={fechaFin}
+            setFechaFin={setFechaFin}
+          />
+        </div>
 
-        <div className="flex items-center gap-2 shrink-0 pb-0.5">
-          {hasActiveFilters && (
-            <LimpiarFiltrosButton onClick={resetFilters} />
-          )}
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 shrink-0 pb-0.5">
+          {hasActiveFilters && <LimpiarFiltrosButton onClick={resetFilters} />}
 
           <RefreshButton
             onClick={fetchProgramaciones}

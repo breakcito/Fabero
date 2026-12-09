@@ -107,6 +107,16 @@ export const useProveedores = () => {
     );
   };
 
+  const actualizarCantidadPuntosPartidaProveedor = (idProveedor: number, count: number) => {
+    setProveedores((prev) =>
+      prev.map((p) =>
+        p.id_proveedor === idProveedor
+          ? { ...p, cantidad_puntos_partida: count }
+          : p
+      )
+    );
+  };
+
   return {
     proveedores: proveedoresFiltrados,
     loading,
@@ -120,5 +130,6 @@ export const useProveedores = () => {
     toggleEstado,
     actualizarCantidadCuentasProveedor,
     actualizarCantidadContactosProveedor,
+    actualizarCantidadPuntosPartidaProveedor,
   };
 };

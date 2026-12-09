@@ -20,6 +20,7 @@ import {
 import { useNotify } from "../../../../../hooks/useNotify";
 import { ProveedoresService } from "../../../service/proveedores.service";
 import { ModalEstandar } from "../../../../../presentation/utils/modal-estandar";
+import { mostrarConfirmacion } from "../../../../../presentation/utils/modal-confirmacion";
 import { RegistroContacto } from "../../../presentation/registro-contacto/registro-contacto";
 import type {
   ProveedorResponse,
@@ -78,25 +79,26 @@ export const ModalContactos = ({ proveedor, onCantidadChange }: Props) => {
     );
   }, [contactos, searchQuery]);
 
-  const handleEliminar = async (contacto: RES_ContactoProveedor) => {
-    if (
-      !confirm(
-        `¿Está seguro de eliminar el contacto "${contacto.nombre_completo}"?`,
-      )
-    ) {
-      return;
-    }
-    setLoadingAction(contacto.id);
-    try {
-      await ProveedoresService.eliminarContactoProveedor(contacto.id);
-      notifySuccess("Contacto eliminado correctamente");
-      await fetchContactos();
-    } catch (e) {
-      console.error(e);
-      notifyError("Error al eliminar el contacto");
-    } finally {
-      setLoadingAction(null);
-    }
+  const handleEliminar = (contacto: RES_ContactoProveedor) => {
+    mostrarConfirmacion({
+      title: "Eliminar contacto",
+      message: `¿Está seguro de eliminar el contacto "${contacto.nombre_completo}"?`,
+      confirmLabel: "Eliminar",
+      tipo: "peligro",
+      onConfirm: async () => {
+        setLoadingAction(contacto.id);
+        try {
+          await ProveedoresService.eliminarContactoProveedor(contacto.id);
+          notifySuccess("Contacto eliminado correctamente");
+          await fetchContactos();
+        } catch (e) {
+          console.error(e);
+          notifyError("Error al eliminar el contacto");
+        } finally {
+          setLoadingAction(null);
+        }
+      },
+    });
   };
 
   return (

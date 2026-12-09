@@ -31,3 +31,20 @@ export const Schema_EditarCuentaPlanta = z.object({
   es_para_detraccion: z.number(), // 1 o 0
 });
 export type EditarCuentaPlantaRequest = z.infer<typeof Schema_EditarCuentaPlanta>;
+
+export const Schema_CrearPuntoLlegada = z.object({
+  id_cliente: z.number().min(1, "Seleccione un cliente"),
+  id_departamento: z.number().min(1, "Seleccione un departamento"),
+  id_provincia: z.number().min(1, "Seleccione una provincia"),
+  id_distrito: z.number().min(1, "Seleccione un distrito"),
+  direccion: z.string().trim().min(3, "La dirección debe tener al menos 3 caracteres").max(500, "La dirección es demasiado larga"),
+});
+export type CrearPuntoLlegadaRequest = z.infer<typeof Schema_CrearPuntoLlegada>;
+
+export const Schema_EditarPuntoLlegada = z.object({
+  id_departamento: z.number().min(1, "Seleccione un departamento"),
+  id_provincia: z.number().min(1, "Seleccione una provincia"),
+  id_distrito: z.number().min(1, "Seleccione un distrito"),
+  direccion: z.string().trim().min(3, "La dirección debe tener al menos 3 caracteres").max(500, "La dirección es demasiado larga"),
+});
+export type EditarPuntoLlegadaRequest = z.infer<typeof Schema_EditarPuntoLlegada>;

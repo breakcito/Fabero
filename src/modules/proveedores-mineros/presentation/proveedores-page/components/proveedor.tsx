@@ -1,16 +1,11 @@
-import {
-  Badge,
-  ActionIcon,
-  Tooltip,
-  Group,
-  Text,
-} from "@mantine/core";
+import { Badge, ActionIcon, Tooltip, Group, Text } from "@mantine/core";
 import {
   IconBuildingBank,
   IconPencil,
   IconPower,
   IconMapPin,
   IconAddressBook,
+  IconFlag,
 } from "@tabler/icons-react";
 import { DataTableEstandar } from "../../../../../presentation/utils/datatable-estandar";
 import type { ProveedorResponse } from "../../../service/proveedores.responses";
@@ -23,6 +18,7 @@ interface Props {
   onOpenCuentas: (proveedor: ProveedorResponse) => void;
   onOpenConcesiones: (proveedor: ProveedorResponse) => void;
   onOpenContactos: (proveedor: ProveedorResponse) => void;
+  onOpenPuntosPartida: (proveedor: ProveedorResponse) => void;
   onEdit: (proveedor: ProveedorResponse) => void;
   onDelete: (id: number) => void;
   onToggleEstado: (id: number, currentEstado: EstadoBase) => void;
@@ -35,6 +31,7 @@ export const Proveedor = ({
   onOpenCuentas,
   onOpenConcesiones,
   onOpenContactos,
+  onOpenPuntosPartida,
   onEdit,
   onToggleEstado,
 }: Props) => {
@@ -55,7 +52,7 @@ export const Proveedor = ({
           accessor: "razon_social",
           title: "Proveedor",
           width: 320,
-          textAlign: "center",
+          textAlign: "left",
           render: (r: ProveedorResponse) => (
             <div className="min-w-0 space-y-1.5">
               {/* La razón social se muestra COMPLETA: se envuelve en varias
@@ -63,12 +60,12 @@ export const Proveedor = ({
               <Text
                 size="sm"
                 fw={500}
-                className="text-zinc-100 cursor-default break-words whitespace-normal"
+                className="text-zinc-100 cursor-default wrap-break-word whitespace-normal"
                 style={{ overflowWrap: "anywhere" }}
               >
                 {r.razon_social}
               </Text>
-              <Group gap={6} wrap="nowrap" justify="center">
+              <Group gap={6} wrap="nowrap">
                 <Badge
                   variant="light"
                   color="indigo"
@@ -107,7 +104,7 @@ export const Proveedor = ({
         {
           accessor: "cantidad_cuentas_bancarias",
           title: "Cuentas",
-          width: 150,
+          width: 180,
           textAlign: "center",
           render: (r: ProveedorResponse) => (
             <Group gap="xs" justify="center" wrap="nowrap">
@@ -139,7 +136,7 @@ export const Proveedor = ({
         {
           accessor: "cantidad_contactos",
           title: "Contactos",
-          width: 150,
+          width: 180,
           textAlign: "center",
           render: (r: ProveedorResponse) => (
             <Group gap="xs" justify="center" wrap="nowrap">
@@ -169,22 +166,53 @@ export const Proveedor = ({
         },
 
         {
+          accessor: "cantidad_puntos_partida",
+          title: "Puntos de Partida",
+          width: 150,
+          textAlign: "center",
+          render: (r: ProveedorResponse) => (
+            <Group gap="xs" justify="center" wrap="nowrap">
+              <Badge
+                color={r.cantidad_puntos_partida > 0 ? "teal" : "gray"}
+                variant="light"
+                size="sm"
+                radius="xl"
+              >
+                {r.cantidad_puntos_partida === 1
+                  ? "1 punto"
+                  : `${r.cantidad_puntos_partida} puntos`}
+              </Badge>
+              <Tooltip
+                label="Gestionar Puntos de Partida"
+                withArrow
+                position="left"
+              >
+                <ActionIcon
+                  variant="subtle"
+                  color="teal"
+                  radius="xl"
+                  size="md"
+                  onClick={() => onOpenPuntosPartida(r)}
+                >
+                  <IconFlag size={16} stroke={1.5} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          ),
+        },
+
+        {
           accessor: "direccion",
           title: "Dirección",
-          textAlign: "center",
+          textAlign: "left",
+          width: 250,
           render: (r: ProveedorResponse) => (
             <Tooltip
               label={r.direccion || ""}
               withArrow
               disabled={!r.direccion}
             >
-              <Text
-                size="sm"
-                className="text-zinc-400 mx-3.5 text-center"
-                lineClamp={1}
-              >
-                {r.direccion || "—"}
-              </Text>
+              <Text size="sm">{r.direccion || "—"}</Text>
             </Tooltip>
           ),
         },
@@ -192,6 +220,7 @@ export const Proveedor = ({
           accessor: "telefono",
           title: "Teléfono",
           textAlign: "center",
+          width: 150,
           render: (r: ProveedorResponse) => (
             <Text size="sm" className="text-zinc-300 text-center">
               {r.telefono || "—"}
@@ -202,12 +231,9 @@ export const Proveedor = ({
           accessor: "correo",
           title: "Correo",
           textAlign: "center",
+          width: 150,
           render: (r: ProveedorResponse) => (
-            <Tooltip
-              label={r.correo || ""}
-              withArrow
-              disabled={!r.correo}
-            >
+            <Tooltip label={r.correo || ""} withArrow disabled={!r.correo}>
               <Text
                 size="sm"
                 className="text-zinc-400 text-center"
@@ -237,7 +263,7 @@ export const Proveedor = ({
         {
           accessor: "acciones",
           title: "Acciones",
-          width: 200,
+          width: 150,
           textAlign: "center",
           render: (r: ProveedorResponse) => {
             const isToggling = !!togglingIds[r.id_proveedor];
@@ -269,19 +295,27 @@ export const Proveedor = ({
                   </ActionIcon>
                 </Tooltip>
 
-                <Tooltip label={r.estado === EstadoBase.Activo ? "Inactivar Proveedor" : "Activar Proveedor"} withArrow>
+                <Tooltip
+                  label={
+                    r.estado === EstadoBase.Activo
+                      ? "Inactivar Proveedor"
+                      : "Activar Proveedor"
+                  }
+                  withArrow
+                >
                   <ActionIcon
                     variant="subtle"
                     color={r.estado === EstadoBase.Activo ? "orange" : "green"}
                     radius="xl"
                     size="sm"
                     loading={isToggling}
-                    onClick={() => onToggleEstado(r.id_proveedor, r.estado as EstadoBase)}
+                    onClick={() =>
+                      onToggleEstado(r.id_proveedor, r.estado as EstadoBase)
+                    }
                   >
                     <IconPower size={16} stroke={1.5} />
                   </ActionIcon>
                 </Tooltip>
-
               </Group>
             );
           },

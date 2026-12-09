@@ -31,7 +31,10 @@ import { RegistroVehiculoSimple } from "../../../../presentation/utils/registro-
 import { ModalRegistroProveedor } from "../../../../presentation/utils/modal-registro-proveedor";
 import { RegistroTipoVehiculoSimple } from "../../../../presentation/utils/registro-tipo-vehiculo-simple";
 import { RegistroConductor } from "../../../../presentation/utils/registro-conductor";
-import { formatLocalDate, parseLocalDate } from "../../../../presentation/utils/local-date";
+import {
+  formatLocalDate,
+  parseLocalDate,
+} from "../../../../presentation/utils/local-date";
 import { useProgramarForm } from "../../hooks/useProgramarForm";
 import type { ProgramacionDetail } from "../../service/programar-recepcion.responses";
 import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
@@ -63,13 +66,10 @@ export const ProgramarRecepcionModal = ({
   const [openTipoVehiculoModal, setOpenTipoVehiculoModal] = useState(false);
   const [openConductorModal, setOpenConductorModal] = useState(false);
 
-  const ctrl = useProgramarForm(
-    (nueva) => {
-      onSuccess(nueva);
-      onClose();
-    },
-    programacion,
-  );
+  const ctrl = useProgramarForm((nueva) => {
+    onSuccess(nueva);
+    onClose();
+  }, programacion);
 
   const {
     form,
@@ -158,20 +158,19 @@ export const ProgramarRecepcionModal = ({
 
   // id_tipo_vehiculo del TipoVehiculo con es_carreta=1, para pre-asignar al sub-modal de registro.
   const idTipoVehiculoCarreta =
-    (tiposVehiculo ?? []).find((t) => Number(t.es_carreta) === 1)?.id_tipo_vehiculo ?? null;
+    (tiposVehiculo ?? []).find((t) => Number(t.es_carreta) === 1)
+      ?.id_tipo_vehiculo ?? null;
 
-  const proveedoresSeleccionados = form.guias.map((g) => String(g.id_proveedor));
+  const proveedoresSeleccionados = form.guias.map((g) =>
+    String(g.id_proveedor),
+  );
 
   return (
     <>
       <ModalEstandar
         opened={opened}
         close={onClose}
-        title={
-          esEdicion
-            ? "Editar Programación de Recepción"
-            : "Programar Recepción de Unidad"
-        }
+        title={esEdicion ? "Editar Ingreso" : "Programar Ingreso"}
         size="lg"
         validateClose
       >
@@ -182,17 +181,30 @@ export const ProgramarRecepcionModal = ({
               <div className="flex gap-2 items-end">
                 <Select
                   label="Empresa de Transporte"
-                  placeholder={loadingEmpresas ? "Cargando..." : "Seleccione la empresa"}
+                  placeholder={
+                    loadingEmpresas ? "Cargando..." : "Seleccione la empresa"
+                  }
                   data={empresasData}
-                  value={form.id_empresa_transporte ? String(form.id_empresa_transporte) : null}
-                  onChange={(val) => setField("id_empresa_transporte", val ? Number(val) : 0)}
-                  leftSection={<IconBuildingFactory className="w-4 h-4 text-zinc-500" />}
+                  value={
+                    form.id_empresa_transporte
+                      ? String(form.id_empresa_transporte)
+                      : null
+                  }
+                  onChange={(val) =>
+                    setField("id_empresa_transporte", val ? Number(val) : 0)
+                  }
+                  leftSection={
+                    <IconBuildingFactory className="w-4 h-4 text-zinc-500" />
+                  }
                   searchable
                   withAsterisk
+                  clearable
                   required
                   radius="xl"
                   disabled={loadingEmpresas || loading}
-                  rightSection={loadingEmpresas ? <Loader size={16} /> : undefined}
+                  rightSection={
+                    loadingEmpresas ? <Loader size={16} /> : undefined
+                  }
                   classNames={fieldClasses}
                   className="flex-1"
                 />
@@ -221,17 +233,26 @@ export const ProgramarRecepcionModal = ({
               <div className="flex gap-2 items-end">
                 <Select
                   label="Vehículo"
-                  placeholder={loadingVehiculos ? "Cargando vehículos..." : "Seleccione el vehículo"}
+                  clearable
+                  placeholder={
+                    loadingVehiculos
+                      ? "Cargando vehículos..."
+                      : "Seleccione el vehículo"
+                  }
                   data={vehiculosData}
                   value={form.id_vehiculo ? String(form.id_vehiculo) : null}
-                  onChange={(val) => setField("id_vehiculo", val ? Number(val) : undefined)}
+                  onChange={(val) =>
+                    setField("id_vehiculo", val ? Number(val) : undefined)
+                  }
                   leftSection={<IconTruck className="w-4 h-4 text-zinc-500" />}
                   searchable
                   withAsterisk
                   required
                   radius="xl"
                   disabled={loadingVehiculos || loading}
-                  rightSection={loadingVehiculos ? <Loader size={16} /> : undefined}
+                  rightSection={
+                    loadingVehiculos ? <Loader size={16} /> : undefined
+                  }
                   classNames={fieldClasses}
                   className="flex-1"
                 />
@@ -256,13 +277,18 @@ export const ProgramarRecepcionModal = ({
               <CustomDatePicker
                 label="Fecha Estimada de Llegada"
                 placeholder="Seleccione fecha (opcional)"
-                value={form.fecha_estimada_llegada ? parseLocalDate(form.fecha_estimada_llegada) : null}
+                value={
+                  form.fecha_estimada_llegada
+                    ? parseLocalDate(form.fecha_estimada_llegada)
+                    : null
+                }
                 onChange={(val: unknown) => {
                   if (!val) {
                     setField("fecha_estimada_llegada", "");
                     return;
                   }
-                  const d = typeof val === "string" ? new Date(val) : (val as Date);
+                  const d =
+                    typeof val === "string" ? new Date(val) : (val as Date);
                   setField("fecha_estimada_llegada", formatLocalDate(d));
                 }}
                 disabled={loading}
@@ -303,9 +329,7 @@ export const ProgramarRecepcionModal = ({
                       radius="xl"
                       disabled={loadingTiposVehiculo || loading}
                       rightSection={
-                        loadingTiposVehiculo ? (
-                          <Loader size={16} />
-                        ) : undefined
+                        loadingTiposVehiculo ? <Loader size={16} /> : undefined
                       }
                       classNames={fieldClasses}
                       className="flex-1"
@@ -337,7 +361,9 @@ export const ProgramarRecepcionModal = ({
                           : "Seleccione (opcional)"
                       }
                       data={conductoresData}
-                      value={form.id_conductor ? String(form.id_conductor) : null}
+                      value={
+                        form.id_conductor ? String(form.id_conductor) : null
+                      }
                       onChange={(val) =>
                         setField("id_conductor", val ? Number(val) : undefined)
                       }
@@ -349,9 +375,7 @@ export const ProgramarRecepcionModal = ({
                       radius="xl"
                       disabled={loadingConductores || loading}
                       rightSection={
-                        loadingConductores ? (
-                          <Loader size={16} />
-                        ) : undefined
+                        loadingConductores ? <Loader size={16} /> : undefined
                       }
                       classNames={fieldClasses}
                       className="flex-1"
@@ -399,11 +423,15 @@ export const ProgramarRecepcionModal = ({
                         val ? Number(val) : undefined,
                       )
                     }
-                    leftSection={<IconTruck className="w-4 h-4 text-zinc-500" />}
+                    leftSection={
+                      <IconTruck className="w-4 h-4 text-zinc-500" />
+                    }
                     searchable
                     clearable
                     radius="xl"
-                    disabled={loadingVehiculos || loadingTiposVehiculo || loading}
+                    disabled={
+                      loadingVehiculos || loadingTiposVehiculo || loading
+                    }
                     rightSection={
                       loadingVehiculos || loadingTiposVehiculo ? (
                         <Loader size={16} />
@@ -459,7 +487,9 @@ export const ProgramarRecepcionModal = ({
                     required
                     radius="xl"
                     disabled={loadingProveedores || loading}
-                    rightSection={loadingProveedores ? <Loader size={16} /> : undefined}
+                    rightSection={
+                      loadingProveedores ? <Loader size={16} /> : undefined
+                    }
                     classNames={fieldClasses}
                     className="flex-1"
                   />
@@ -488,7 +518,8 @@ export const ProgramarRecepcionModal = ({
                 className="bg-zinc-900/20 border border-dashed border-zinc-800/80"
               >
                 <Text size="xs" c="zinc.5" fw={600} fs="italic" ta="center">
-                  Cada proveedor aporta su propia guía de remisión y de transporte.
+                  Cada proveedor aporta su propia guía de remisión y de
+                  transporte.
                 </Text>
               </Paper>
             ) : (
@@ -534,7 +565,8 @@ export const ProgramarRecepcionModal = ({
                         value={guia.guia_transportista}
                         onChange={(e) =>
                           updateGuia(guia.id_proveedor, {
-                            guia_transportista: e.currentTarget.value.toUpperCase(),
+                            guia_transportista:
+                              e.currentTarget.value.toUpperCase(),
                           })
                         }
                         disabled={loading}
@@ -627,7 +659,11 @@ export const ProgramarRecepcionModal = ({
               radius="xl"
               size="sm"
               leftSection={
-                esEdicion ? <IconCheck size={16} /> : <IconCalendarTime size={16} />
+                esEdicion ? (
+                  <IconCheck size={16} />
+                ) : (
+                  <IconCalendarTime size={16} />
+                )
               }
               className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20 px-8"
             >

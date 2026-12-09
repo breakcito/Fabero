@@ -11,7 +11,7 @@ import {
   IconBuilding,
   IconPencil,
   IconPower,
-  IconUserCheck,
+  IconFlag,
 } from "@tabler/icons-react";
 import { DataTableEstandar } from "../../../../../presentation/utils/datatable-estandar";
 import type { PlantaDestinoResponse } from "../../../service/plantas-destino.responses";
@@ -22,7 +22,7 @@ interface Props {
   loading: boolean;
   togglingIds: Record<number, boolean>;
   onOpenCuentas: (planta: PlantaDestinoResponse) => void;
-  onOpenProveedores: (planta: PlantaDestinoResponse) => void;
+  onOpenPuntosLlegada: (planta: PlantaDestinoResponse) => void;
   onEdit: (planta: PlantaDestinoResponse) => void;
   onToggleEstado: (id: number, currentEstado: EstadoBase) => void;
 }
@@ -32,7 +32,7 @@ export const Planta = ({
   loading,
   togglingIds,
   onOpenCuentas,
-  onOpenProveedores,
+  onOpenPuntosLlegada,
   onEdit,
   onToggleEstado,
 }: Props) => {
@@ -101,31 +101,31 @@ export const Planta = ({
           ),
         },
         {
-          accessor: "cantidad_proveedores",
-          title: "Proveedores",
-          width: 160,
+          accessor: "cantidad_puntos_llegada",
+          title: "Puntos de Llegada",
+          width: 170,
           textAlign: "center",
           render: (r: PlantaDestinoResponse) => (
             <Group gap="xs" justify="center" wrap="nowrap">
               <Badge
-                color={r.cantidad_proveedores > 0 ? "teal" : "gray"}
+                color={r.cantidad_puntos_llegada > 0 ? "teal" : "gray"}
                 variant="light"
                 size="sm"
                 radius="xl"
               >
-                {r.cantidad_proveedores === 1
-                  ? "1 proveedor"
-                  : `${r.cantidad_proveedores} proveedores`}
+                {r.cantidad_puntos_llegada === 1
+                  ? "1 punto"
+                  : `${r.cantidad_puntos_llegada} puntos`}
               </Badge>
-              <Tooltip label="Asociar Proveedores" withArrow position="left">
+              <Tooltip label="Gestionar Puntos de Llegada" withArrow position="left">
                 <ActionIcon
                   variant="subtle"
                   color="teal"
                   radius="xl"
-                  size="sm"
-                  onClick={() => onOpenProveedores(r)}
+                  size="md"
+                  onClick={() => onOpenPuntosLlegada(r)}
                 >
-                  <IconUserCheck size={16} stroke={1.5} />
+                  <IconFlag size={16} stroke={1.5} />
                 </ActionIcon>
               </Tooltip>
             </Group>
@@ -138,7 +138,7 @@ export const Planta = ({
           render: (r: PlantaDestinoResponse) => (
             <Text
               size="sm"
-              className="text-zinc-400 max-w-[200px]"
+              className="text-zinc-400 max-w-50"
               truncate
               title={r.direccion || ""}
             >
@@ -161,7 +161,7 @@ export const Planta = ({
           render: (r: PlantaDestinoResponse) => (
             <Text
               size="sm"
-              className="text-zinc-400 max-w-[150px]"
+              className="text-zinc-400 max-w-37.5"
               truncate
               title={r.correo || ""}
             >

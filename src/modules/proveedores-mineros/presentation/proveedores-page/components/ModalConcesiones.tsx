@@ -8,7 +8,6 @@ import {
   Text,
   ActionIcon,
   Tooltip,
-  Divider,
   Loader,
   Badge,
 } from "@mantine/core";
@@ -18,12 +17,12 @@ import {
   IconTrash,
   IconPencil,
   IconMapPin,
-  IconPower,
 } from "@tabler/icons-react";
 import { useNotify } from "../../../../../hooks/useNotify";
 import { ProveedoresService } from "../../../service/proveedores.service";
 import { ConcesionesService } from "../../../service/concesiones.service";
 import { ModalEstandar } from "../../../../../presentation/utils/modal-estandar";
+import { mostrarConfirmacion } from "../../../../../presentation/utils/modal-confirmacion";
 import { RegistroConcesion } from "../../../presentation/registro-concesion";
 import type { ProveedorResponse } from "../../../service/proveedores.responses";
 import type { RES_Concesion } from "../../../service/concesiones.responses";
@@ -34,35 +33,45 @@ interface Props {
 }
 
 export const ModalConcesiones = ({ proveedor }: Props) => {
-  const { notify, notifySuccess, notifyError } = useNotify();
+  const { notify } = useNotify();
 
   // Concesiones del proveedor
-  const [concesionesAsociadas, setConcesionesAsociadas] = useState<RES_Concesion[]>([]);
+  const [concesionesAsociadas, setConcesionesAsociadas] = useState<
+    RES_Concesion[]
+  >([]);
   const [loadingAsociadas, setLoadingAsociadas] = useState(false);
 
   // Todas las concesiones del sistema (para asociar)
   const [todasConcesiones, setTodasConcesiones] = useState<RES_Concesion[]>([]);
   const [loadingTodas, setLoadingTodas] = useState(false);
 
-  const [selectedConcesionId, setSelectedConcesionId] = useState<string | null>(null);
+  const [selectedConcesionId, setSelectedConcesionId] = useState<string | null>(
+    null,
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [loadingAction, setLoadingAction] = useState<number | null>(null);
-  const [loadingStatusAction, setLoadingStatusAction] = useState<number | null>(null);
+
   const [isLinking, setIsLinking] = useState(false);
 
   // Modales
-  const [concesionAEditar, setConcesionAEditar] = useState<RES_Concesion | null>(null);
+  const [concesionAEditar, setConcesionAEditar] =
+    useState<RES_Concesion | null>(null);
   const [openCrearConcesion, setOpenCrearConcesion] = useState(false);
 
   // Cargar concesiones asociadas
   const fetchAsociadas = async () => {
     setLoadingAsociadas(true);
     try {
-      const data = await ProveedoresService.getConcesionesProveedor(proveedor.id_proveedor);
+      const data = await ProveedoresService.getConcesionesProveedor(
+        proveedor.id_proveedor,
+      );
       setConcesionesAsociadas(data);
     } catch (e) {
       console.error(e);
-      notify({ type: "error", content: "Error al cargar las concesiones del proveedor" });
+      notify({
+        type: "error",
+        content: "Error al cargar las concesiones del proveedor",
+      });
     } finally {
       setLoadingAsociadas(false);
     }
@@ -99,15 +108,20 @@ export const ModalConcesiones = ({ proveedor }: Props) => {
         (c.codigo_reinfo && c.codigo_reinfo.toLowerCase().includes(query)) ||
         (c.departamento && c.departamento.toLowerCase().includes(query)) ||
         (c.provincia && c.provincia.toLowerCase().includes(query)) ||
-        (c.distrito && c.distrito.toLowerCase().includes(query))
+        (c.distrito && c.distrito.toLowerCase().includes(query)),
     );
   }, [concesionesAsociadas, searchQuery]);
 
   // Filtrar concesiones del sistema para el selector (excluyendo las ya asociadas e inactivas)
   const concesionesDisponibles = useMemo(() => {
-    const asociadasIds = new Set(concesionesAsociadas.map((c) => c.id_concesion));
+    const asociadasIds = new Set(
+      concesionesAsociadas.map((c) => c.id_concesion),
+    );
     return todasConcesiones
-      .filter((c) => !asociadasIds.has(c.id_concesion) && c.estado === EstadoBase.Activo)
+      .filter(
+        (c) =>
+          !asociadasIds.has(c.id_concesion) && c.estado === EstadoBase.Activo,
+      )
       .map((c) => ({
         value: String(c.id_concesion),
         label: `${c.nombre}${c.codigo_reinfo ? ` (REINFO: ${c.codigo_reinfo})` : ""}${
@@ -123,7 +137,7 @@ export const ModalConcesiones = ({ proveedor }: Props) => {
     try {
       await ProveedoresService.asociarConcesionProveedor(
         proveedor.id_proveedor,
-        Number(selectedConcesionId)
+        Number(selectedConcesionId),
       );
       notify({ type: "success", content: "Concesión asociada correctamente" });
       setSelectedConcesionId(null);
@@ -131,60 +145,64 @@ export const ModalConcesiones = ({ proveedor }: Props) => {
     } catch (e: unknown) {
       console.error(e);
       const axiosError = e as { response?: { data?: { message?: string } } };
-      notify({ type: "error", content: axiosError.response?.data?.message || "Error al asociar la concesión" });
+      notify({
+        type: "error",
+        content:
+          axiosError.response?.data?.message || "Error al asociar la concesión",
+      });
     } finally {
       setIsLinking(false);
     }
   };
 
   // Desasociar concesion
-  const handleDesasociar = async (idConcesion: number) => {
-    if (!confirm("¿Está seguro de desasociar esta concesión del proveedor?")) return;
-    setLoadingAction(idConcesion);
-    try {
-      await ProveedoresService.desasociarConcesionProveedor(
-        proveedor.id_proveedor,
-        idConcesion
-      );
-      notify({ type: "success", content: "Concesión desasociada correctamente" });
-      await fetchAsociadas();
-    } catch (e: unknown) {
-      console.error(e);
-      notify({ type: "error", content: "Error al desasociar la concesión" });
-    } finally {
-      setLoadingAction(null);
-    }
-  };
-
-  // Cambiar estado concesión (Activo/Inactivo)
-  const handleToggleConcesionStatus = async (idConcesion: number, currentEstado: EstadoBase) => {
-    const nuevoEstado = currentEstado === EstadoBase.Activo ? EstadoBase.Inactivo : EstadoBase.Activo;
-    if (!confirm(`¿Está seguro de cambiar el estado de esta concesión a ${nuevoEstado}?`)) return;
-    setLoadingStatusAction(idConcesion);
-    try {
-      await ConcesionesService.cambiar_estado_concesion(idConcesion, nuevoEstado);
-      notifySuccess(`Concesión ${nuevoEstado.toLowerCase()} correctamente`);
-      await fetchAsociadas();
-      await fetchTodas();
-    } catch (e: unknown) {
-      console.error(e);
-      notifyError("Error al cambiar el estado de la concesión");
-    } finally {
-      setLoadingStatusAction(null);
-    }
+  const handleDesasociar = (idConcesion: number) => {
+    mostrarConfirmacion({
+      title: "Eliminar concesión",
+      message: "¿Está seguro de eliminar esta concesión del proveedor?",
+      confirmLabel: "Eliminar",
+      tipo: "peligro",
+      onConfirm: async () => {
+        setLoadingAction(idConcesion);
+        try {
+          await ProveedoresService.desasociarConcesionProveedor(
+            proveedor.id_proveedor,
+            idConcesion,
+          );
+          notify({
+            type: "success",
+            content: "Concesión desasociada correctamente",
+          });
+          await fetchAsociadas();
+        } catch (e: unknown) {
+          console.error(e);
+          notify({ type: "error", content: "Error al desasociar la concesión" });
+        } finally {
+          setLoadingAction(null);
+        }
+      },
+    });
   };
 
   return (
     <Stack gap="lg" className="p-1">
       {/* Sección 1: Asociar Concesión Existente */}
-      <div className="p-4 bg-zinc-900/40 border border-zinc-800/60 rounded-xl">
-        <Text size="sm" fw={600} className="text-zinc-200 mb-3 uppercase tracking-wider text-xs">
+      <div className="">
+        <Text
+          size="sm"
+          fw={600}
+          className="text-zinc-200 mb-3 uppercase tracking-wider text-xs"
+        >
           Asociar Concesión Existente
         </Text>
         <Group align="flex-end" gap="md">
           <div className="flex-1">
             <Select
-              placeholder={loadingTodas ? "Cargando concesiones..." : "Seleccionar concesión del sistema..."}
+              placeholder={
+                loadingTodas
+                  ? "Cargando concesiones..."
+                  : "Seleccionar concesión del sistema..."
+              }
               searchable
               disabled={loadingTodas || isLinking}
               rightSection={loadingTodas ? <Loader size={16} /> : undefined}
@@ -225,12 +243,14 @@ export const ModalConcesiones = ({ proveedor }: Props) => {
         </Group>
       </div>
 
-      <Divider className="border-zinc-800/50" />
-
       {/* Sección 2: Listado y Búsqueda */}
       <div className="flex flex-col gap-3">
         <Group justify="space-between" align="center">
-          <Text size="sm" fw={600} className="text-zinc-200 uppercase tracking-wider text-xs">
+          <Text
+            size="sm"
+            fw={600}
+            className="text-zinc-200 uppercase tracking-wider text-xs"
+          >
             Concesiones del Proveedor
           </Text>
           <TextInput
@@ -241,7 +261,8 @@ export const ModalConcesiones = ({ proveedor }: Props) => {
             onChange={(e) => setSearchQuery(e.target.value)}
             leftSection={<IconSearch size={14} className="text-zinc-500" />}
             classNames={{
-              input: "bg-zinc-900/50 border-zinc-800 text-white focus:border-zinc-300 transition-all w-60",
+              input:
+                "bg-zinc-900/50 border-zinc-800 text-white focus:border-zinc-300 transition-all w-60",
             }}
           />
         </Group>
@@ -249,7 +270,11 @@ export const ModalConcesiones = ({ proveedor }: Props) => {
         {loadingAsociadas ? (
           <div className="flex flex-col items-center justify-center p-12 bg-zinc-900/20 rounded-xl border border-zinc-800/50">
             <Loader color="indigo" type="bars" size="sm" />
-            <Text size="xs" mt="sm" className="text-zinc-500 font-medium uppercase tracking-widest">
+            <Text
+              size="xs"
+              mt="sm"
+              className="text-zinc-500 font-medium uppercase tracking-widest"
+            >
               Cargando concesiones...
             </Text>
           </div>
@@ -259,23 +284,39 @@ export const ModalConcesiones = ({ proveedor }: Props) => {
               <div
                 key={c.id_concesion}
                 className={`group p-3 bg-zinc-900/35 border border-zinc-800/50 rounded-xl hover:bg-zinc-800/30 hover:border-zinc-700/40 transition-all duration-200 ${
-                  c.estado === EstadoBase.Inactivo ? "opacity-60 bg-zinc-950/20" : ""
+                  c.estado === EstadoBase.Inactivo
+                    ? "opacity-60 bg-zinc-950/20"
+                    : ""
                 }`}
               >
                 <Group justify="space-between" align="center" wrap="nowrap">
                   <Group gap="sm" wrap="nowrap">
-                    <div className={`p-2 bg-zinc-950/60 rounded-lg transition-colors ${
-                      c.estado === EstadoBase.Inactivo ? "text-zinc-600" : "text-zinc-400 group-hover:text-teal-400"
-                    }`}>
+                    <div
+                      className={`p-2 bg-zinc-950/60 rounded-lg transition-colors ${
+                        c.estado === EstadoBase.Inactivo
+                          ? "text-zinc-600"
+                          : "text-zinc-400 group-hover:text-teal-400"
+                      }`}
+                    >
                       <IconMapPin size={18} stroke={1.5} />
                     </div>
                     <div>
                       <Group gap="xs" align="center" wrap="nowrap">
-                        <Text size="sm" fw={500} className={c.estado === EstadoBase.Inactivo ? "text-zinc-500 line-through truncate" : "text-zinc-200 truncate"}>
+                        <Text
+                          size="sm"
+                          fw={500}
+                          className={
+                            c.estado === EstadoBase.Inactivo
+                              ? "text-zinc-500 line-through truncate"
+                              : "text-zinc-200 truncate"
+                          }
+                        >
                           {c.nombre}
                         </Text>
                         <Badge
-                          color={c.estado === EstadoBase.Activo ? "green" : "red"}
+                          color={
+                            c.estado === EstadoBase.Activo ? "green" : "red"
+                          }
                           variant="light"
                           size="xs"
                           radius="xl"
@@ -284,8 +325,13 @@ export const ModalConcesiones = ({ proveedor }: Props) => {
                           {c.estado}
                         </Badge>
                       </Group>
-                      <Text size="xs" className="text-zinc-500 font-medium truncate">
-                        Ubigeo: {c.departamento && `${c.departamento} / ${c.provincia} / ${c.distrito}`}{" "}
+                      <Text
+                        size="xs"
+                        className="text-zinc-400 font-medium truncate"
+                      >
+                        Ubigeo:{" "}
+                        {c.departamento &&
+                          `${c.departamento} / ${c.provincia} / ${c.distrito}`}{" "}
                         {c.codigo_reinfo && `· REINFO: ${c.codigo_reinfo}`}
                       </Text>
                     </div>
@@ -304,20 +350,7 @@ export const ModalConcesiones = ({ proveedor }: Props) => {
                       </ActionIcon>
                     </Tooltip>
 
-                    <Tooltip label={c.estado === EstadoBase.Activo ? "Inactivar Concesión" : "Activar Concesión"} withArrow>
-                      <ActionIcon
-                        variant="subtle"
-                        color={c.estado === EstadoBase.Activo ? "orange" : "green"}
-                        radius="xl"
-                        size="md"
-                        loading={loadingStatusAction === c.id_concesion}
-                        onClick={() => handleToggleConcesionStatus(c.id_concesion, c.estado as EstadoBase)}
-                      >
-                        <IconPower size={16} stroke={1.5} />
-                      </ActionIcon>
-                    </Tooltip>
-
-                    <Tooltip label="Desasociar Concesión" withArrow>
+                    <Tooltip label="Eliminar Concesión" withArrow>
                       <ActionIcon
                         variant="subtle"
                         color="red"
@@ -361,13 +394,20 @@ export const ModalConcesiones = ({ proveedor }: Props) => {
             try {
               await ProveedoresService.asociarConcesionProveedor(
                 proveedor.id_proveedor,
-                nueva.id_concesion
+                nueva.id_concesion,
               );
-              notify({ type: "success", content: "Concesión registrada y asociada con éxito" });
+              notify({
+                type: "success",
+                content: "Concesión registrada y asociada con éxito",
+              });
               await fetchAsociadas();
               await fetchTodas();
             } catch {
-              notify({ type: "info", content: "Concesión creada pero no se pudo asociar automáticamente" });
+              notify({
+                type: "info",
+                content:
+                  "Concesión creada pero no se pudo asociar automáticamente",
+              });
             } finally {
               setIsLinking(false);
             }
@@ -379,7 +419,9 @@ export const ModalConcesiones = ({ proveedor }: Props) => {
       <ModalEstandar
         opened={!!concesionAEditar}
         close={() => setConcesionAEditar(null)}
-        title={concesionAEditar ? `Editar Concesión: ${concesionAEditar.nombre}` : ""}
+        title={
+          concesionAEditar ? `Editar Concesión: ${concesionAEditar.nombre}` : ""
+        }
         size="md"
         validateClose
       >

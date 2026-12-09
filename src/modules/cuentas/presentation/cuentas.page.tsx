@@ -127,30 +127,28 @@ export const CuentasPage = () => {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-        <Group gap="md" wrap="nowrap" className="flex-1 min-w-0">
-          <div className="relative top-3">
-            <SegmentedControl
-              size="xs"
-              radius="xl"
-              color="indigo"
-              value={vista}
-              onChange={(v) => {
-                setVista(v as VistaCuentas);
-                setSelectedCuenta(null);
-                closeCreate();
-              }}
-              data={[
-                { label: "Internos", value: "Internos" },
-                { label: "Clientes", value: "Clientes" },
-              ]}
-              classNames={{
-                root: "bg-zinc-900/60 border border-zinc-800 rounded-full p-1 shrink-0",
-                label:
-                  "px-4 text-[12.5px] font-semibold text-zinc-400 data-[active]:text-white",
-              }}
-            />
-          </div>
+      <div className="flex flex-col sm:flex-row gap-3 sm:items-end justify-between w-full">
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-end flex-1 min-w-0">
+          <SegmentedControl
+            size="xs"
+            radius="xl"
+            color="indigo"
+            value={vista}
+            onChange={(v) => {
+              setVista(v as VistaCuentas);
+              setSelectedCuenta(null);
+              closeCreate();
+            }}
+            data={[
+              { label: "Internos", value: "Internos" },
+              { label: "Clientes", value: "Clientes" },
+            ]}
+            classNames={{
+              root: "shrink-0 h-[36px] flex items-center bg-zinc-900/60 border border-zinc-800 rounded-full p-1",
+              label:
+                "px-4 text-[12.5px] font-semibold text-zinc-400 data-[active]:text-white",
+            }}
+          />
 
           <TextInput
             label="Buscar Cuenta"
@@ -160,30 +158,30 @@ export const CuentasPage = () => {
             }
             value={busqueda}
             onChange={(e) => setBusqueda(e.currentTarget.value)}
-            className="flex-1 min-w-64"
+            className="flex-1 min-w-0"
             radius="lg"
             size="sm"
             classNames={{
+              root: "flex-1 min-w-0",
               label: "text-zinc-400 text-xs font-semibold mb-1 ml-1",
               input:
-                "bg-zinc-900/50 border-zinc-800 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-300 text-white placeholder:text-zinc-500 transition-all",
+                "h-[36px] bg-zinc-900/50 border-zinc-800 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-300 text-white placeholder:text-zinc-500 transition-all",
             }}
           />
-        </Group>
-        <div className="relative top-3">
-          <Button
-            leftSection={<PlusIcon className="w-5 h-5" />}
-            onClick={() => {
-              setSelectedCuenta(null);
-              openCreate();
-            }}
-            radius="lg"
-            size="sm"
-            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20 shrink-0 px-6 font-semibold"
-          >
-            {esCliente ? "Nuevo Cliente" : "Nueva Cuenta"}
-          </Button>
         </div>
+
+        <Button
+          leftSection={<PlusIcon className="w-5 h-5" />}
+          onClick={() => {
+            setSelectedCuenta(null);
+            openCreate();
+          }}
+          radius="lg"
+          size="sm"
+          className="h-9 shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20 px-6 font-semibold"
+        >
+          {esCliente ? "Nuevo Cliente" : "Nueva Cuenta"}
+        </Button>
       </div>
 
       {/* Grid de Cards */}

@@ -3,7 +3,6 @@ import { useTitlePage } from "../../../../hooks/useTitlePage";
 import { usePlantasDestino } from "../../hooks/usePlantasDestino";
 import { RegistroPlanta } from "../registro-planta/registro-planta";
 import { CuentasBancariasGenerico } from "../../../../presentation/utils/cuentas-bancarias";
-import { ModalProveedores } from "./components/ModalProveedores";
 import { useState } from "react";
 import type {
   CuentaBancariaPlantaResponse,
@@ -11,6 +10,7 @@ import type {
 } from "../../service/plantas-destino.responses";
 import { Filtros } from "./components/filtros";
 import { Planta } from "./components/planta";
+import { ModalPuntosLlegada } from "./components/ModalPuntosLlegada";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { plantaCuentasAdapter } from "../../service/cuentas-bancarias.adapter";
 
@@ -27,13 +27,14 @@ export const PlantasDestinoPage = () => {
     updatePlanta,
     toggleEstado,
     actualizarCantidadCuentasPlanta,
-    actualizarCantidadProveedoresPlanta,
+    actualizarCantidadPuntosLlegadaPlanta,
   } = usePlantasDestino();
 
   const [openRegistro, setOpenRegistro] = useState(false);
   const [plantaAEditar, setPlantaAEditar] = useState<PlantaDestinoResponse | null>(null);
   const [selectedPlantaCuentas, setSelectedPlantaCuentas] = useState<PlantaDestinoResponse | null>(null);
-  const [selectedPlantaProveedores, setSelectedPlantaProveedores] = useState<PlantaDestinoResponse | null>(null);
+  const [selectedPlantaPuntosLlegada, setSelectedPlantaPuntosLlegada] =
+    useState<PlantaDestinoResponse | null>(null);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -49,7 +50,7 @@ export const PlantasDestinoPage = () => {
           loading={loading}
           togglingIds={togglingIds}
           onOpenCuentas={(p) => setSelectedPlantaCuentas(p)}
-          onOpenProveedores={(p) => setSelectedPlantaProveedores(p)}
+          onOpenPuntosLlegada={(p) => setSelectedPlantaPuntosLlegada(p)}
           onEdit={(p) => setPlantaAEditar(p)}
           onToggleEstado={toggleEstado}
         />
@@ -113,19 +114,26 @@ export const PlantasDestinoPage = () => {
         )}
       </ModalEstandar>
 
-      {/* Modal: Gestión de Proveedores Asociados */}
+      {/* Modal: Gestión de Puntos de Llegada */}
       <ModalEstandar
-        opened={!!selectedPlantaProveedores}
-        close={() => setSelectedPlantaProveedores(null)}
-        title={selectedPlantaProveedores ? `Proveedores Asociados: ${selectedPlantaProveedores.razon_social}` : ""}
-        size="xl"
+        opened={!!selectedPlantaPuntosLlegada}
+        close={() => setSelectedPlantaPuntosLlegada(null)}
+        title={
+          selectedPlantaPuntosLlegada
+            ? `Puntos de Llegada: ${selectedPlantaPuntosLlegada.razon_social}`
+            : ""
+        }
+        size="lg"
       >
-        {selectedPlantaProveedores && (
-          <ModalProveedores
-            planta={selectedPlantaProveedores}
-            onProveedoresCountChange={(count) => {
-              actualizarCantidadProveedoresPlanta(selectedPlantaProveedores.id, count);
-            }}
+        {selectedPlantaPuntosLlegada && (
+          <ModalPuntosLlegada
+            planta={selectedPlantaPuntosLlegada}
+            onCantidadChange={(count) =>
+              actualizarCantidadPuntosLlegadaPlanta(
+                selectedPlantaPuntosLlegada.id,
+                count,
+              )
+            }
           />
         )}
       </ModalEstandar>

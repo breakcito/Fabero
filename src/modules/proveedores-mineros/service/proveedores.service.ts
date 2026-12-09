@@ -4,14 +4,17 @@ import type {
   CrearCuentaBancariaRequest,
   CrearProveedorRequest,
   CrearContactoProveedorRequest,
+  CrearPuntoPartidaRequest,
   EditarCuentaBancariaRequest,
   EditarContactoProveedorRequest,
+  EditarPuntoPartidaRequest,
 } from "./proveedores.requests";
 import type {
   CuentaBancariaResponse,
   ProveedorResponse,
   RES_ContactoDocumento,
   RES_ContactoProveedor,
+  RES_PuntoPartidaProveedor,
 } from "./proveedores.responses";
 import type { RES_Concesion } from "./concesiones.responses";
 
@@ -136,5 +139,37 @@ export const ProveedoresService = {
 
   eliminarContactoProveedor: async (id: number): Promise<void> => {
     await api.delete(`/proveedores/contactos/${id}`);
+  },
+
+  getPuntosPartidaProveedor: async (
+    idProveedor: number,
+  ): Promise<RES_PuntoPartidaProveedor[]> => {
+    const { data } = await api.get(`/proveedores/${idProveedor}/puntos-partida`);
+    return data.data;
+  },
+
+  crearPuntoPartidaProveedor: async (
+    payload: CrearPuntoPartidaRequest,
+  ): Promise<RES_PuntoPartidaProveedor> => {
+    const { data } = await api.post("/proveedores/puntos-partida", payload);
+    return data.data;
+  },
+
+  editarPuntoPartidaProveedor: async (
+    id: number,
+    payload: EditarPuntoPartidaRequest,
+  ): Promise<RES_PuntoPartidaProveedor> => {
+    const { data } = await api.put(`/proveedores/puntos-partida/${id}`, payload);
+    return data.data;
+  },
+
+  cambiarEstadoPuntoPartidaProveedor: async (
+    id: number,
+    estado: EstadoBase,
+  ): Promise<RES_PuntoPartidaProveedor> => {
+    const { data } = await api.patch(`/proveedores/puntos-partida/${id}/estado`, {
+      estado,
+    });
+    return data.data;
   },
 };
