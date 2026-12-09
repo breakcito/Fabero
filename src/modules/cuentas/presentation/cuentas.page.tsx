@@ -1,6 +1,5 @@
 import {
   ActionIcon,
-  Badge,
   Button,
   Group,
   TextInput,
@@ -35,10 +34,16 @@ import { mostrarConfirmacion } from "../../../presentation/utils/modal-confirmac
 import { RegistroCuenta } from "./registro-cuenta";
 import { RegistroCuentaCliente } from "./registro-cuenta-cliente";
 import type { RES_Cuenta } from "../service/cuentas.responses";
+import { useSearchParams } from "react-router";
 
 export const CuentasPage = () => {
   useTitlePage("Usuarios y Cuentas");
   const { usuario } = useAuthUser();
+
+  const [searchParams] = useSearchParams();
+  const adminParam = searchParams.get("admin");
+  const mostrarAdmin =
+    searchParams.has("admin") && adminParam !== "0" && adminParam !== "false";
 
   const {
     cuentasFiltradas,
@@ -61,11 +66,14 @@ export const CuentasPage = () => {
     handleReactivar,
     eliminando,
     refresh,
-    roles,
     empleadosSinCuenta,
     sucursalesDisponibles,
     plantasDestino,
   } = useCuentas();
+
+  const cuentasVisibles = mostrarAdmin
+    ? cuentasFiltradas
+    : cuentasFiltradas.filter((r) => r.id_empleado !== 1);
 
   // El árbol de vistas se carga aparte: el módulo se pinta igual si falla.
   const {
@@ -146,7 +154,7 @@ export const CuentasPage = () => {
 
           <TextInput
             label="Buscar Cuenta"
-            placeholder="Buscar por usuario, nombre o rol..."
+            placeholder="Buscar por usuario, nombre o código..."
             leftSection={
               <MagnifyingGlassIcon className="w-4 h-4 text-zinc-400" />
             }
@@ -207,7 +215,7 @@ export const CuentasPage = () => {
             </div>
           ))}
         </div>
-      ) : cuentasFiltradas.length === 0 ? (
+      ) : cuentasVisibles.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 bg-zinc-900/20 rounded-2xl border border-dashed border-zinc-800">
           <Squares2X2Icon className="w-10 h-10 text-zinc-700 mb-3" />
           <p className="text-zinc-500 text-sm font-medium">
@@ -216,7 +224,7 @@ export const CuentasPage = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {cuentasFiltradas.map((cuenta) => {
+          {cuentasVisibles.map((cuenta) => {
             const isActive = cuenta.estado === "Activo";
             const cliente = cuenta.tipo === "Cliente";
             const esMiCuenta = cuenta.id_usuario === usuario?.id_usuario;
@@ -289,18 +297,11 @@ export const CuentasPage = () => {
                     >
                       {cliente
                         ? (cuenta.nombre_cliente ?? "Cliente")
-                        : `${cuenta.apellido_empleado ?? ""}, ${cuenta.nombre_empleado ?? ""}`.trim()}
+                        : [cuenta.apellido_empleado, cuenta.nombre_empleado]
+                            .filter(Boolean)
+                            .join(", ")}
                     </Text>
                     <Group gap={8}>
-                      <Badge
-                        size="sm"
-                        variant="filled"
-                        color="grape"
-                        radius="sm"
-                        className="text-white font-bold border-none w-fit"
-                      >
-                        {cuenta.nombre_rol}
-                      </Badge>
                       <Tooltip
                         label="Editar Cuenta"
                         position="top"
@@ -492,15 +493,17 @@ export const CuentasPage = () => {
             cuentaEdit={selectedCuenta}
             onClose={closeCreate}
             refresh={refresh}
-            roles={roles}
             plantasDestino={plantasDestino}
+            estructuraPermisos={estructura}
+            loadingEstructura={loadingEstructura}
+            errorEstructura={errorEstructura}
+            onRecargarEstructura={recargarEstructura}
           />
         ) : (
           <RegistroCuenta
             cuentaEdit={selectedCuenta}
             onClose={closeCreate}
             refresh={refresh}
-            roles={roles}
             empleadosSinCuenta={empleadosSinCuenta}
             sucursalesDisponibles={sucursalesDisponibles}
             estructuraPermisos={estructura}
