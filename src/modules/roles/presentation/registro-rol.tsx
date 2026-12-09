@@ -71,7 +71,7 @@ export const RegistroRol = ({
           required
           withAsterisk
           radius="lg"
-          disabled={isEdit}
+          disabled={saving}
           leftSection={<ShieldCheckIcon className="w-4 h-4 text-zinc-500" />}
           classNames={fieldClasses}
         />
@@ -83,7 +83,7 @@ export const RegistroRol = ({
           onChange={(e) => setDescripcion(e.currentTarget.value)}
           radius="lg"
           rows={2}
-          disabled={isEdit}
+          disabled={saving}
           leftSection={<DocumentTextIcon className="w-4 h-4 text-zinc-500" />}
           classNames={fieldClasses}
         />

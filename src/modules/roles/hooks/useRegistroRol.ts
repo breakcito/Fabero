@@ -11,7 +11,7 @@ import type {
 
 interface UseRegistroRolProps {
   onSuccess?: (nuevo: RES_Rol) => void;
-  onUpdateSuccess?: () => void;
+  onUpdateSuccess?: (actualizado: RES_Rol) => void;
   onClose: () => void;
   rolEdicion?: RES_Rol | null;
 }
@@ -135,16 +135,16 @@ export const useRegistroRol = ({
     setSaving(true);
     try {
       if (rolEdicion) {
-        const result = await RolesService.actualizar_permisos_rol(
+        const result = await RolesService.actualizar_rol(
           rolEdicion.id,
-          permisosSeleccionados,
+          validation.data,
         );
         if (result.success) {
           notify({
             type: "success",
-            content: "Permisos actualizados correctamente",
+            content: "Rol actualizado correctamente",
           });
-          onUpdateSuccess?.();
+          onUpdateSuccess?.(result.data);
           onClose();
           reset();
         } else {

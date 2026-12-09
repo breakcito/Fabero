@@ -39,6 +39,7 @@ export const RolesPage = () => {
     selectedRol,
     handleOpenEdit,
     onRolCreado,
+    onRolActualizado,
   } = useRoles();
 
   const rolesVisibles = mostrarAdmin
@@ -47,7 +48,7 @@ export const RolesPage = () => {
 
   const registro = useRegistroRol({
     onSuccess: onRolCreado,
-    onUpdateSuccess: () => {},
+    onUpdateSuccess: onRolActualizado,
     onClose: closeCreate,
     rolEdicion: selectedRol,
   });
@@ -155,7 +156,7 @@ export const RolesPage = () => {
                 {/* Footer Section */}
                 <div className="mt-2 pt-3 border-t border-zinc-800/50 flex justify-between items-center">
                   <Group gap={6}>
-                    <Tooltip label="Editar Permisos">
+                    <Tooltip label="Editar Rol">
                       <Button
                         variant="subtle"
                         color="indigo"
@@ -164,7 +165,7 @@ export const RolesPage = () => {
                         className="hover:bg-indigo-500/10"
                         onClick={() => handleOpenEdit(rol)}
                       >
-                        Editar Permisos
+                        Editar Rol
                       </Button>
                     </Tooltip>
                   </Group>
@@ -180,7 +181,7 @@ export const RolesPage = () => {
         opened={openedCreate}
         close={closeCreate}
         title={
-          selectedRol ? `Editar Permisos: ${selectedRol.nombre}` : "Crear Rol"
+          selectedRol ? `Editar Rol: ${selectedRol.nombre}` : "Crear Rol"
         }
         size="lg"
         validateClose

@@ -61,6 +61,12 @@ export const useRoles = () => {
     setRoles((prev) => [nuevo, ...prev]);
   };
 
+  const onRolActualizado = (actualizado: RES_Rol) => {
+    setRoles((prev) =>
+      prev.map((r) => (r.id === actualizado.id ? actualizado : r)),
+    );
+  };
+
   return {
     rolesFiltrados,
     loading,
@@ -72,6 +78,7 @@ export const useRoles = () => {
     selectedRol,
     handleOpenEdit,
     onRolCreado,
+    onRolActualizado,
     recargar: listar,
   };
 };

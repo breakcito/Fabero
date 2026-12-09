@@ -29,6 +29,14 @@ export class RolesService {
     return data;
   };
 
+  public static actualizar_rol = async (
+    id_rol: number,
+    dto: DTO_RegistroRol,
+  ): Promise<IRespuesta<RES_Rol>> => {
+    const { data } = await api.put(`${this.PATH}/${id_rol}`, dto);
+    return data;
+  };
+
   public static get_permisos_rol = async (
     id_rol: number,
   ): Promise<IRespuesta<RES_PermisoNodo[]>> => {
