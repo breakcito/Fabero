@@ -4,6 +4,7 @@ export interface RES_Area {
   estado: string;
   cantidad_cargos: number;
   nombres_cargos?: string;
+  cargos?: RES_Cargo[];
 }
 
 export interface RES_Cargo {

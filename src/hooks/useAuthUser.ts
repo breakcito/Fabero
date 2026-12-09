@@ -10,6 +10,7 @@ import { PERMISO_POR_RUTA } from "../shared/variables/permiso-rutas";
 export const useAuthUser = () => {
   const usuario = useAuthStore((state) => state.usuario);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const rutaLogin = useAuthStore((state) => state.rutaLogin);
   const clearAuth = useAuthStore((state) => state.clearAuth);
   const menu = useMenuNavegacionStore((state) => state.menu);
   const clearMenu = useMenuNavegacionStore((state) => state.clearMenu);
@@ -29,13 +30,26 @@ export const useAuthUser = () => {
   );
 
   const logout = useCallback(() => {
+    const rutaDestino =
+      usuario?.tipo === "Cliente" &&
+      (rutaLogin === "/login-clientes" || !rutaLogin)
+        ? "/login-clientes"
+        : "/login";
     clearAuth();
     clearMenu();
     resetPerfil();
     clear_sucursales();
     sessionStorage.removeItem("blackcito_saludo_inicial");
-    navigate("/login", { viewTransition: true });
-  }, [clearAuth, clearMenu, resetPerfil, clear_sucursales, navigate]);
+    navigate(rutaDestino, { viewTransition: true });
+  }, [
+    usuario,
+    rutaLogin,
+    clearAuth,
+    clearMenu,
+    resetPerfil,
+    clear_sucursales,
+    navigate,
+  ]);
 
   const isAuthorized = useMemo(() => {
     // Rutas universalmente permitidas.
@@ -93,6 +107,7 @@ export const useAuthUser = () => {
     usuario,
     isAuthenticated,
     isAuthorized,
+    rutaLogin,
     tienePermiso,
     logout,
   };

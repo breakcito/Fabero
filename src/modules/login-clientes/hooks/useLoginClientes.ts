@@ -44,7 +44,7 @@ export const useLoginClientes = () => {
       const result = await LoginClientesService.login(validation.data);
 
       if (result.success) {
-        useAuthStore.getState().updateAuth(result.data);
+        useAuthStore.getState().updateAuth(result.data, "/login-clientes");
         navigate("/home", { viewTransition: true });
       } else {
         setError(result.message);

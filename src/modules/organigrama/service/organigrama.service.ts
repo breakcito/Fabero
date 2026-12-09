@@ -10,8 +10,10 @@ const PATH = "/organigrama";
 
 export const OrganigramaService = {
   // ÁREAS
-  get_areas: async (): Promise<IRespuesta<RES_Area[]>> => {
-    const { data } = await api.get(`${PATH}/areas`);
+  get_areas: async (con_cargos?: boolean): Promise<IRespuesta<RES_Area[]>> => {
+    const { data } = await api.get(`${PATH}/areas`, {
+      params: con_cargos ? { con_cargos: true } : undefined,
+    });
     return data;
   },
 
@@ -51,6 +53,16 @@ export const OrganigramaService = {
     dto: DTO_RegistroCargo,
   ): Promise<IRespuesta<RES_Cargo>> => {
     const { data } = await api.put(`${PATH}/cargos/${id_cargo}`, dto);
+    return data;
+  },
+
+  actualizar_area_cargo: async (
+    id_cargo: number,
+    id_area: number,
+  ): Promise<IRespuesta<RES_Cargo>> => {
+    const { data } = await api.patch(`${PATH}/cargos/${id_cargo}/area`, {
+      id_area,
+    });
     return data;
   },
 };

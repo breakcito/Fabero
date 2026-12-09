@@ -1,114 +1,204 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { OrganigramaService } from "../service/organigrama.service";
+import { useNotify } from "../../../hooks/useNotify";
 import type { RES_Area, RES_Cargo } from "../service/organigrama.responses";
+import { EstadoBase } from "../../../shared/enums/_generic/estado-base";
 
-export const useOrganigrama = () => {
-  const [areas, setAreas] = useState<RES_Area[]>([]);
-  const [cargos, setCargos] = useState<RES_Cargo[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loadingCargos, setLoadingCargos] = useState(false);
-
-  const [busquedaAreas, setBusquedaAreas] = useState("");
-  const [busquedaCargos, setBusquedaCargos] = useState("");
-
-  const [areaSeleccionada, setAreaSeleccionada] = useState<RES_Area | null>(
-    null,
+const ordenarAreas = (lista: RES_Area[]): RES_Area[] =>
+  [...lista].sort((a, b) =>
+    a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }),
   );
 
-  const listarAreas = useCallback(async () => {
-    try {
-      const resp = await OrganigramaService.get_areas();
-      if (resp.success) setAreas(resp.data);
-    } catch (err) {
-      console.error(err);
+const ordenarCargos = (lista: RES_Cargo[]): RES_Cargo[] =>
+  [...lista].sort((a, b) => {
+    if (a.estado !== b.estado) {
+      return a.estado === EstadoBase.Activo ? -1 : 1;
     }
-  }, []);
+    return a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" });
+  });
 
-  const listarCargos = useCallback(async (id_area: number) => {
-    setLoadingCargos(true);
+export const useOrganigrama = () => {
+  const { notifyError, notifySuccess } = useNotify();
+
+  const [areas, setAreas] = useState<RES_Area[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [busquedaAreas, setBusquedaAreas] = useState("");
+  const [movingCargoId, setMovingCargoId] = useState<number | null>(null);
+
+  const listarAreas = useCallback(async () => {
+    setLoading(true);
     try {
-      const resp = await OrganigramaService.get_cargos(id_area);
-      if (resp.success) setCargos(resp.data);
+      const resp = await OrganigramaService.get_areas(true);
+      if (resp.success) {
+        const normalizadas = ordenarAreas(
+          resp.data.map((area) => ({
+            ...area,
+            cargos: ordenarCargos(area.cargos ?? []),
+          })),
+        );
+        setAreas(normalizadas);
+      }
     } catch (err) {
       console.error(err);
     } finally {
-      setLoadingCargos(false);
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const init = async () => {
-      setLoading(true);
-      await listarAreas();
-      setLoading(false);
-    };
-    init();
+    listarAreas();
   }, [listarAreas]);
 
-  useEffect(() => {
-    if (areaSeleccionada) {
-      listarCargos(areaSeleccionada.id_area);
-    } else {
-      setCargos([]);
-    }
-  }, [areaSeleccionada, listarCargos]);
-
   const areasFiltradas = useMemo(() => {
-    const q = busquedaAreas.toLowerCase();
-    return areas.filter((a) => a.nombre.toLowerCase().includes(q));
+    const q = busquedaAreas.toLowerCase().trim();
+    if (!q) return areas;
+    return areas.filter(
+      (area) =>
+        area.nombre.toLowerCase().includes(q) ||
+        area.cargos?.some((c) => c.nombre.toLowerCase().includes(q)),
+    );
   }, [areas, busquedaAreas]);
 
-  const cargosFiltrados = useMemo(() => {
-    const q = busquedaCargos.toLowerCase();
-    return cargos.filter((c) => c.nombre.toLowerCase().includes(q));
-  }, [cargos, busquedaCargos]);
+  const onAreaGuardado = useCallback((area: RES_Area) => {
+    setAreas((prev) => {
+      const existente = prev.find((a) => a.id_area === area.id_area);
+      const areaNormalizada: RES_Area = {
+        ...area,
+        cargos: ordenarCargos(area.cargos ?? existente?.cargos ?? []),
+      };
 
-  return {
-    areas,
-    cargos,
-    loading,
-    loadingCargos,
-    busquedaAreas,
-    setBusquedaAreas,
-    busquedaCargos,
-    setBusquedaCargos,
-    areasFiltradas,
-    cargosFiltrados,
-    areaSeleccionada,
-    setAreaSeleccionada,
-    recargarAreas: listarAreas,
-    recargarCargos: () =>
-      areaSeleccionada && listarCargos(areaSeleccionada.id_area),
-    onAreaGuardado: (area: RES_Area) =>
-      setAreas((prev) =>
-        prev.some((a) => a.id_area === area.id_area)
-          ? prev.map((a) => (a.id_area === area.id_area ? area : a))
-          : [area, ...prev],
-      ),
-    onCargoGuardado: (cargo: RES_Cargo) =>
-      setCargos((prev) =>
-        prev.some((c) => c.id_cargo === cargo.id_cargo)
-          ? prev.map((c) => (c.id_cargo === cargo.id_cargo ? cargo : c))
-          : [cargo, ...prev],
-      ),
-    handleCambiarEstadoCargo: async (id_cargo: number) => {
+      const actualizada = existente
+        ? prev.map((a) => (a.id_area === area.id_area ? areaNormalizada : a))
+        : [...prev, areaNormalizada];
+
+      return ordenarAreas(actualizada);
+    });
+  }, []);
+
+  const onCargoGuardado = useCallback((cargo: RES_Cargo) => {
+    setAreas((prev) =>
+      prev.map((area) => {
+        const cargosActuales = area.cargos ?? [];
+        const sinEsteCargo = cargosActuales.filter(
+          (c) => c.id_cargo !== cargo.id_cargo,
+        );
+
+        if (area.id_area === cargo.id_area) {
+          const nuevosCargos = ordenarCargos([...sinEsteCargo, cargo]);
+          return {
+            ...area,
+            cargos: nuevosCargos,
+            cantidad_cargos: nuevosCargos.filter(
+              (c) => c.estado === EstadoBase.Activo,
+            ).length,
+          };
+        }
+
+        if (sinEsteCargo.length !== cargosActuales.length) {
+          return {
+            ...area,
+            cargos: sinEsteCargo,
+            cantidad_cargos: sinEsteCargo.filter(
+              (c) => c.estado === EstadoBase.Activo,
+            ).length,
+          };
+        }
+
+        return area;
+      }),
+    );
+  }, []);
+
+  const handleMoverCargo = useCallback(
+    async (id_cargo: number, id_area_destino: number) => {
+      let cargoEncontrado: RES_Cargo | undefined;
+      let areaOrigen: number | null = null;
+
+      for (const area of areas) {
+        const match = area.cargos?.find((c) => c.id_cargo === id_cargo);
+        if (match) {
+          cargoEncontrado = match;
+          areaOrigen = area.id_area;
+          break;
+        }
+      }
+
+      if (!cargoEncontrado || areaOrigen === id_area_destino) return;
+
+      setMovingCargoId(id_cargo);
       try {
-        const resp = await OrganigramaService.cambiar_estado_cargo(id_cargo);
-        if (resp.success) {
-          setCargos((prev) =>
-            prev.map((c) =>
+        const resp = await OrganigramaService.actualizar_area_cargo(
+          id_cargo,
+          id_area_destino,
+        );
+        if (!resp.success) {
+          notifyError(resp.message);
+          return;
+        }
+
+        onCargoGuardado(resp.data);
+        notifySuccess("Cargo movido correctamente");
+      } catch (err) {
+        console.error(err);
+        notifyError("Error al mover el cargo");
+      } finally {
+        setMovingCargoId(null);
+      }
+    },
+    [areas, notifyError, notifySuccess, onCargoGuardado],
+  );
+
+  const handleCambiarEstadoCargo = useCallback(async (id_cargo: number) => {
+    try {
+      const resp = await OrganigramaService.cambiar_estado_cargo(id_cargo);
+      if (!resp.success) return;
+
+      setAreas((prev) =>
+        prev.map((area) => {
+          const cargosActuales = area.cargos ?? [];
+          if (!cargosActuales.some((c) => c.id_cargo === id_cargo)) {
+            return area;
+          }
+
+          const actualizados = ordenarCargos(
+            cargosActuales.map((c) =>
               c.id_cargo === id_cargo
                 ? {
                     ...c,
-                    estado: c.estado === "Activo" ? "Inactivo" : "Activo",
+                    estado:
+                      c.estado === EstadoBase.Activo
+                        ? EstadoBase.Inactivo
+                        : EstadoBase.Activo,
                   }
                 : c,
             ),
           );
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    },
+
+          return {
+            ...area,
+            cargos: actualizados,
+            cantidad_cargos: actualizados.filter(
+              (c) => c.estado === EstadoBase.Activo,
+            ).length,
+          };
+        }),
+      );
+    } catch (err) {
+      console.error(err);
+    }
+  }, []);
+
+  return {
+    areas,
+    loading,
+    movingCargoId,
+    busquedaAreas,
+    setBusquedaAreas,
+    areasFiltradas,
+    recargar: listarAreas,
+    onAreaGuardado,
+    onCargoGuardado,
+    handleMoverCargo,
+    handleCambiarEstadoCargo,
   };
 };

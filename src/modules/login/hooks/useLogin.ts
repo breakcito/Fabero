@@ -40,7 +40,7 @@ export const useLogin = () => {
       const result = await LoginService.login(validation.data);
 
       if (result.success) {
-        useAuthStore.getState().updateAuth(result.data);
+        useAuthStore.getState().updateAuth(result.data, "/login");
 
         // Cargar sucursales post-login (no bloquea si falla)
         AuxService.get_sucursales()

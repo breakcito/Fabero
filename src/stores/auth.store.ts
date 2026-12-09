@@ -5,6 +5,8 @@ import type {
   RES_Usuario,
 } from "../modules/login/service/login.responses";
 
+export type RutaLogin = "/login" | "/login-clientes";
+
 export interface IAuthStore {
   token: string;
   usuario: RES_Usuario | null;
@@ -13,8 +15,10 @@ export interface IAuthStore {
    * Define si la vista actual permite registrar, editar o eliminar.
    */
   niveles: Record<string, string>;
+  /** Ruta de login desde la cual se inició la sesión actual. */
+  rutaLogin: RutaLogin;
   isAuthenticated: boolean;
-  updateAuth: (auth: RES_Login) => void;
+  updateAuth: (auth: RES_Login, rutaLogin?: RutaLogin) => void;
   setNiveles: (niveles: Record<string, string>) => void;
   clearAuth: () => void;
 }
@@ -26,24 +30,36 @@ export const useAuthStore = create<IAuthStore>()(
       token: "",
       usuario: null,
       niveles: {},
+      rutaLogin: "/login",
       isAuthenticated: false,
 
-      updateAuth: (auth: RES_Login) =>
+      updateAuth: (auth: RES_Login, rutaLogin: RutaLogin = "/login") =>
         set({
           token: auth.token,
           usuario: auth.usuario,
           niveles: auth.niveles ?? {},
+          rutaLogin,
           isAuthenticated: true,
         }),
 
       setNiveles: (niveles) => set({ niveles }),
 
       clearAuth: () =>
-        set({
-          token: "",
-          usuario: null,
-          niveles: {},
-          isAuthenticated: false,
+        set((state) => {
+          const rutaDestino: RutaLogin = state.usuario
+            ? state.usuario.tipo === "Cliente" &&
+              (state.rutaLogin === "/login-clientes" || !state.rutaLogin)
+              ? "/login-clientes"
+              : "/login"
+            : (state.rutaLogin ?? "/login");
+
+          return {
+            token: "",
+            usuario: null,
+            niveles: {},
+            rutaLogin: rutaDestino,
+            isAuthenticated: false,
+          };
         }),
     }),
     {

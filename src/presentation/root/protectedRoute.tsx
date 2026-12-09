@@ -7,10 +7,10 @@ export const ProtectedRoute = ({
 }: {
   children?: React.ReactNode;
 }) => {
-  const { isAuthenticated, isAuthorized } = useAuthUser();
+  const { isAuthenticated, isAuthorized, rutaLogin } = useAuthUser();
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={rutaLogin || "/login"} replace />;
   }
 
   if (!isAuthorized) {

@@ -1,4 +1,12 @@
-import { Button, Group, TextInput, Stack, Select, Box, Text, Loader } from "@mantine/core";
+import {
+  Button,
+  Group,
+  TextInput,
+  Stack,
+  Select,
+  Box,
+  Text,
+} from "@mantine/core";
 import { BriefcaseIcon } from "@heroicons/react/24/outline";
 import type { RES_Area } from "../service/organigrama.responses";
 
@@ -12,6 +20,7 @@ interface Props {
   error: string;
   onSave: () => void;
   onCancel: () => void;
+  esEdicion?: boolean;
 }
 
 const fieldClasses = {
@@ -19,7 +28,8 @@ const fieldClasses = {
     "bg-zinc-900/50 border-zinc-800 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-300 text-white placeholder:text-zinc-500 transition-all",
   label: "text-zinc-300 font-medium mb-1",
   dropdown: "bg-zinc-900 border-zinc-800",
-  option: "hover:bg-zinc-800 text-zinc-300 data-[selected]:bg-zinc-100 data-[selected]:text-zinc-900 rounded-md my-0.5",
+  option:
+    "hover:bg-zinc-800 text-zinc-300 data-[selected]:bg-zinc-100 data-[selected]:text-zinc-900 rounded-md my-0.5",
 };
 
 export const RegistroCargo = ({
@@ -32,6 +42,7 @@ export const RegistroCargo = ({
   error,
   onSave,
   onCancel,
+  esEdicion = false,
 }: Props) => {
   const areasData = areas.map((a) => ({
     value: a.id_area.toString(),
@@ -40,34 +51,40 @@ export const RegistroCargo = ({
 
   return (
     <Stack gap="md" className="animate-fade-in">
-      {/* Header — Estilo unificado */}
       <Group gap="sm" align="center" mb="xs">
-        <Box className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
-          <BriefcaseIcon className="w-4 h-4 text-emerald-400" />
+        <Box className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
+          <BriefcaseIcon className="w-4 h-4 text-indigo-400" />
         </Box>
         <Stack gap={0}>
-          <Text size="xs" fw={700} className="text-zinc-300 uppercase tracking-wider">
-            Nuevo Cargo / Puesto
+          <Text
+            size="xs"
+            fw={700}
+            className="text-zinc-300 uppercase tracking-wider"
+          >
+            {esEdicion ? "Editar Cargo" : "Nuevo Cargo"}
           </Text>
           <Text size="xs" className="text-zinc-500">
-            Asigna un nuevo rol dentro de un área específica
+            {esEdicion
+              ? "Actualiza el nombre o cambia el área asignada"
+              : "Asigna un nuevo puesto dentro del área seleccionada"}
           </Text>
         </Stack>
       </Group>
 
       <Select
-        label="Área Perteneciente"
+        label="Área"
         placeholder="Seleccione el área..."
         required
         withAsterisk
         disabled={loading}
-        rightSection={loading ? <Loader size={16} /> : undefined}
         radius="lg"
+        size="xs"
         classNames={fieldClasses}
         data={areasData}
         value={idArea}
         onChange={setIdArea}
         searchable
+        comboboxProps={{ withinPortal: true }}
         nothingFoundMessage="No hay áreas disponibles"
       />
 
@@ -78,9 +95,15 @@ export const RegistroCargo = ({
         withAsterisk
         disabled={loading}
         radius="lg"
+        size="xs"
         classNames={fieldClasses}
         value={nombre}
         onChange={(e) => setNombre(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && nombre.trim() && idArea && !loading) {
+            onSave();
+          }
+        }}
       />
 
       {error && (
@@ -89,13 +112,13 @@ export const RegistroCargo = ({
         </Text>
       )}
 
-      <Group justify="flex-end" gap="md" mt="xl">
+      <Group justify="flex-end" gap="md" mt="md">
         <Button
           variant="subtle"
           onClick={onCancel}
           disabled={loading}
           radius="lg"
-          size="sm"
+          size="xs"
           className="text-zinc-400 hover:text-white"
         >
           Cancelar
@@ -105,10 +128,10 @@ export const RegistroCargo = ({
           loading={loading}
           disabled={!nombre.trim() || !idArea}
           radius="lg"
-          size="sm"
-          className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-900/20 px-8"
+          size="xs"
+          className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20 px-6"
         >
-          Guardar Cargo
+          {esEdicion ? "Guardar Cambios" : "Guardar Cargo"}
         </Button>
       </Group>
     </Stack>
