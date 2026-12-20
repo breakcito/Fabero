@@ -45,11 +45,14 @@ import {
 import type { RES_ConcesionPorProveedor } from "../../service/guias-primer-tramo.responses";
 import type {
   RES_ArchivosGuiasRecepcion,
+  RES_ClienteUnidad,
   RES_ItemMineralDisponible,
   RES_ProveedorUnidad,
   RES_UnidadGuia,
 } from "../../service/guias-primer-tramo.responses";
 import type { RES_Proveedor } from "../../../../service/responses/proveedor";
+import type { RES_Cliente } from "../../../../service/responses/cliente";
+import type { RES_Empresa } from "../../../../service/responses/empresa";
 import type { ProveedorResponse } from "../../../proveedores-mineros/service/proveedores.responses";
 import type { RES_Vehiculo } from "../../../../service/responses/vehiculo";
 import type { RES_TipoVehiculo } from "../../../../service/responses/tipo-vehiculo";
@@ -59,11 +62,12 @@ import {
   MOTIVO_TRASLADO_OPTIONS,
   MotivoTraslado,
 } from "../../../../shared/enums/_generic/motivo-traslado";
-import { CONDICION_INGRESO_OPTIONS } from "../../../../shared/enums/_generic/condicion-ingreso";
 import type {
   DTO_CrearGuiaPrimerTramo,
   DTO_ActualizarGuiaPrimerTramo,
   DTO_ItemGuiaInput,
+  EmisorGuia,
+  MomentoGuia,
 } from "../../service/guias-primer-tramo.requests";
 import type { RES_GuiaPrimerTramo } from "../../service/guias-primer-tramo.responses";
 import { useValidarDuplicadoGuiaEnVivo } from "../../hooks/useValidarDuplicadoGuiaEnVivo";
@@ -226,6 +230,8 @@ export const ModalGuiaPrimerTramo = ({
   const { notifyError, notifyInfo } = useNotify();
 
   const [proveedores, setProveedores] = useState<RES_Proveedor[]>([]);
+  const [clientes, setClientes] = useState<RES_Cliente[]>([]);
+  const [empresas, setEmpresas] = useState<RES_Empresa[]>([]);
   const [vehiculos, setVehiculos] = useState<RES_Vehiculo[]>([]);
   const [carretas, setCarretas] = useState<RES_Vehiculo[]>([]);
   const [empresasTransporte, setEmpresasTransporte] = useState<
@@ -234,12 +240,20 @@ export const ModalGuiaPrimerTramo = ({
   const [conductores, setConductores] = useState<RES_Conductor[]>([]);
 
   const [loadingProveedores, setLoadingProveedores] = useState(false);
+  const [loadingClientes, setLoadingClientes] = useState(false);
+  const [loadingEmpresas, setLoadingEmpresas] = useState(false);
   const [loadingVehiculos, setLoadingVehiculos] = useState(false);
   const [loadingEmpresasTransporte, setLoadingEmpresasTransporte] =
     useState(false);
   const [loadingConductores, setLoadingConductores] = useState(false);
 
+  const [momento, setMomento] = useState<MomentoGuia>("Entrada");
+  const [emisor, setEmisor] = useState<EmisorGuia>("Proveedor");
   const [idProveedor, setIdProveedor] = useState<string | null>(null);
+  const [idClienteEmisor, setIdClienteEmisor] = useState<string | null>(null);
+  const [idEmpresaEmisora, setIdEmpresaEmisora] = useState<string | null>(null);
+  const [idPuntoOrigen, setIdPuntoOrigen] = useState<string | null>(null);
+  const [idPuntoDestino, setIdPuntoDestino] = useState<string | null>(null);
   const [concesiones, setConcesiones] = useState<RES_ConcesionPorProveedor[]>(
     [],
   );
@@ -260,7 +274,6 @@ export const ModalGuiaPrimerTramo = ({
   >(null);
 
   const [motivoTraslado, setMotivoTraslado] = useState<string | null>(null);
-  const [condicionIngreso, setCondicionIngreso] = useState<string | null>(null);
   const [fechaInicioTraslado, setFechaInicioTraslado] = useState<string | null>(
     todayIso(),
   );
@@ -311,12 +324,14 @@ export const ModalGuiaPrimerTramo = ({
   const [unidades, setUnidades] = useState<RES_UnidadGuia[]>([]);
   const [loadingUnidades, setLoadingUnidades] = useState(false);
   const [idUnidad, setIdUnidad] = useState<string | null>(null);
-  // Proveedores de la carga de la unidad seleccionada.
+  // Proveedores y clientes pendientes de la unidad seleccionada (hidratados
+  // directamente desde GET /guias-primer-tramo/unidades).
   const [proveedoresUnidad, setProveedoresUnidad] = useState<
     RES_ProveedorUnidad[]
   >([]);
-  const [loadingProveedoresUnidad, setLoadingProveedoresUnidad] =
-    useState(false);
+  const [clientesUnidad, setClientesUnidad] = useState<RES_ClienteUnidad[]>(
+    [],
+  );
 
   // Clave de la recepción activa seleccionada en la guía ("PLACA|FECHA_INGRESO").
   const [recepcionActivaKey, setRecepcionActivaKey] = useState<string | null>(
@@ -399,7 +414,7 @@ export const ModalGuiaPrimerTramo = ({
   const unidadesOptions = useMemo(() => {
     const opciones = unidades.map((u) => ({
       value: String(u.id),
-      label: `${(u.placa ?? `Unidad #${u.id}`).toUpperCase()} · ${formatFechaCorta(u.fecha_hora_ingreso)}`,
+      label: `${(u.placa ?? `Unidad #${u.id}`).toUpperCase()} · ${formatFechaCorta(u.fecha_hora_ingreso)}${u.tipo_ingreso ? ` (${u.tipo_ingreso})` : ""}`,
     }));
 
     // En edición la unidad puede ya tener guía y por tanto no figurar entre
@@ -413,13 +428,23 @@ export const ModalGuiaPrimerTramo = ({
 
   /**
    * Catálogo de proveedores del selector. Con unidad seleccionada se muestran
-   * solo los proveedores de la carga de esa unidad.
+   * solo los proveedores pendientes de esa unidad (si los tiene).
    */
   const proveedoresDisponibles = useMemo(() => {
     if (idUnidad === null || proveedoresUnidad.length === 0) return proveedores;
     const ids = new Set(proveedoresUnidad.map((p) => p.id_proveedor));
     return proveedores.filter((p) => ids.has(p.id_proveedor));
   }, [proveedores, proveedoresUnidad, idUnidad]);
+
+  /**
+   * Catálogo de clientes del selector. Con unidad seleccionada se muestran
+   * solo los clientes pendientes de esa unidad (si los tiene).
+   */
+  const clientesDisponibles = useMemo(() => {
+    if (idUnidad === null || clientesUnidad.length === 0) return clientes;
+    const ids = new Set(clientesUnidad.map((c) => c.id_cliente));
+    return clientes.filter((c) => ids.has(c.id_cliente));
+  }, [clientes, clientesUnidad, idUnidad]);
 
   /**
    * Actualiza el peso documentario de un item (lote o partición) en la guía,
@@ -667,25 +692,6 @@ export const ModalGuiaPrimerTramo = ({
     }
   };
 
-  /** Carga los proveedores de la carga de una unidad. */
-  const cargarProveedoresUnidad = async (
-    idUnidadSel: number,
-  ): Promise<RES_ProveedorUnidad[]> => {
-    setLoadingProveedoresUnidad(true);
-    try {
-      const data = await GuiasPrimerTramoService.get_proveedores_unidad(
-        idUnidadSel,
-      );
-      setProveedoresUnidad(data);
-      return data;
-    } catch (e) {
-      console.error("Error al cargar proveedores de la unidad", e);
-      return [];
-    } finally {
-      setLoadingProveedoresUnidad(false);
-    }
-  };
-
   /**
    * Ventana de fechas que cubre el ingreso de la unidad seleccionada. Los
    * items de una unidad se filtran por la fecha de ingreso del vehículo, así
@@ -707,10 +713,10 @@ export const ModalGuiaPrimerTramo = ({
   /**
    * Handler del Select de unidades de la cabecera.
    *
-   * Al elegir una unidad: se cargan sus proveedores (que filtran el selector
-   * de proveedor), se recargan los items dentro de la ventana de fechas de la
-   * unidad y se liberan los items de la unidad anterior. Si el proveedor
-   * actual sigue siendo válido, sus items se vuelven a colocar.
+   * Al elegir una unidad: se auto-pueblan transporte, conductor, carreta,
+   * momento, emisor y entidad emisora directamente desde los datos hidratados
+   * en `unidades` (sin pedir `/unidades/{id}/proveedores` otra vez). Solo se
+   * consulta el catálogo de items cuando el emisor resuelto es Proveedor.
    */
   const handleUnidadChange = (newVal: string | null) => {
     if (newVal === idUnidad) return;
@@ -729,39 +735,115 @@ export const ModalGuiaPrimerTramo = ({
       setDocumentoGuiaTransportista(null);
 
       if (idUnidadNum === null) {
+        setIdRecepcionUnidad(null);
         setProveedoresUnidad([]);
+        setClientesUnidad([]);
+        setIdProveedor(null);
+        setIdClienteEmisor(null);
+        setIdEmpresaEmisora(null);
+        setIdPuntoOrigen(null);
+        setIdPuntoDestino(null);
+        setMomento("Entrada");
+        setEmisor("Proveedor");
         reemplazarItems([], new Map(), null, null, true, true);
         return;
       }
 
       const unidad = unidades.find((u) => u.id === idUnidadNum);
-      const provs = await cargarProveedoresUnidad(idUnidadNum);
+      setIdRecepcionUnidad(idUnidadNum);
 
-      const { inicio, fin } = ventanaFechasUnidad(unidad);
-      setItemsFechaInicio(inicio);
-      setItemsFechaFin(fin);
-
-      const catalogo = await cargarCatalogoItems(inicio, fin, null);
-
-      const proveedorResuelto = resolverProveedorUnidad(provs, idProveedor);
-      setIdProveedor(proveedorResuelto);
-
-      const proveedorValido =
-        proveedorResuelto !== null ? Number(proveedorResuelto) : null;
-
-      const autoItems =
-        proveedorValido !== null
-          ? itemsDeUnidadProveedor(catalogo, idUnidadNum, proveedorValido)
-          : [];
-
-      reemplazarItems(
-        autoItems.map(aItemForm),
-        recepcionesDeItems(autoItems),
-        autoItems.length > 0 ? recepcionGroupKey(autoItems[0]) : null,
-        proveedorValido,
-        true,
-        true,
+      // Auto-poblar transporte y conductor desde la unidad.
+      setIdVehiculo(unidad?.id_vehiculo ? String(unidad.id_vehiculo) : null);
+      setIdVehiculoCarreta(
+        unidad?.id_vehiculo_carreta ? String(unidad.id_vehiculo_carreta) : null,
       );
+      setIdEmpresaTransporte(
+        unidad?.id_empresa_transporte
+          ? String(unidad.id_empresa_transporte)
+          : null,
+      );
+      setIdConductor(unidad?.id_conductor ? String(unidad.id_conductor) : null);
+
+      const provs = unidad?.proveedores_pendientes ?? [];
+      const clis = unidad?.clientes_pendientes ?? [];
+      setProveedoresUnidad(provs);
+      setClientesUnidad(clis);
+
+      // Determinar momento, emisor y entidad emisora según tipo_ingreso (regla Guia.php).
+      const tipoIngreso = unidad?.tipo_ingreso ?? null;
+      let momentoResuelto: MomentoGuia = "Entrada";
+      let emisorResuelto: EmisorGuia = "Proveedor";
+
+      if (tipoIngreso === "Recepción de Mineral") {
+        emisorResuelto = "Proveedor";
+        momentoResuelto = "Entrada";
+      } else if (tipoIngreso === "Otros Servicios") {
+        emisorResuelto = "Cliente";
+        momentoResuelto = "Entrada";
+      } else if (tipoIngreso === "Despacho de Mineral") {
+        emisorResuelto = "Empresa";
+        momentoResuelto = "Salida";
+      } else if (provs.length > 0) {
+        emisorResuelto = "Proveedor";
+        momentoResuelto = "Entrada";
+      } else if (clis.length > 0) {
+        emisorResuelto = "Cliente";
+        momentoResuelto = "Entrada";
+      }
+
+      setMomento(momentoResuelto);
+      setEmisor(emisorResuelto);
+
+      if (emisorResuelto === "Proveedor") {
+        setIdClienteEmisor(null);
+        setIdEmpresaEmisora(null);
+        setIdPuntoDestino(null);
+
+        const { inicio, fin } = ventanaFechasUnidad(unidad);
+        setItemsFechaInicio(inicio);
+        setItemsFechaFin(fin);
+
+        const catalogo = await cargarCatalogoItems(inicio, fin, null);
+        const proveedorResuelto = resolverProveedorUnidad(provs, null);
+        setIdProveedor(proveedorResuelto);
+
+        const proveedorValido =
+          proveedorResuelto !== null ? Number(proveedorResuelto) : null;
+        const autoItems =
+          proveedorValido !== null
+            ? itemsDeUnidadProveedor(catalogo, idUnidadNum, proveedorValido)
+            : [];
+
+        reemplazarItems(
+          autoItems.map(aItemForm),
+          recepcionesDeItems(autoItems),
+          autoItems.length > 0 ? recepcionGroupKey(autoItems[0]) : null,
+          proveedorValido,
+          true,
+          true,
+        );
+      } else if (emisorResuelto === "Cliente") {
+        setIdProveedor(null);
+        setIdConcesion(null);
+        setIdEmpresaEmisora(null);
+        setIdPuntoDestino(null);
+        setIdClienteEmisor(clis.length === 1 ? String(clis[0].id_cliente) : null);
+        reemplazarItems([], new Map(), null, null, false, false);
+      } else {
+        setIdProveedor(null);
+        setIdConcesion(null);
+        setIdClienteEmisor(null);
+        setIdPuntoOrigen(null);
+        setIdEmpresaEmisora(
+          String(unidad?.despacho_id_empresa ?? empresas[0]?.id_empresa ?? 1),
+        );
+        setIdPuntoDestino(
+          unidad?.despacho_id_punto_destino
+            ? String(unidad.despacho_id_punto_destino)
+            : null,
+        );
+        reemplazarItems([], new Map(), null, null, false, false);
+      }
     };
 
     if (items.length === 0) {
@@ -931,7 +1013,28 @@ export const ModalGuiaPrimerTramo = ({
   useEffect(() => {
     if (opened) {
       if (guia) {
-        setIdProveedor(guia.id_proveedor ? String(guia.id_proveedor) : null);
+        const momentoGuia: MomentoGuia =
+          guia.momento === "Salida" ? "Salida" : "Entrada";
+        const emisorGuia: EmisorGuia =
+          guia.emisor === "Cliente" || guia.emisor === "Empresa"
+            ? guia.emisor
+            : "Proveedor";
+        setMomento(momentoGuia);
+        setEmisor(emisorGuia);
+        const provId = guia.id_proveedor_emisor ?? guia.id_proveedor;
+        setIdProveedor(provId ? String(provId) : null);
+        setIdClienteEmisor(
+          guia.id_cliente_emisor ? String(guia.id_cliente_emisor) : null,
+        );
+        setIdEmpresaEmisora(
+          guia.id_empresa_emisora ? String(guia.id_empresa_emisora) : null,
+        );
+        setIdPuntoOrigen(
+          guia.id_punto_origen ? String(guia.id_punto_origen) : null,
+        );
+        setIdPuntoDestino(
+          guia.id_punto_destino ? String(guia.id_punto_destino) : null,
+        );
         setIdConcesion(guia.id_concesion ? String(guia.id_concesion) : null);
         setIdConductor(guia.id_conductor ? String(guia.id_conductor) : null);
         setIdVehiculo(guia.id_vehiculo ? String(guia.id_vehiculo) : null);
@@ -949,7 +1052,6 @@ export const ModalGuiaPrimerTramo = ({
             : null,
         );
         setMotivoTraslado(guia.motivo_traslado || null);
-        setCondicionIngreso(guia.condicion_ingreso || null);
         setFechaInicioTraslado(
           guia.fecha_inicio_traslado
             ? guia.fecha_inicio_traslado.slice(0, 10)
@@ -983,9 +1085,6 @@ export const ModalGuiaPrimerTramo = ({
         setIdUnidad(
           guia.id_recepcion_unidad ? String(guia.id_recepcion_unidad) : null,
         );
-        if (guia.id_recepcion_unidad) {
-          void cargarProveedoresUnidad(guia.id_recepcion_unidad);
-        }
         setDocumentoNotaNoConformidad(null);
 
         const mappedItems: ItemFormItem[] = (guia.lotes || []).map((l) => ({
@@ -1027,6 +1126,30 @@ export const ModalGuiaPrimerTramo = ({
       }
     };
 
+    const loadClientes = async () => {
+      setLoadingClientes(true);
+      try {
+        const res = await AuxService.get_clientes();
+        if (isMounted) setClientes(res.data ?? []);
+      } catch (e) {
+        console.error("Error al cargar clientes", e);
+      } finally {
+        if (isMounted) setLoadingClientes(false);
+      }
+    };
+
+    const loadEmpresasTitulares = async () => {
+      setLoadingEmpresas(true);
+      try {
+        const res = await AuxService.get_empresas();
+        if (isMounted) setEmpresas(res.data ?? []);
+      } catch (e) {
+        console.error("Error al cargar empresas", e);
+      } finally {
+        if (isMounted) setLoadingEmpresas(false);
+      }
+    };
+
     const loadUnidades = async () => {
       setLoadingUnidades(true);
       try {
@@ -1044,18 +1167,15 @@ export const ModalGuiaPrimerTramo = ({
     const loadVehiculos = async () => {
       setLoadingVehiculos(true);
       try {
-        const [tractorRes, carretaRes] = await Promise.all([
-          AuxService.get_vehiculos(),
-          AuxService.get_vehiculos(),
-        ]);
+        const vehiculosRes = await AuxService.get_vehiculos();
         if (isMounted) {
           setVehiculos(
-            tractorRes.filter(
+            vehiculosRes.filter(
               (v) => !v.es_carreta || Number(v.es_carreta) === 0,
             ),
           );
           setCarretas(
-            carretaRes.filter(
+            vehiculosRes.filter(
               (v) => !!v.es_carreta && Number(v.es_carreta) === 1,
             ),
           );
@@ -1115,6 +1235,8 @@ export const ModalGuiaPrimerTramo = ({
     };
 
     loadProveedores();
+    loadClientes();
+    loadEmpresasTitulares();
     loadUnidades();
     loadVehiculos();
     loadEmpresas();
@@ -1172,7 +1294,9 @@ export const ModalGuiaPrimerTramo = ({
       (v) => v.id_vehiculo === Number(idVehiculo),
     );
     if (vehiculo && vehiculo.id_empresa_transporte) {
-      setIdEmpresaTransporte(String(vehiculo.id_empresa_transporte));
+      setIdEmpresaTransporte((prev) =>
+        prev ? prev : String(vehiculo.id_empresa_transporte),
+      );
     }
   }, [idVehiculo, vehiculos]);
 
@@ -1185,7 +1309,9 @@ export const ModalGuiaPrimerTramo = ({
       (v) => v.id_vehiculo === Number(idVehiculoCarreta),
     );
     if (vehiculo && vehiculo.id_empresa_transporte) {
-      setIdEmpresaTransporteCarreta(String(vehiculo.id_empresa_transporte));
+      setIdEmpresaTransporteCarreta((prev) =>
+        prev ? prev : String(vehiculo.id_empresa_transporte),
+      );
     }
   }, [idVehiculoCarreta, carretas]);
 
@@ -1313,13 +1439,16 @@ export const ModalGuiaPrimerTramo = ({
     }
 
     if (recepciones.size !== 1) {
-      // 0 items, o mezcla de recepciones. Limpiar inputs.
-      setIdRecepcionUnidad(null);
-      setGuiaRemitente("");
-      setGuiaTransportista("");
-      setDocumentoGuiaRemitente(null);
-      setDocumentoGuiaTransportista(null);
+      // 0 items, o mezcla de recepciones. Solo limpiar idRecepcionUnidad si
+      // no hay una unidad elegida explícitamente en la cabecera.
+      if (!idUnidad) {
+        setIdRecepcionUnidad(null);
+      }
       if (itemsActuales.length > 0) {
+        setGuiaRemitente("");
+        setGuiaTransportista("");
+        setDocumentoGuiaRemitente(null);
+        setDocumentoGuiaTransportista(null);
         notifyInfo(
           "Los items seleccionados pertenecen a múltiples recepciones. Las guías se han limpiado.",
         );
@@ -1619,7 +1748,13 @@ export const ModalGuiaPrimerTramo = ({
   };
 
   const resetForm = () => {
+    setMomento("Entrada");
+    setEmisor("Proveedor");
     setIdProveedor(null);
+    setIdClienteEmisor(null);
+    setIdEmpresaEmisora(null);
+    setIdPuntoOrigen(null);
+    setIdPuntoDestino(null);
     setIdConcesion(null);
     setConcesiones([]);
     setIdConductor(null);
@@ -1628,7 +1763,6 @@ export const ModalGuiaPrimerTramo = ({
     setIdVehiculoCarreta(null);
     setIdEmpresaTransporteCarreta(null);
     setMotivoTraslado(MotivoTraslado.VentaSujetaConfirmacion);
-    setCondicionIngreso(null);
     setFechaInicioTraslado(todayIso());
     setFechaEmision(todayIso());
     setFechaEnPlanta(todayIso());
@@ -1647,6 +1781,7 @@ export const ModalGuiaPrimerTramo = ({
     setItemsCatalogo([]);
     setIdUnidad(null);
     setProveedoresUnidad([]);
+    setClientesUnidad([]);
     // Liberar el ancla de recepción: sin items la guía no pertenece a ninguna
     // recepción. Si queda pegada, el selector de items deshabilita todo lo que
     // no sea de esa recepción (aunque la lista esté vacía).
@@ -1660,14 +1795,15 @@ export const ModalGuiaPrimerTramo = ({
   };
 
   const handleConfirmar = async () => {
-    if (!idProveedor) return notifyError("Seleccione un proveedor.");
-    if (!idConcesion) return notifyError("Seleccione una concesión.");
-    if (!idConductor) return notifyError("Seleccione un conductor.");
-    if (!idVehiculo) return notifyError("Seleccione un vehículo.");
+    if (!guia && !idUnidad) return notifyError("Seleccione una unidad.");
+    if (emisor === "Proveedor" && !idProveedor)
+      return notifyError("Seleccione un proveedor.");
+    if (emisor === "Cliente" && !idClienteEmisor)
+      return notifyError("Seleccione un cliente.");
+    if (emisor === "Empresa" && !idEmpresaEmisora)
+      return notifyError("Seleccione una empresa emisora.");
     if (!motivoTraslado)
       return notifyError("Seleccione el motivo de traslado.");
-    if (items.length === 0)
-      return notifyError("Debe agregar al menos un item a la guía.");
 
     const guiaRemitenteTrim = guiaRemitente.trim();
     if (!guiaRemitenteTrim) {
@@ -1744,20 +1880,39 @@ export const ModalGuiaPrimerTramo = ({
           : 0,
     }));
 
+    const idRecepcionFinal =
+      idRecepcionUnidad ?? (idUnidad ? Number(idUnidad) : null);
+
     setSubmitting(true);
     try {
       if (guia) {
         if (!onUpdate) return;
         const dto: DTO_ActualizarGuiaPrimerTramo = {
           id_sucursal: idSucursal,
-          id_recepcion_unidad: idRecepcionUnidad,
+          id_recepcion_unidad: idRecepcionFinal,
+          momento,
+          emisor,
           con_no_conformidad: conNoConformidad,
           peso_guia_remision: pesoGuiaRemision,
           peso_vehicular_total: pesoVehicularTotal,
-          id_proveedor: Number(idProveedor),
-          id_concesion: Number(idConcesion),
-          id_conductor: Number(idConductor),
-          id_vehiculo: Number(idVehiculo),
+          id_proveedor:
+            emisor === "Proveedor" && idProveedor ? Number(idProveedor) : null,
+          id_proveedor_emisor:
+            emisor === "Proveedor" && idProveedor ? Number(idProveedor) : null,
+          id_cliente_emisor:
+            emisor === "Cliente" && idClienteEmisor
+              ? Number(idClienteEmisor)
+              : null,
+          id_empresa_emisora:
+            emisor === "Empresa" && idEmpresaEmisora
+              ? Number(idEmpresaEmisora)
+              : null,
+          id_punto_origen: idPuntoOrigen ? Number(idPuntoOrigen) : null,
+          id_punto_destino: idPuntoDestino ? Number(idPuntoDestino) : null,
+          id_concesion:
+            emisor === "Proveedor" && idConcesion ? Number(idConcesion) : null,
+          id_conductor: idConductor ? Number(idConductor) : null,
+          id_vehiculo: idVehiculo ? Number(idVehiculo) : null,
           id_empresa_transporte: idEmpresaTransporte
             ? Number(idEmpresaTransporte)
             : null,
@@ -1768,7 +1923,6 @@ export const ModalGuiaPrimerTramo = ({
             ? Number(idEmpresaTransporteCarreta)
             : null,
           motivo_traslado: motivoTraslado,
-          condicion_ingreso: condicionIngreso,
           fecha_inicio_traslado: getFinalDateTime(
             fechaInicioTraslado,
             guia.fecha_inicio_traslado,
@@ -1793,14 +1947,30 @@ export const ModalGuiaPrimerTramo = ({
       } else {
         const dto: DTO_CrearGuiaPrimerTramo = {
           id_sucursal: idSucursal,
-          id_recepcion_unidad: idRecepcionUnidad,
+          id_recepcion_unidad: idRecepcionFinal,
+          momento,
+          emisor,
           con_no_conformidad: conNoConformidad,
           peso_guia_remision: pesoGuiaRemision,
           peso_vehicular_total: pesoVehicularTotal,
-          id_proveedor: Number(idProveedor),
-          id_concesion: Number(idConcesion),
-          id_conductor: Number(idConductor),
-          id_vehiculo: Number(idVehiculo),
+          id_proveedor:
+            emisor === "Proveedor" && idProveedor ? Number(idProveedor) : null,
+          id_proveedor_emisor:
+            emisor === "Proveedor" && idProveedor ? Number(idProveedor) : null,
+          id_cliente_emisor:
+            emisor === "Cliente" && idClienteEmisor
+              ? Number(idClienteEmisor)
+              : null,
+          id_empresa_emisora:
+            emisor === "Empresa" && idEmpresaEmisora
+              ? Number(idEmpresaEmisora)
+              : null,
+          id_punto_origen: idPuntoOrigen ? Number(idPuntoOrigen) : null,
+          id_punto_destino: idPuntoDestino ? Number(idPuntoDestino) : null,
+          id_concesion:
+            emisor === "Proveedor" && idConcesion ? Number(idConcesion) : null,
+          id_conductor: idConductor ? Number(idConductor) : null,
+          id_vehiculo: idVehiculo ? Number(idVehiculo) : null,
           id_empresa_transporte: idEmpresaTransporte
             ? Number(idEmpresaTransporte)
             : null,
@@ -1811,7 +1981,6 @@ export const ModalGuiaPrimerTramo = ({
             ? Number(idEmpresaTransporteCarreta)
             : null,
           motivo_traslado: motivoTraslado,
-          condicion_ingreso: condicionIngreso,
           fecha_inicio_traslado: getFinalDateTime(fechaInicioTraslado, null),
           fecha_emision: getFinalDateTime(fechaEmision, null),
           fecha_en_planta: getFinalDateTime(fechaEnPlanta, null),
@@ -1932,104 +2101,150 @@ export const ModalGuiaPrimerTramo = ({
           className="max-h-[85vh] overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
-          {/* ========== 1. Proveedor, Concesión y Guías ========== */}
+          {/* ========== 1. Emisor (Proveedor / Cliente / Empresa), Concesión y Guías ========== */}
           <Grid gutter="sm" align="flex-end">
-            <Grid.Col span={{ base: 12, sm: 3 }}>
-              <Group gap="xs" align="flex-end" wrap="nowrap">
+            {emisor === "Proveedor" && (
+              <>
+                <Grid.Col span={{ base: 12, sm: 3 }}>
+                  <Group gap="xs" align="flex-end" wrap="nowrap">
+                    <Select
+                      label="Proveedor:"
+                      placeholder={loadingProveedores ? "Cargando..." : "Seleccione"}
+                      searchable
+                      clearable
+                      data={proveedoresDisponibles.map((p) => ({
+                        value: String(p.id_proveedor),
+                        label:
+                          p.razon_social +
+                          (p.documento ? ` (${p.documento})` : ""),
+                      }))}
+                      value={idProveedor}
+                      onChange={handleProveedorChange}
+                      classNames={fieldClasses}
+                      radius="lg"
+                      size="sm"
+                      disabled={loadingProveedores}
+                      rightSection={
+                        loadingProveedores ? <Loader size={16} /> : undefined
+                      }
+                      required
+                      className="flex-1"
+                    />
+                    <Tooltip
+                      label="Registrar Nuevo Proveedor Minero"
+                      withArrow
+                      radius="md"
+                    >
+                      <ActionIcon
+                        size="36px"
+                        radius="lg"
+                        variant="filled"
+                        color="indigo"
+                        onClick={() => setOpenedModalProveedor(true)}
+                        className="mb-0.5"
+                      >
+                        <IconPlus size={16} />
+                      </ActionIcon>
+                    </Tooltip>
+                  </Group>
+                </Grid.Col>
+                <Grid.Col span={{ base: 12, sm: 3 }}>
+                  <Group gap="xs" align="flex-end" wrap="nowrap">
+                    <Select
+                      label={labelConcesion}
+                      placeholder={
+                        loadingConcesiones ? "Cargando..." : "Seleccione (opcional)"
+                      }
+                      searchable
+                      clearable
+                      data={concesiones.map((c) => ({
+                        value: String(c.id_concesion),
+                        label: c.nombre,
+                      }))}
+                      value={idConcesion}
+                      onChange={setIdConcesion}
+                      classNames={fieldClasses}
+                      radius="lg"
+                      size="sm"
+                      disabled={!idProveedor || loadingConcesiones}
+                      rightSection={
+                        loadingConcesiones ? <Loader size={16} /> : undefined
+                      }
+                      className="flex-1"
+                    />
+                    <Tooltip
+                      label={
+                        idProveedor
+                          ? "Asociar o Crear Concesión"
+                          : "Seleccione primero un proveedor"
+                      }
+                      withArrow
+                      radius="md"
+                    >
+                      <ActionIcon
+                        size="36px"
+                        radius="lg"
+                        variant="filled"
+                        color="indigo"
+                        disabled={!idProveedor}
+                        onClick={() => setOpenedModalConcesion(true)}
+                        className="mb-0.5"
+                      >
+                        <IconPlus size={16} />
+                      </ActionIcon>
+                    </Tooltip>
+                  </Group>
+                </Grid.Col>
+              </>
+            )}
+            {emisor === "Cliente" && (
+              <Grid.Col span={{ base: 12, sm: 6 }}>
                 <Select
-                  label="Proveedor:"
-                  placeholder={
-                    loadingProveedores || loadingProveedoresUnidad
-                      ? "Cargando..."
-                      : "Seleccione"
-                  }
+                  label="Cliente Emisor:"
+                  placeholder={loadingClientes ? "Cargando..." : "Seleccione"}
                   searchable
                   clearable
-                  data={proveedoresDisponibles.map((p) => ({
-                    value: String(p.id_proveedor),
-                    label:
-                      p.razon_social + (p.documento ? ` (${p.documento})` : ""),
+                  data={clientesDisponibles.map((c) => ({
+                    value: String(c.id_cliente),
+                    label: c.razon_social + (c.ruc ? ` (${c.ruc})` : ""),
                   }))}
-                  value={idProveedor}
-                  onChange={handleProveedorChange}
+                  value={idClienteEmisor}
+                  onChange={setIdClienteEmisor}
                   classNames={fieldClasses}
                   radius="lg"
                   size="sm"
-                  disabled={loadingProveedores || loadingProveedoresUnidad}
+                  disabled={loadingClientes}
                   rightSection={
-                    loadingProveedores || loadingProveedoresUnidad ? (
-                      <Loader size={16} />
-                    ) : undefined
+                    loadingClientes ? <Loader size={16} /> : undefined
                   }
                   required
-                  className="flex-1"
                 />
-                <Tooltip
-                  label="Registrar Nuevo Proveedor Minero"
-                  withArrow
-                  radius="md"
-                >
-                  <ActionIcon
-                    size="36px"
-                    radius="lg"
-                    variant="filled"
-                    color="indigo"
-                    onClick={() => setOpenedModalProveedor(true)}
-                    className="mb-0.5"
-                  >
-                    <IconPlus size={16} />
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 3 }}>
-              <Group gap="xs" align="flex-end" wrap="nowrap">
+              </Grid.Col>
+            )}
+            {emisor === "Empresa" && (
+              <Grid.Col span={{ base: 12, sm: 6 }}>
                 <Select
-                  label={labelConcesion}
-                  placeholder={
-                    loadingConcesiones ? "Cargando..." : "Seleccione"
-                  }
+                  label="Empresa Emisora:"
+                  placeholder={loadingEmpresas ? "Cargando..." : "Seleccione"}
                   searchable
                   clearable
-                  data={concesiones.map((c) => ({
-                    value: String(c.id_concesion),
-                    label: c.nombre,
+                  data={empresas.map((e) => ({
+                    value: String(e.id_empresa),
+                    label: e.razon_social + (e.ruc ? ` (${e.ruc})` : ""),
                   }))}
-                  value={idConcesion}
-                  onChange={setIdConcesion}
+                  value={idEmpresaEmisora}
+                  onChange={setIdEmpresaEmisora}
                   classNames={fieldClasses}
                   radius="lg"
                   size="sm"
-                  required
-                  disabled={!idProveedor || loadingConcesiones}
+                  disabled={loadingEmpresas}
                   rightSection={
-                    loadingConcesiones ? <Loader size={16} /> : undefined
+                    loadingEmpresas ? <Loader size={16} /> : undefined
                   }
-                  className="flex-1"
+                  required
                 />
-                <Tooltip
-                  label={
-                    idProveedor
-                      ? "Asociar o Crear Concesión"
-                      : "Seleccione primero un proveedor"
-                  }
-                  withArrow
-                  radius="md"
-                >
-                  <ActionIcon
-                    size="36px"
-                    radius="lg"
-                    variant="filled"
-                    color="indigo"
-                    disabled={!idProveedor}
-                    onClick={() => setOpenedModalConcesion(true)}
-                    className="mb-0.5"
-                  >
-                    <IconPlus size={16} />
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
-            </Grid.Col>
+              </Grid.Col>
+            )}
             <Grid.Col span={{ base: 12, sm: 3 }}>
               <TextInput
                 label="N° Guía Remitente:"
@@ -2259,7 +2474,6 @@ export const ModalGuiaPrimerTramo = ({
                   rightSection={
                     loadingConductores ? <Loader size={16} /> : undefined
                   }
-                  required
                   className="flex-1 min-w-0"
                 />
                 <Tooltip
@@ -2282,9 +2496,9 @@ export const ModalGuiaPrimerTramo = ({
             </Grid.Col>
           </Grid>
 
-          {/* ========== 3. Motivo, Condición y Pesos ========== */}
+          {/* ========== 3. Motivo, Momento, Emisor y Pesos ========== */}
           <Grid gutter="sm" align="flex-end">
-            <Grid.Col span={{ base: 12, sm: 3 }}>
+            <Grid.Col span={{ base: 12, sm: 4 }}>
               <Select
                 label="Motivo de Traslado:"
                 data={MOTIVO_TRASLADO_OPTIONS}
@@ -2296,20 +2510,56 @@ export const ModalGuiaPrimerTramo = ({
                 required
               />
             </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 3 }}>
+            <Grid.Col span={{ base: 6, sm: 2 }}>
               <Select
-                label="Condición de Ingreso:"
-                placeholder="Seleccione (opcional)"
-                clearable
-                data={CONDICION_INGRESO_OPTIONS}
-                value={condicionIngreso}
-                onChange={setCondicionIngreso}
+                label="Momento:"
+                data={[
+                  { value: "Entrada", label: "Entrada" },
+                  { value: "Salida", label: "Salida" },
+                ]}
+                value={momento}
+                onChange={(val) =>
+                  setMomento(val === "Salida" ? "Salida" : "Entrada")
+                }
                 classNames={fieldClasses}
                 radius="lg"
                 size="sm"
+                allowDeselect={false}
               />
             </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 3 }}>
+            <Grid.Col span={{ base: 6, sm: 2 }}>
+              <Select
+                label="Emisor:"
+                data={[
+                  { value: "Proveedor", label: "Proveedor" },
+                  { value: "Cliente", label: "Cliente" },
+                  { value: "Empresa", label: "Empresa" },
+                ]}
+                value={emisor}
+                onChange={(val) => {
+                  const next: EmisorGuia =
+                    val === "Cliente" || val === "Empresa" ? val : "Proveedor";
+                  setEmisor(next);
+                  if (next === "Proveedor") {
+                    setIdClienteEmisor(null);
+                    setIdEmpresaEmisora(null);
+                  } else if (next === "Cliente") {
+                    setIdProveedor(null);
+                    setIdConcesion(null);
+                    setIdEmpresaEmisora(null);
+                  } else {
+                    setIdProveedor(null);
+                    setIdConcesion(null);
+                    setIdClienteEmisor(null);
+                  }
+                }}
+                classNames={fieldClasses}
+                radius="lg"
+                size="sm"
+                allowDeselect={false}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 6, sm: 2 }}>
               <NumberInput
                 label="Peso Guía Remisión (kg):"
                 placeholder="0.00"
@@ -2325,7 +2575,7 @@ export const ModalGuiaPrimerTramo = ({
                 min={0}
               />
             </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 3 }}>
+            <Grid.Col span={{ base: 6, sm: 2 }}>
               <NumberInput
                 label="Peso Balanza (kg):"
                 placeholder="0.00"

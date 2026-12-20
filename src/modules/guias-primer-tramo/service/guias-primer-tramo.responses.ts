@@ -1,5 +1,4 @@
 import type { MotivoTraslado } from "../../../shared/enums/_generic/motivo-traslado";
-import type { CondicionIngreso } from "../../../shared/enums/_generic/condicion-ingreso";
 import { EstadoBase } from "../../../shared/enums/_generic/estado-base";
 import type { TipoProducto } from "../../../shared/enums/_generic/tipo-producto";
 import type { EstadoGuiaPrimerTramo } from "../../../shared/enums/_generic/estado-guia-primer-tramo";
@@ -96,7 +95,6 @@ export interface RES_GuiaPrimerTramo {
   id_empresa_transporte_carreta: number | null;
   empresa_transporte_carreta_razon_social?: string | null;
   motivo_traslado: MotivoTraslado | string | null;
-  condicion_ingreso: CondicionIngreso | string | null;
   fecha_inicio_traslado: string | null;
   fecha_emision: string | null;
   fecha_en_planta: string | null;
@@ -173,13 +171,32 @@ export interface RES_ArchivosGuiasRecepcion {
 }
 
 /**
- * Unidad vehicular (recepción de unidad) con items de mineral pendientes de
- * asociar a una guía de primer tramo.
+ * Unidad vehicular (recepción de unidad) con items de mineral, proveedores,
+ * clientes o despachos pendientes de asociar a una guía.
  */
+export interface RES_ClienteUnidad {
+  id_cliente: number;
+  razon_social: string;
+  ruc: string | null;
+}
+
 export interface RES_UnidadGuia {
   id: number;
   placa: string | null;
   fecha_hora_ingreso: string | null;
+  tipo_ingreso?: string | null;
+  id_vehiculo?: number | null;
+  id_vehiculo_carreta?: number | null;
+  id_empresa_transporte?: number | null;
+  id_conductor?: number | null;
+  id_despacho?: number | null;
+  despacho_correlativo?: string | null;
+  despacho_id_empresa?: number | null;
+  despacho_id_cliente?: number | null;
+  despacho_cliente_razon_social?: string | null;
+  despacho_id_punto_destino?: number | null;
+  proveedores_pendientes?: RES_ProveedorUnidad[];
+  clientes_pendientes?: RES_ClienteUnidad[];
 }
 
 /**

@@ -36,7 +36,7 @@ export interface UseValidarDuplicadoResult {
 
 const EMPTY_MESSAGES: RES_ValidarDuplicadoGuia["messages"] = {};
 
-const DEFAULT_DEBOUNCE_MS = 400;
+const DEFAULT_DEBOUNCE_MS = 800;
 
 /**
  * Hook de validación EN VIVO de duplicados para Guías de Primer Tramo.

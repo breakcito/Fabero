@@ -12,7 +12,7 @@ export interface LoteSugeridoResponse {
   id: number;
   correlativo: string;
   numero_correlativo: number;
-  condicion_ingreso: string;
+  tipo_ingreso?: string | null;
   peso_neto: number | null;
   tipo_mineral: string | null;
   fecha_muestreo?: string | null;
@@ -74,7 +74,7 @@ export interface LoteCierreResponse {
   id: number;
   correlativo: string;
   numero_correlativo: number;
-  condicion_ingreso: string;
+  tipo_ingreso?: string | null;
   peso_neto: number | null;
   tipo_mineral: string | null;
   fecha_muestreo?: string | null;

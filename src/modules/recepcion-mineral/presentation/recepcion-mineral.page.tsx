@@ -989,7 +989,7 @@ export const RecepcionMineralPage = () => {
             ? (enProcesoList.find((r) => r.id === selectedRecepcionIdForLote)?.tipo_ingreso ?? null)
             : null
         }
-        onConfirm={async (condicion, idEmpresa, flags) => {
+        onConfirm={async (idEmpresa, flags) => {
           const idRecepcion = selectedRecepcionIdForLote;
           setCondicionModalOpen(false);
           setSelectedRecepcionIdForLote(null);
@@ -998,7 +998,6 @@ export const RecepcionMineralPage = () => {
 
           const nuevoLote = await crearLote(
             idRecepcion,
-            condicion,
             idEmpresa,
             flags,
           );

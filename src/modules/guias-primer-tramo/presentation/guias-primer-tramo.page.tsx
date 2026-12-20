@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import {
   Text,
   Button,
+  Select,
   Stack,
   Badge,
   Tooltip,
   ActionIcon,
+  Group,
+  Divider,
 } from "@mantine/core";
 import {
   IconHistory,
@@ -30,14 +33,17 @@ import {
 } from "../../../presentation/utils/filtro-rango-fechas";
 import { RefreshButton } from "../../../presentation/utils/refresh-button";
 import { LimpiarFiltrosButton } from "../../../presentation/utils/limpiar-filtros-button";
-import type { DTO_CrearGuiaPrimerTramo, DTO_ActualizarGuiaPrimerTramo } from "../service/guias-primer-tramo.requests";
+import type {
+  DTO_CrearGuiaPrimerTramo,
+  DTO_ActualizarGuiaPrimerTramo,
+} from "../service/guias-primer-tramo.requests";
 import type { RES_GuiaPrimerTramo } from "../service/guias-primer-tramo.responses";
 import { MotivoTraslado } from "../../../shared/enums/_generic/motivo-traslado";
 import { EstadoBase } from "../../../shared/enums/_generic/estado-base";
 import { mostrarConfirmacion } from "../../../presentation/utils/modal-confirmacion";
 
 export const GuiasPrimerTramoPage = () => {
-  useTitlePage("Guías Primer Tramo", true);
+  useTitlePage("Guías", true);
 
   const sucursal = useUIStore((state) => state.sucursal_elegida);
   const idSucursal = sucursal?.id_sucursal ?? null;
@@ -55,35 +61,50 @@ export const GuiasPrimerTramoPage = () => {
 
   const [fechaInicio, setFechaInicio] = useState<string>(defaultFechaInicio());
   const [fechaFin, setFechaFin] = useState<string>(defaultFechaFin());
+  const [momentoFiltro, setMomentoFiltro] = useState<string | null>(null);
+  const [emisorFiltro, setEmisorFiltro] = useState<string | null>(null);
 
   const [openModal, setOpenModal] = useState(false);
-  const [editingGuia, setEditingGuia] = useState<RES_GuiaPrimerTramo | null>(null);
+  const [editingGuia, setEditingGuia] = useState<RES_GuiaPrimerTramo | null>(
+    null,
+  );
 
   const [historialModalOpen, setHistorialModalOpen] = useState(false);
-  const [guiaHistorial, setGuiaHistorial] = useState<RES_GuiaPrimerTramo | null>(null);
+  const [guiaHistorial, setGuiaHistorial] =
+    useState<RES_GuiaPrimerTramo | null>(null);
 
   const [correoModalOpen, setCorreoModalOpen] = useState(false);
-  const [guiaCorreo, setGuiaCorreo] = useState<RES_GuiaPrimerTramo | null>(null);
+  const [guiaCorreo, setGuiaCorreo] = useState<RES_GuiaPrimerTramo | null>(
+    null,
+  );
 
   useEffect(() => {
     if (idSucursal) {
       fetchGuias({
         id_sucursal: idSucursal,
+        momento: momentoFiltro,
+        emisor: emisorFiltro,
         fecha_inicio: fechaInicio,
         fecha_fin: fechaFin,
       });
       fetchFiltrosMetadata(idSucursal);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idSucursal, fechaInicio, fechaFin]);
+  }, [idSucursal, fechaInicio, fechaFin, momentoFiltro, emisorFiltro]);
 
   const handleLimpiar = () => {
     const inicio = defaultFechaInicio();
     const fin = defaultFechaFin();
     setFechaInicio(inicio);
     setFechaFin(fin);
+    setMomentoFiltro(null);
+    setEmisorFiltro(null);
     if (idSucursal) {
-      fetchGuias({ id_sucursal: idSucursal, fecha_inicio: inicio, fecha_fin: fin });
+      fetchGuias({
+        id_sucursal: idSucursal,
+        fecha_inicio: inicio,
+        fecha_fin: fin,
+      });
     }
   };
 
@@ -93,6 +114,8 @@ export const GuiasPrimerTramoPage = () => {
     if (idSucursal) {
       fetchGuias({
         id_sucursal: idSucursal,
+        momento: momentoFiltro,
+        emisor: emisorFiltro,
         fecha_inicio: fechaInicio,
         fecha_fin: fechaFin,
       });
@@ -100,13 +123,18 @@ export const GuiasPrimerTramoPage = () => {
     }
   };
 
-  const handleEditSubmit = async (id: number, dto: DTO_ActualizarGuiaPrimerTramo) => {
+  const handleEditSubmit = async (
+    id: number,
+    dto: DTO_ActualizarGuiaPrimerTramo,
+  ) => {
     await actualizarGuia(id, dto);
     setOpenModal(false);
     setEditingGuia(null);
     if (idSucursal) {
       fetchGuias({
         id_sucursal: idSucursal,
+        momento: momentoFiltro,
+        emisor: emisorFiltro,
         fecha_inicio: fechaInicio,
         fecha_fin: fechaFin,
       });
@@ -116,12 +144,14 @@ export const GuiasPrimerTramoPage = () => {
 
   const handleAnular = (id: number) => {
     mostrarConfirmacion({
-      title: "Anular Guía de Primer Tramo",
+      title: "Anular Guía",
       confirmLabel: "Anular",
       cancelLabel: "Cancelar",
       message: (
         <>
-          ¿Está seguro de que desea <strong className="text-red-400">ANULAR</strong> esta guía de primer tramo? Esta acción no se puede deshacer y liberará los items asociados.
+          ¿Está seguro de que desea{" "}
+          <strong className="text-red-400">ANULAR</strong> esta guía? Esta
+          acción no se puede deshacer y liberará los items asociados.
         </>
       ),
       onConfirm: async () => {
@@ -130,6 +160,8 @@ export const GuiasPrimerTramoPage = () => {
           if (idSucursal) {
             fetchGuias({
               id_sucursal: idSucursal,
+              momento: momentoFiltro,
+              emisor: emisorFiltro,
               fecha_inicio: fechaInicio,
               fecha_fin: fechaFin,
             });
@@ -153,6 +185,27 @@ export const GuiasPrimerTramoPage = () => {
     }
   };
 
+  const emisorColor = (emisor: string | undefined): string => {
+    switch (emisor) {
+      case "Cliente":
+        return "cyan";
+      case "Empresa":
+        return "blue";
+      default:
+        return "indigo";
+    }
+  };
+
+  const resolverNombreEmisor = (g: RES_GuiaPrimerTramo): string => {
+    if (g.emisor === "Empresa") {
+      return g.empresa_emisora_razon_social || "—";
+    }
+    if (g.emisor === "Cliente") {
+      return g.cliente_razon_social || "—";
+    }
+    return g.proveedor_razon_social || "—";
+  };
+
   return (
     <div className="space-y-6 animate-fadeIn">
       <div className="flex flex-wrap items-end gap-3 justify-between">
@@ -163,6 +216,45 @@ export const GuiasPrimerTramoPage = () => {
             onFechaInicioChange={setFechaInicio}
             onFechaFinChange={setFechaFin}
           />
+          <Select
+            label="Momento"
+            placeholder="Todos"
+            size="xs"
+            radius="lg"
+            clearable
+            value={momentoFiltro}
+            onChange={setMomentoFiltro}
+            data={[
+              { value: "Entrada", label: "Entrada" },
+              { value: "Salida", label: "Salida" },
+            ]}
+            className="w-36"
+            classNames={{
+              label: "text-zinc-400 text-xs font-semibold mb-1 ml-1",
+              input:
+                "bg-zinc-900/50 border-zinc-800 focus:border-zinc-300 text-white placeholder:text-zinc-500",
+            }}
+          />
+          <Select
+            label="Emisor"
+            placeholder="Todos"
+            size="xs"
+            radius="lg"
+            clearable
+            value={emisorFiltro}
+            onChange={setEmisorFiltro}
+            data={[
+              { value: "Proveedor", label: "Proveedor" },
+              { value: "Cliente", label: "Cliente" },
+              { value: "Empresa", label: "Empresa" },
+            ]}
+            className="w-40"
+            classNames={{
+              label: "text-zinc-400 text-xs font-semibold mb-1 ml-1",
+              input:
+                "bg-zinc-900/50 border-zinc-800 focus:border-zinc-300 text-white placeholder:text-zinc-500",
+            }}
+          />
         </div>
         <div className="flex gap-2 shrink-0">
           <LimpiarFiltrosButton onClick={handleLimpiar} />
@@ -171,6 +263,8 @@ export const GuiasPrimerTramoPage = () => {
               if (idSucursal) {
                 fetchGuias({
                   id_sucursal: idSucursal,
+                  momento: momentoFiltro,
+                  emisor: emisorFiltro,
                   fecha_inicio: fechaInicio,
                   fecha_fin: fechaFin,
                 });
@@ -205,117 +299,165 @@ export const GuiasPrimerTramoPage = () => {
             width: 50,
           },
           {
+            accessor: "vehiculo_tractor",
+            title: "Vehículo",
+            textAlign: "center",
+            render: (g: RES_GuiaPrimerTramo) => {
+              const tractor = g.vehiculo_placa
+                ? g.vehiculo_placa.toUpperCase()
+                : "—";
+              return (
+                <Text size="sm" c={"white"} fw={700}>
+                  {tractor}
+                </Text>
+              );
+            },
+          },
+          {
             accessor: "fechas",
-            title: <div className="text-center">Fechas Clave</div>,
+            title: "Fechas",
+            width: 160,
             render: (g: RES_GuiaPrimerTramo) => {
               const fechaEmision = g.fecha_emision || g.created_at;
-              if (!fechaEmision && !g.fecha_inicio_traslado && !g.fecha_en_planta) {
+              if (
+                !fechaEmision &&
+                !g.fecha_inicio_traslado &&
+                !g.fecha_en_planta
+              ) {
                 return (
-                  <Text size="xs" className="text-zinc-500 font-mono">
+                  <Text size="xs" className="text-zinc-400 font-mono">
                     —
                   </Text>
                 );
               }
               return (
-                <Stack gap={1}>
-                  {fechaEmision && (
-                    <Text size="11px" c="teal" className="font-mono whitespace-nowrap">
-                      Emis: {fechaEmision}
+                <Stack gap={4}>
+                  <Text size="xs" c="teal">
+                    Emisión: {fechaEmision || "-"}
+                  </Text>
+                  <Text size="xs" c="yellow">
+                    Traslado: {g.fecha_inicio_traslado || "-"}
+                  </Text>
+                  <Text size="xs" c="cyan">
+                    Planta: {g.fecha_en_planta || "-"}
+                  </Text>
+                </Stack>
+              );
+            },
+          },
+          {
+            accessor: "guias",
+            title: "Guías",
+            textAlign: "center",
+            width: 160,
+            render: (g: RES_GuiaPrimerTramo) => {
+              const docRemitente = g.documentos?.guia_remitente ?? null;
+              const docTransportista = g.documentos?.guia_transportista ?? null;
+
+              return (
+                <Stack gap={8} align="center">
+                  <Badge
+                    color={g.momento === "Salida" ? "violet" : "teal"}
+                    variant="light"
+                    size="sm"
+                    radius="md"
+                    mb={4}
+                  >
+                    {g.momento || "-"}
+                  </Badge>
+                  <Group gap="xs" justify="center" wrap="nowrap">
+                    <Text size="xs" fw={500} c="gray.2" ff="monospace">
+                      {g.guia_remitente || "—"}
                     </Text>
-                  )}
-                  {g.fecha_inicio_traslado && (
-                    <Text size="11px" c="indigo" className="font-mono whitespace-nowrap">
-                      Tras: {g.fecha_inicio_traslado}
-                    </Text>
-                  )}
-                  {g.fecha_en_planta && (
-                    <Text size="11px" c="yellow" className="font-mono whitespace-nowrap">
-                      Plan: {g.fecha_en_planta}
-                    </Text>
+                    {docRemitente?.url && (
+                      <Tooltip label="Ver Guía Remitente" withArrow>
+                        <ActionIcon
+                          size="xs"
+                          variant="subtle"
+                          color="blue"
+                          onClick={() =>
+                            window.open(docRemitente.url, "_blank")
+                          }
+                        >
+                          <IconPrinter size={16} />
+                        </ActionIcon>
+                      </Tooltip>
+                    )}
+                  </Group>
+
+                  <Divider w="100%" orientation="horizontal" />
+
+                  {g.sin_guia_transportista ? (
+                    <Badge
+                      color="yellow"
+                      variant="outline"
+                      size="xs"
+                      radius="md"
+                    >
+                      Sin Guía Transp.
+                    </Badge>
+                  ) : (
+                    <Group gap="xs" justify="center" wrap="nowrap">
+                      <Text size="xs" c="gray.4" ff="monospace">
+                        {g.guia_transportista || "—"}
+                      </Text>
+                      {docTransportista?.url && (
+                        <Tooltip label="Ver Guía Transportista" withArrow>
+                          <ActionIcon
+                            size="xs"
+                            variant="subtle"
+                            color="blue"
+                            onClick={() =>
+                              window.open(docTransportista.url, "_blank")
+                            }
+                          >
+                            <IconPrinter size={16} />
+                          </ActionIcon>
+                        </Tooltip>
+                      )}
+                    </Group>
                   )}
                 </Stack>
               );
             },
           },
           {
-            accessor: "guia_remitente",
-            title: "GRR",
-            textAlign: "center",
+            accessor: "emisor",
+            title: "Emisor",
+            width: 220,
+            textAlign: "left",
             render: (g: RES_GuiaPrimerTramo) => {
-              const doc = g.documentos?.guia_remitente ?? null;
-              const hasGuia = !!g.guia_remitente;
+              const tipoEmisor = g.emisor || "Proveedor";
+              const nombre = resolverNombreEmisor(g);
               return (
-                <div className="flex items-center justify-center gap-2">
-                  <Text size="xs" fw={500} className="text-zinc-200 font-mono">
-                    {hasGuia ? g.guia_remitente : "—"}
-                  </Text>
-                  {doc?.url && (
-                    <Tooltip label="Ver Guía Remitente" withArrow>
-                      <ActionIcon
-                        size="xs"
-                        variant="subtle"
-                        color="blue"
-                        onClick={() => window.open(doc.url, "_blank")}
-                        className="text-zinc-400 hover:text-blue-400"
-                      >
-                        <IconPrinter size={16} />
-                      </ActionIcon>
-                    </Tooltip>
-                  )}
-                </div>
-              );
-            },
-          },
-          {
-            accessor: "guia_transportista",
-            title: "GRT",
-            textAlign: "center",
-            render: (g: RES_GuiaPrimerTramo) => {
-              if (g.sin_guia_transportista) {
-                return (
-                  <Badge color="yellow" variant="outline" size="xs" radius="md">
-                    Sin Guía Transp.
+                <Stack gap={6}>
+                  <Badge
+                    color={emisorColor(tipoEmisor)}
+                    variant="light"
+                    size="sm"
+                    radius="md"
+                  >
+                    {tipoEmisor}
                   </Badge>
-                );
-              }
-              const doc = g.documentos?.guia_transportista ?? null;
-              const hasGuia = !!g.guia_transportista;
-              return (
-                <div className="flex items-center justify-center gap-2">
-                  <Text size="xs" className="text-zinc-300 font-mono">
-                    {hasGuia ? g.guia_transportista : "—"}
+                  <Text size="xs" fw={700} c={"white"}>
+                    {nombre}
                   </Text>
-                  {doc?.url && (
-                    <Tooltip label="Ver Guía Transportista" withArrow>
-                      <ActionIcon
-                        size="xs"
-                        variant="subtle"
-                        color="blue"
-                        onClick={() => window.open(doc.url, "_blank")}
-                        className="text-zinc-400 hover:text-blue-400"
-                      >
-                        <IconPrinter size={16} />
-                      </ActionIcon>
-                    </Tooltip>
+                  {g.concesion_nombre && (
+                    <Text size="xs" c="teal.4" fw={500}>
+                      Concesión: {g.concesion_nombre}
+                    </Text>
                   )}
-                </div>
+                  {g.punto_origen_direccion && (
+                    <Text size="xs" title={g.punto_origen_direccion}>
+                      Origen: {g.punto_origen_direccion}
+                    </Text>
+                  )}
+                  {g.punto_destino_direccion && (
+                    <Text size="xs">Destino: {g.punto_destino_direccion}</Text>
+                  )}
+                </Stack>
               );
             },
-          },
-          {
-            accessor: "proveedor",
-            title: "Proveedor",
-            textAlign: "center",
-            render: (g: RES_GuiaPrimerTramo) => (
-              <Stack gap={1} align="center">
-                <Text size="xs" fw={600} className="text-zinc-100 text-center">
-                  {g.proveedor_razon_social ?? `ID ${g.id_proveedor}`}
-                </Text>
-                <Text size="10px" c="emerald.4" fw={500} className="text-center">
-                  Concesión: {g.concesion_nombre ?? "—"}
-                </Text>
-              </Stack>
-            ),
           },
           {
             accessor: "conductor",
@@ -346,25 +488,15 @@ export const GuiasPrimerTramoPage = () => {
               </Text>
             ),
           },
-          {
-            accessor: "vehiculo_tractor",
-            title: "Vehículo",
-            textAlign: "center",
-            render: (g: RES_GuiaPrimerTramo) => {
-              const tractor = g.vehiculo_placa ? g.vehiculo_placa.toUpperCase() : "—";
-              return (
-                <Text size="xs" className="text-zinc-200 font-mono text-center">
-                  {tractor}
-                </Text>
-              );
-            },
-          },
+
           {
             accessor: "vehiculo_carreta",
             title: "Carreta",
             textAlign: "center",
             render: (g: RES_GuiaPrimerTramo) => {
-              const carreta = g.vehiculo_carreta_placa ? g.vehiculo_carreta_placa.toUpperCase() : null;
+              const carreta = g.vehiculo_carreta_placa
+                ? g.vehiculo_carreta_placa.toUpperCase()
+                : null;
               return (
                 <Text size="xs" className="text-zinc-300 font-mono text-center">
                   {carreta ?? "—"}
@@ -394,13 +526,16 @@ export const GuiasPrimerTramoPage = () => {
             width: 125,
             render: (g: RES_GuiaPrimerTramo) => {
               const isActivo = g.estado === EstadoBase.Activo;
-              const tieneNoConformidad = Boolean(g.con_no_conformidad || g.documentos?.nota_no_conformidad?.url);
-              const docNoConformidad = g.documentos?.nota_no_conformidad?.url ?? null;
+              const tieneNoConformidad = Boolean(
+                g.con_no_conformidad || g.documentos?.nota_no_conformidad?.url,
+              );
+              const docNoConformidad =
+                g.documentos?.nota_no_conformidad?.url ?? null;
 
               return (
                 <Stack gap={4} align="center">
                   <Badge
-                    color={isActivo ? "emerald" : "red"}
+                    color={isActivo ? "green" : "red"}
                     variant="light"
                     size="xs"
                     radius="md"
@@ -408,8 +543,8 @@ export const GuiasPrimerTramoPage = () => {
                     {isActivo ? "ACTIVO" : "ANULADA"}
                   </Badge>
 
-                  {tieneNoConformidad && (
-                    docNoConformidad ? (
+                  {tieneNoConformidad &&
+                    (docNoConformidad ? (
                       <Tooltip label="Ver Nota de No Conformidad" withArrow>
                         <Badge
                           color="orange"
@@ -427,7 +562,10 @@ export const GuiasPrimerTramoPage = () => {
                         </Badge>
                       </Tooltip>
                     ) : (
-                      <Tooltip label="Registrado con no conformidad (sin archivo)" withArrow>
+                      <Tooltip
+                        label="Registrado con no conformidad (sin archivo)"
+                        withArrow
+                      >
                         <Badge
                           color="orange"
                           variant="outline"
@@ -438,8 +576,7 @@ export const GuiasPrimerTramoPage = () => {
                           No Conforme
                         </Badge>
                       </Tooltip>
-                    )
-                  )}
+                    ))}
                 </Stack>
               );
             },
@@ -532,7 +669,12 @@ export const GuiasPrimerTramoPage = () => {
                   <table className="w-full">
                     <thead>
                       <tr className="text-zinc-400 text-[10px] uppercase tracking-wider">
-                        <th style={{ width: 50 }} className="text-center py-2 pl-4">#</th>
+                        <th
+                          style={{ width: 50 }}
+                          className="text-center py-2 pl-4"
+                        >
+                          #
+                        </th>
                         <th className="text-center py-2">Tipo</th>
                         <th className="text-center py-2">Correlativo</th>
                         <th className="text-center py-2">P. Bruto</th>
@@ -552,7 +694,9 @@ export const GuiasPrimerTramoPage = () => {
                           <td className="py-2 text-xs text-center">
                             <Badge
                               variant="light"
-                              color={l.tipo_item === "PARTICION" ? "violet" : "teal"}
+                              color={
+                                l.tipo_item === "PARTICION" ? "violet" : "teal"
+                              }
                               size="sm"
                               radius="md"
                               className="font-bold uppercase"
@@ -562,7 +706,11 @@ export const GuiasPrimerTramoPage = () => {
                           </td>
                           <td className="py-2 text-center">
                             <div className="flex items-center justify-center gap-2 w-full">
-                              <Text size="xs" fw={600} className="text-zinc-100 font-mono">
+                              <Text
+                                size="xs"
+                                fw={600}
+                                className="text-zinc-100 font-mono"
+                              >
                                 {l.correlativo ?? "—"}
                               </Text>
                             </div>

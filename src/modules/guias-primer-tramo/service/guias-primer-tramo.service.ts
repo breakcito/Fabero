@@ -41,6 +41,8 @@ export const GuiasPrimerTramoService = {
   get_guias: async (filters: {
     id_sucursal: number;
     id_proveedor?: number;
+    momento?: string;
+    emisor?: string;
     fecha_inicio?: string;
     fecha_fin?: string;
     guia_remitente?: string;
@@ -76,8 +78,9 @@ export const GuiasPrimerTramoService = {
     const formData = new FormData();
 
     appendIfPresent(formData, "id_sucursal", dto.id_sucursal);
-    appendIfPresent(formData, "id_proveedor", dto.id_proveedor);
-    appendIfPresent(formData, "id_proveedor_emisor", dto.id_proveedor_emisor ?? dto.id_proveedor);
+    const idProveedorEmisor = dto.id_proveedor_emisor ?? dto.id_proveedor;
+    appendIfPresent(formData, "id_proveedor", idProveedorEmisor);
+    appendIfPresent(formData, "id_proveedor_emisor", idProveedorEmisor);
     appendIfPresent(formData, "id_empresa_emisora", dto.id_empresa_emisora);
     appendIfPresent(formData, "id_cliente_emisor", dto.id_cliente_emisor);
     appendIfPresent(formData, "id_punto_origen", dto.id_punto_origen);
@@ -91,7 +94,6 @@ export const GuiasPrimerTramoService = {
     appendIfPresent(formData, "id_vehiculo_carreta", dto.id_vehiculo_carreta);
     appendIfPresent(formData, "id_empresa_transporte_carreta", dto.id_empresa_transporte_carreta);
     appendIfPresent(formData, "motivo_traslado", dto.motivo_traslado);
-    appendIfPresent(formData, "condicion_ingreso", dto.condicion_ingreso);
     appendIfPresent(formData, "fecha_inicio_traslado", dto.fecha_inicio_traslado);
     appendIfPresent(formData, "fecha_emision", dto.fecha_emision);
     appendIfPresent(formData, "fecha_en_planta", dto.fecha_en_planta);
@@ -135,8 +137,9 @@ export const GuiasPrimerTramoService = {
     const formData = new FormData();
 
     appendIfPresent(formData, "id_sucursal", dto.id_sucursal);
-    appendIfPresent(formData, "id_proveedor", dto.id_proveedor);
-    appendIfPresent(formData, "id_proveedor_emisor", dto.id_proveedor_emisor ?? dto.id_proveedor);
+    const idProveedorEmisor = dto.id_proveedor_emisor ?? dto.id_proveedor;
+    appendIfPresent(formData, "id_proveedor", idProveedorEmisor);
+    appendIfPresent(formData, "id_proveedor_emisor", idProveedorEmisor);
     appendIfPresent(formData, "id_empresa_emisora", dto.id_empresa_emisora);
     appendIfPresent(formData, "id_cliente_emisor", dto.id_cliente_emisor);
     appendIfPresent(formData, "id_punto_origen", dto.id_punto_origen);
@@ -150,7 +153,6 @@ export const GuiasPrimerTramoService = {
     appendIfPresent(formData, "id_vehiculo_carreta", dto.id_vehiculo_carreta);
     appendIfPresent(formData, "id_empresa_transporte_carreta", dto.id_empresa_transporte_carreta);
     appendIfPresent(formData, "motivo_traslado", dto.motivo_traslado);
-    appendIfPresent(formData, "condicion_ingreso", dto.condicion_ingreso);
     appendIfPresent(formData, "fecha_inicio_traslado", dto.fecha_inicio_traslado);
     appendIfPresent(formData, "fecha_emision", dto.fecha_emision);
     appendIfPresent(formData, "fecha_en_planta", dto.fecha_en_planta);

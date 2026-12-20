@@ -10,6 +10,8 @@ import type { DTO_CrearGuiaPrimerTramo, DTO_ActualizarGuiaPrimerTramo } from "..
 export interface GuiaFilters {
   id_sucursal: number | null;
   id_proveedor?: number | null;
+  momento?: string | null;
+  emisor?: string | null;
   fecha_inicio?: string;
   fecha_fin?: string;
   guia_remitente?: string;
@@ -34,6 +36,8 @@ export const useGuiasPrimerTramo = () => {
       const data = await GuiasPrimerTramoService.get_guias({
         id_sucursal: filters.id_sucursal,
         id_proveedor: filters.id_proveedor ?? undefined,
+        momento: filters.momento || undefined,
+        emisor: filters.emisor || undefined,
         fecha_inicio: filters.fecha_inicio || undefined,
         fecha_fin: filters.fecha_fin || undefined,
         guia_remitente: filters.guia_remitente || undefined,

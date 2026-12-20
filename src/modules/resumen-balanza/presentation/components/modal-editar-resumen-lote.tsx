@@ -34,7 +34,6 @@ import { RegistroProveedorMineroSimple } from "../../../../presentation/utils/re
 import { RegistroConductor } from "../../../../presentation/utils/registro-conductor";
 import { RegistroEmpresaTransporte } from "../../../../presentation/utils/registro-empresa-transporte";
 import type { EmpresaTransporteResponse } from "../../../empresas-transporte/service/empresas-transporte.responses";
-import { CondicionIngreso } from "../../../../shared/enums/_generic/condicion-ingreso";
 import { TipoProducto } from "../../../../shared/enums/_generic/tipo-producto";
 import { EstadoBase } from "../../../../shared/enums/_generic/estado-base";
 
@@ -66,7 +65,6 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
   const [openEmpresaTransporteModal, setOpenEmpresaTransporteModal] = useState(false);
 
   // Estados Formulario
-  const [condicionIngreso, setCondicionIngreso] = useState<string>(lote.lote_condicion_ingreso || CondicionIngreso.Comercializacion);
   const [motivo, setMotivo] = useState<string>("");
   const [idProveedor, setIdProveedor] = useState<string | null>(lote.id_proveedor ? String(lote.id_proveedor) : null);
   const [idZona, setIdZona] = useState<string | null>(lote.id_zona_origen ? String(lote.id_zona_origen) : null);
@@ -136,7 +134,6 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
       setIdConductor(lote.id_conductor ? String(lote.id_conductor) : null);
       setEvidenciasExistentes(lote.lote_evidencias || []);
       setEvidencias([]);
-      setCondicionIngreso(lote.lote_condicion_ingreso || CondicionIngreso.Comercializacion);
       setMotivo("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -224,7 +221,6 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
         id_vehiculo: idVehiculo ? Number(idVehiculo) : null,
         id_empresa_transporte: idEmpresaTransporte ? Number(idEmpresaTransporte) : null,
         id_conductor: idConductor ? Number(idConductor) : null,
-        condicion_ingreso: condicionIngreso,
         motivo: motivo || undefined,
       };
 
@@ -279,23 +275,6 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
               </Text>
 
               <Grid gutter="sm">
-                <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-                  <Select
-                    label="Condición de Ingreso:"
-                    placeholder="Seleccione"
-                    data={[
-                      { value: CondicionIngreso.Comercializacion, label: "Comercialización" },
-                      { value: CondicionIngreso.Chancado, label: "Chancado" },
-                      { value: CondicionIngreso.Almacen, label: "Almacén" },
-                    ]}
-                    value={condicionIngreso}
-                    onChange={(val) => setCondicionIngreso(val || CondicionIngreso.Comercializacion)}
-                    classNames={selectClassNames}
-                    radius="lg"
-                    comboboxProps={selectComboboxProps}
-                    required
-                  />
-                </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
               <Group gap="xs" align="flex-end" wrap="nowrap">
                 <Select

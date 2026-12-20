@@ -170,7 +170,6 @@ export const RecepcionMineralService = {
     dto: DTO_CrearLote,
   ): Promise<RES_LoteMineral> => {
     const body: DTO_CrearLote = {
-      condicion_ingreso: dto.condicion_ingreso,
       id_empresa: dto.id_empresa,
       particionar: dto.particionar ?? false,
     };
@@ -190,7 +189,7 @@ export const RecepcionMineralService = {
    */
   preview_correlativo_lote: async (params: {
     id_empresa: number;
-    condicion_ingreso: string;
+    tipo_ingreso?: string | null;
   }): Promise<IRespuesta<{ correlativo: string; numero_correlativo: number }>> => {
     const response = await api.get(`${PATH}/lotes/correlativo-preview`, {
       params,
@@ -352,9 +351,6 @@ export const RecepcionMineralService = {
     }
     if (dto.id_conductor !== null && dto.id_conductor !== undefined) {
       formData.append("id_conductor", String(dto.id_conductor));
-    }
-    if (dto.condicion_ingreso !== undefined && dto.condicion_ingreso !== null) {
-      formData.append("condicion_ingreso", dto.condicion_ingreso);
     }
     if (dto.motivo !== undefined && dto.motivo !== null) {
       formData.append("motivo", dto.motivo);

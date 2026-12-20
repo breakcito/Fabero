@@ -61,7 +61,6 @@ export interface RES_ResumenBalanzaItem {
   lote_numero_contacto?: string | null;
   lote_tipo_producto?: string;
   lote_tipo_mineral?: string;
-  lote_condicion_ingreso?: string | null;
   lote_evidencias?: IArchivo[] | null;
   lote_log_cambios?: RES_CambiosLog[] | null;
   lote_fecha_creacion?: string;

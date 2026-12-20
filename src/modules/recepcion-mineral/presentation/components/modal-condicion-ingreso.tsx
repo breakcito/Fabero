@@ -1,7 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
-import { Select, Button, Checkbox, TextInput, NumberInput, Stack, Grid } from "@mantine/core";
+import { Select, Button, Checkbox, TextInput, NumberInput, Stack, Grid, Text } from "@mantine/core";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
-import { CondicionIngreso } from "../../../../shared/enums/_generic/condicion-ingreso";
 import {
   payloadCorrelativoLote,
   reconstruirCorrelativo as reconstruirCorrelativoBase,
@@ -13,10 +12,9 @@ interface ModalCondicionIngresoProps {
   opened: boolean;
   onClose: () => void;
   empresasTitulares: RES_Empresa[];
-  /** tipo_ingreso de la unidad: determina automáticamente condicion_ingreso. */
+  /** tipo_ingreso de la unidad: determina el prefijo del correlativo (FB / LT). */
   tipoIngresoUnidad?: string | null;
   onConfirm: (
-    condicion: CondicionIngreso,
     idEmpresa: number,
     flags?: {
       particionar?: boolean;
@@ -33,16 +31,8 @@ export const ModalCondicionIngreso = ({
   tipoIngresoUnidad = null,
   onConfirm,
 }: ModalCondicionIngresoProps) => {
-  const condicionPorTipoIngreso: CondicionIngreso | null =
-    tipoIngresoUnidad === "Recepción de Mineral"
-      ? CondicionIngreso.Comercializacion
-      : tipoIngresoUnidad === "Otros Servicios"
-        ? CondicionIngreso.OtrosServicios
-        : null;
-  const condicionBloqueada = condicionPorTipoIngreso !== null;
-  const [condicion, setCondicion] = useState<CondicionIngreso>(
-    condicionPorTipoIngreso ?? CondicionIngreso.Comercializacion,
-  );
+  const tipoIngresoEfectivo = tipoIngresoUnidad || "Recepción de Mineral";
+  const prefijoLote = tipoIngresoEfectivo === "Otros Servicios" ? "LT" : "FB";
   const [idEmpresa, setIdEmpresa] = useState<string | null>(null);
   const [particionar, setParticionar] = useState(false);
 
@@ -98,7 +88,6 @@ export const ModalCondicionIngreso = ({
       if (opened) {
         // El modal se acaba de abrir: formulario en blanco con los valores
         // por defecto.
-        setCondicion(condicionPorTipoIngreso ?? CondicionIngreso.Comercializacion);
         setIdEmpresa(idFabero !== null ? String(idFabero) : null);
         setParticionar(false);
         setCorrelativoAuto("");
@@ -134,7 +123,7 @@ export const ModalCondicionIngreso = ({
       try {
         const resp = await RecepcionMineralService.preview_correlativo_lote({
           id_empresa: Number(idEmpresa),
-          condicion_ingreso: condicion,
+          tipo_ingreso: tipoIngresoEfectivo,
         });
         if (cancelado) return;
         if (resp.success && resp.data) {
@@ -155,7 +144,7 @@ export const ModalCondicionIngreso = ({
     return () => {
       cancelado = true;
     };
-  }, [opened, idEmpresa, condicion]);
+  }, [opened, idEmpresa, tipoIngresoEfectivo]);
 
   /**
    * Reconstruye el correlativo conservando el año, el prefijo y el ancho de
@@ -227,7 +216,7 @@ export const ModalCondicionIngreso = ({
       }),
     );
 
-    onConfirm(condicion, Number(idEmpresa), payload);
+    onConfirm(Number(idEmpresa), payload);
   };  const fieldClasses = {
     input:
       "bg-zinc-900/50 border-zinc-800 text-white focus:border-indigo-500",
@@ -268,35 +257,13 @@ export const ModalCondicionIngreso = ({
           radius="md"
         />
 
-        <Select
-          label="Condición de Ingreso"
-          description={
-            condicionBloqueada
-              ? `Asignada automáticamente por "${tipoIngresoUnidad}"`
-              : undefined
-          }
-          placeholder="Seleccionar condición"
-          required
-          withAsterisk
-          size="xs"
-          data={[
-            {
-              value: CondicionIngreso.Comercializacion,
-              label: "Comercialización",
-            },
-            {
-              value: CondicionIngreso.OtrosServicios,
-              label: "Otros Servicios",
-            },
-          ]}
-          value={condicion}
-          onChange={(val) => setCondicion((val as CondicionIngreso) || CondicionIngreso.Comercializacion)}
-          allowDeselect={false}
-          disabled={condicionBloqueada}
-          classNames={fieldClasses}
-          comboboxProps={{ withinPortal: true }}
-          radius="lg"
-        />
+        <Text size="xs" c="dimmed">
+          Tipo de ingreso de la unidad:{" "}
+          <Text span fw={600} c="gray.2">
+            {tipoIngresoEfectivo}
+          </Text>{" "}
+          (prefijo {prefijoLote})
+        </Text>
 
         {/* Modo del correlativo: manual (N° correlativo en NULL) o secuencia */}
         <Checkbox

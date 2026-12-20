@@ -17,7 +17,6 @@ import type {
 import { useUIStore } from "../../../stores/ui.store";
 import { useNotify } from "../../../hooks/useNotify";
 import { mostrarConfirmacion } from "../../../presentation/utils/modal-confirmacion";
-import { CondicionIngreso } from "../../../shared/enums/_generic/condicion-ingreso";
 
 /**
  * Extrae el mensaje legible del backend a partir de cualquier `Error` capturado.
@@ -289,7 +288,6 @@ export const useRecepcionMineral = () => {
 
   const crearLote = async (
     id: number,
-    condicionIngreso: CondicionIngreso,
     idEmpresa: number,
     flags?: {
       particionar?: boolean;
@@ -315,7 +313,6 @@ export const useRecepcionMineral = () => {
       numero_contacto: null,
       tipo_producto: null,
       tipo_mineral: null,
-      condicion_ingreso: condicionIngreso,
       estado: "Activo",
       log_cambios: null,
       evidencias: null,
@@ -400,7 +397,6 @@ export const useRecepcionMineral = () => {
 
     try {
       const nuevoLote = await RecepcionMineralService.crear_lote(id, {
-        condicion_ingreso: condicionIngreso,
         id_empresa: idEmpresa,
         particionar: flags?.particionar ?? false,
         correlativo: flags?.correlativo,

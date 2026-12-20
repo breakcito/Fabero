@@ -1,5 +1,4 @@
 import type { MotivoTraslado } from "../../../shared/enums/_generic/motivo-traslado";
-import type { CondicionIngreso } from "../../../shared/enums/_generic/condicion-ingreso";
 
 export interface DTO_ItemGuiaInput {
   id_lote_mineral?: number | null;
@@ -27,7 +26,7 @@ export type EmisorGuia = "Empresa" | "Proveedor" | "Cliente";
 
 export interface DTO_CrearGuiaPrimerTramo {
   id_sucursal: number;
-  id_proveedor: number;
+  id_proveedor: number | null;
   id_proveedor_emisor?: number | null;
   id_empresa_emisora?: number | null;
   id_cliente_emisor?: number | null;
@@ -35,14 +34,13 @@ export interface DTO_CrearGuiaPrimerTramo {
   id_punto_destino?: number | null;
   momento?: MomentoGuia;
   emisor?: EmisorGuia;
-  id_concesion: number;
-  id_conductor: number;
-  id_vehiculo: number;
+  id_concesion: number | null;
+  id_conductor: number | null;
+  id_vehiculo: number | null;
   id_empresa_transporte: number | null;
   id_vehiculo_carreta: number | null;
   id_empresa_transporte_carreta: number | null;
   motivo_traslado: MotivoTraslado | string;
-  condicion_ingreso: CondicionIngreso | string | null;
   fecha_inicio_traslado: string | null;
   fecha_emision: string | null;
   fecha_en_planta: string | null;

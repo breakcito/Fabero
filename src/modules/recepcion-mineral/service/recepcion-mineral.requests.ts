@@ -1,8 +1,6 @@
 import type { IArchivo } from "../../../shared/interfaces/archivo";
-import { CondicionIngreso } from "../../../shared/enums/_generic/condicion-ingreso";
 
 export interface DTO_CrearLote {
-  condicion_ingreso?: CondicionIngreso;
   id_empresa: number;
   particionar?: boolean;
   /**
@@ -65,7 +63,6 @@ export interface DTO_PesoFinal {
   id_empresa_transporte?: number | null;
   id_tipo_vehiculo?: number | null;
   id_conductor?: number | null;
-  condicion_ingreso?: string;
   motivo?: string;
 }
 

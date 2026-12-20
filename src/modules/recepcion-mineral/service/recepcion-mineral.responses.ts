@@ -87,7 +87,6 @@ export interface RES_LoteMineral {
   numero_contacto: string | null;
   tipo_producto: string | null;
   tipo_mineral: string | null;
-  condicion_ingreso: string | null;
   fecha_muestreo?: string | null;
   esta_validado?: boolean;
   fecha_hora_validacion?: string | null;
@@ -181,7 +180,6 @@ export interface RES_LotePadreParticionado {
   fecha_hora_fin_particion: string | null;
   tipo_producto: string | null;
   tipo_mineral: string | null;
-  condicion_ingreso: string | null;
   tiene_particion: number | boolean;
   total_particiones: number;
   particiones_sin_peso_final: number;

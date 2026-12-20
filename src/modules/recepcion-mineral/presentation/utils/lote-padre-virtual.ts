@@ -42,7 +42,6 @@ export const buildLotePadreVirtual = (
   numero_contacto: p.numero_contacto ?? null,
   tipo_producto: p.tipo_producto ?? null,
   tipo_mineral: p.tipo_mineral ?? null,
-  condicion_ingreso: null,
   evidencias: null,
   // Pesos reales de LA PARTICIÓN (no del lote virtual) para que ModalPesoFinal
   // los muestre correctamente al reusarse con targetIdOverride.
