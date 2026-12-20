@@ -32,11 +32,10 @@ interface Props {
 }
 
 export const ModalPuntosLlegada = ({ planta, onCantidadChange }: Props) => {
-  const { notifySuccess, notifyError } = useNotify();
+  const { notifyError } = useNotify();
 
   const [puntos, setPuntos] = useState<RES_PuntoLlegadaCliente[]>([]);
   const [loading, setLoading] = useState(false);
-  const [togglingIds, setTogglingIds] = useState<Record<number, boolean>>({});
   const [searchQuery, setSearchQuery] = useState("");
 
   const [openRegistro, setOpenRegistro] = useState(false);
@@ -74,35 +73,6 @@ export const ModalPuntosLlegada = ({ planta, onCantidadChange }: Props) => {
         (p.distrito && p.distrito.toLowerCase().includes(query)),
     );
   }, [puntos, searchQuery]);
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const handleToggleEstado = async (punto: RES_PuntoLlegadaCliente) => {
-    const nuevoEstado =
-      punto.estado === EstadoBase.Activo
-        ? EstadoBase.Inactivo
-        : EstadoBase.Activo;
-
-    setTogglingIds((prev) => ({ ...prev, [punto.id]: true }));
-    try {
-      await PlantasDestinoService.cambiarEstadoPuntoLlegada(
-        punto.id,
-        nuevoEstado,
-      );
-      notifySuccess(
-        `Punto de llegada ${nuevoEstado === EstadoBase.Activo ? "activado" : "inactivado"} correctamente`,
-      );
-      await fetchPuntos();
-    } catch (e) {
-      console.error(e);
-      notifyError("Error al cambiar el estado del punto de llegada");
-    } finally {
-      setTogglingIds((prev) => {
-        const copy = { ...prev };
-        delete copy[punto.id];
-        return copy;
-      });
-    }
-  };
 
   return (
     <Stack gap="lg" className="p-1">
@@ -147,7 +117,6 @@ export const ModalPuntosLlegada = ({ planta, onCantidadChange }: Props) => {
         ) : puntosFiltrados.length > 0 ? (
           <div className="flex flex-col gap-2.5 max-h-80 overflow-y-auto pr-1 custom-scrollbar">
             {puntosFiltrados.map((p) => {
-              const isToggling = !!togglingIds[p.id];
               const ubigeo = [p.departamento, p.provincia, p.distrito]
                 .filter(Boolean)
                 .join(" / ");
@@ -200,7 +169,6 @@ export const ModalPuntosLlegada = ({ planta, onCantidadChange }: Props) => {
                           color="blue"
                           radius="xl"
                           size="md"
-                          disabled={isToggling}
                           onClick={() => setPuntoAEditar(p)}
                         >
                           <IconPencil size={16} stroke={1.5} />
