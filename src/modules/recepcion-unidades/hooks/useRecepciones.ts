@@ -38,6 +38,7 @@ export const useRecepciones = () => {
   };
 
   const fetchEmpresas = async () => {
+    if (empresas.length > 0) return;
     try {
       const data = await AuxService.get_empresas_transporte();
       setEmpresas(data);
@@ -58,10 +59,6 @@ export const useRecepciones = () => {
     filters.placa,
     filters.id_empresa_transporte,
   ]);
-
-  useEffect(() => {
-    fetchEmpresas();
-  }, []);
 
   const handleSearch = () => {
     fetchRecepciones();
@@ -125,6 +122,7 @@ export const useRecepciones = () => {
     insertRecepcion,
     updateRecepcion,
     empresas,
+    fetchEmpresas,
     clearFilters,
     clearTextFilterAndSearch,
   };

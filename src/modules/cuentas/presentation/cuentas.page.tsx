@@ -186,7 +186,7 @@ export const CuentasPage = () => {
 
       {/* Grid de Cards */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
@@ -221,7 +221,7 @@ export const CuentasPage = () => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5">
           {cuentasVisibles.map((cuenta) => {
             const isActive = cuenta.estado === "Activo";
             const cliente = cuenta.tipo === "Cliente";

@@ -12,15 +12,12 @@ import { ModalGestionarEvidencias } from "./components/modal-gestionar-evidencia
 import { ModalEditarCampoUnidad, type GrupoEdicion } from "./components/modal-editar-campo-unidad";
 import { ModalVerHistorial } from "./components/modal-ver-historial";
 import { Boton } from "../../../presentation/utils/ui-tsx";
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { IconFilter, IconPlus, IconRefresh, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import {
   defaultFechaInicio,
   defaultFechaFin,
 } from "../../../presentation/utils/filtro-rango-fechas";
-import {
-  ProgramarRecepcionService,
-} from "../../programar-recepcion/service/programar-recepcion.service";
 import type { RecepcionUnidadResponse } from "../service/recepcion-unidades.responses";
 
 export const RecepcionUnidadesPage = () => {
@@ -32,6 +29,7 @@ export const RecepcionUnidadesPage = () => {
     filters,
     handleFilterChange,
     empresas,
+    fetchEmpresas,
     insertRecepcion,
     updateRecepcion,
     clearFilters,
@@ -43,8 +41,6 @@ export const RecepcionUnidadesPage = () => {
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
 
   const [programacionAConfirmar, setProgramacionAConfirmar] =
-    useState<RecepcionUnidadResponse | null>(null);
-  const [programacionConfirmadaFull, setProgramacionConfirmadaFull] =
     useState<RecepcionUnidadResponse | null>(null);
   const [recepcionAEditar, setRecepcionAEditar] = useState<{
     recepcion: RecepcionUnidadResponse;
@@ -71,79 +67,6 @@ export const RecepcionUnidadesPage = () => {
     grupo: GrupoEdicion;
   } | null>(null);
 
-  useEffect(() => {
-    let cancelado = false;
-    const cargar = async () => {
-      if (programacionAConfirmar) {
-        try {
-          const full = await ProgramarRecepcionService.getProgramacion(
-            programacionAConfirmar.id,
-          );
-          if (cancelado) return;
-          const merged: RecepcionUnidadResponse = {
-            ...programacionAConfirmar,
-            id_vehiculo: full.id_vehiculo,
-            vehiculo_placa: full.vehiculo_placa,
-            id_tipo_vehiculo: full.id_tipo_vehiculo,
-            tipo_vehiculo_nombre: full.tipo_vehiculo_nombre,
-            id_conductor: full.id_conductor,
-            conductor_nombre_completo: full.conductor_nombre_completo,
-            conductor_dni: full.conductor_dni,
-            conductor_numero_licencia: full.conductor_numero_licencia,
-            id_sucursal: full.id_sucursal,
-            fecha_hora_inicio_pesaje: full.fecha_hora_inicio_pesaje,
-            fecha_hora_final_pesaje: full.fecha_hora_final_pesaje,
-            estado: full.estado,
-            fecha_hora_ingreso: full.fecha_hora_ingreso,
-            guias: (full.guias ?? programacionAConfirmar.guias ?? []).map(
-              (g) => ({
-                ...g,
-                id_proveedor: g.id_proveedor ?? g.id_proveedor_emisor ?? 0,
-                momento:
-                  g.momento === "Entrada" || g.momento === "Salida"
-                    ? g.momento
-                    : undefined,
-                emisor:
-                  g.emisor === "Empresa" ||
-                  g.emisor === "Proveedor" ||
-                  g.emisor === "Cliente"
-                    ? g.emisor
-                    : undefined,
-              })
-            ),
-            guias_salida: full.guias_salida ?? programacionAConfirmar.guias_salida ?? [],
-            estado_ingreso: full.estado_ingreso ?? programacionAConfirmar.estado_ingreso ?? null,
-            proveedores: full.proveedores ?? programacionAConfirmar.proveedores ?? [],
-            guia_remitente: full.guia_remitente ?? null,
-            guia_transportista: full.guia_transportista ?? null,
-            documentos_programacion:
-              full.documentos_programacion ??
-              programacionAConfirmar.documentos_programacion ??
-              null,
-            evidencias: [],
-            visita: full.visita as RecepcionUnidadResponse["visita"],
-          };
-          setProgramacionConfirmadaFull(merged);
-        } catch {
-          if (cancelado) return;
-          setProgramacionConfirmadaFull(programacionAConfirmar);
-        }
-      } else {
-        setProgramacionConfirmadaFull(null);
-      }
-    };
-    cargar();
-    return () => {
-      cancelado = true;
-    };
-  }, [programacionAConfirmar]);
-
-  // Memoizar la prop del modal para estabilizar su referencia y evitar re-renders innecesarios.
-  const programacionParaModal = useMemo(
-    () => programacionConfirmadaFull ?? programacionAConfirmar,
-    [programacionConfirmadaFull, programacionAConfirmar],
-  );
-
   const hasActiveFilters =
     filters.fecha_inicio !== defaultFechaInicio() ||
     filters.fecha_fin !== defaultFechaFin() ||
@@ -156,7 +79,11 @@ export const RecepcionUnidadesPage = () => {
       <div className="flex flex-wrap items-center gap-2">
         <Boton
           variante={filtrosAbiertos || hasActiveFilters ? "primario" : "secundario"}
-          onClick={() => setFiltrosAbiertos((v) => !v)}
+          onClick={() => {
+            const siguiente = !filtrosAbiertos;
+            setFiltrosAbiertos(siguiente);
+            if (siguiente) void fetchEmpresas();
+          }}
           className="h-11 border-zinc-700 bg-zinc-800/80 px-4 text-zinc-100 hover:bg-zinc-700/80"
         >
           <IconFilter size={18} />
@@ -226,27 +153,30 @@ export const RecepcionUnidadesPage = () => {
         />
       </Stack>
 
-      <ConfirmarProgramacionModal
-        opened={openRegistro}
-        programacion={null}
-        onClose={() => setOpenRegistro(false)}
-        onConfirmada={(nueva) => {
-          insertRecepcion(nueva);
-          setOpenRegistro(false);
-        }}
-      />
+      {openRegistro && (
+        <ConfirmarProgramacionModal
+          opened={openRegistro}
+          programacion={null}
+          onClose={() => setOpenRegistro(false)}
+          onConfirmada={(nueva) => {
+            insertRecepcion(nueva);
+            setOpenRegistro(false);
+          }}
+        />
+      )}
 
-      <ConfirmarProgramacionModal
-        opened={!!programacionAConfirmar}
-        programacion={programacionParaModal}
-        onClose={() => {
-          setProgramacionAConfirmar(null);
-          setProgramacionConfirmadaFull(null);
-        }}
-        onConfirmada={(actualizada) => {
-          updateRecepcion(actualizada);
-        }}
-      />
+      {!!programacionAConfirmar && (
+        <ConfirmarProgramacionModal
+          opened={!!programacionAConfirmar}
+          programacion={programacionAConfirmar}
+          onClose={() => {
+            setProgramacionAConfirmar(null);
+          }}
+          onConfirmada={(actualizada) => {
+            updateRecepcion(actualizada);
+          }}
+        />
+      )}
 
       <ModalEditarObservacion
         opened={!!recepcionAEditar}
@@ -273,33 +203,39 @@ export const RecepcionUnidadesPage = () => {
         onClose={() => setRecepcionAVerHistorial(null)}
       />
 
-      <ModalEditarCampoUnidad
-        opened={!!campoAEditar}
-        recepcion={campoAEditar?.recepcion ?? null}
-        grupo={campoAEditar?.grupo ?? "vehiculo"}
-        onClose={() => setCampoAEditar(null)}
-        onGuardada={(actualizada) => {
-          updateRecepcion(actualizada);
-        }}
-      />
+      {!!campoAEditar && (
+        <ModalEditarCampoUnidad
+          opened={!!campoAEditar}
+          recepcion={campoAEditar.recepcion}
+          grupo={campoAEditar.grupo}
+          onClose={() => setCampoAEditar(null)}
+          onGuardada={(actualizada) => {
+            updateRecepcion(actualizada);
+          }}
+        />
+      )}
 
-      <ModalEditarGuias
-        opened={!!recepcionAGuias}
-        recepcion={recepcionAGuias}
-        onClose={() => setRecepcionAGuias(null)}
-        onGuardada={(actualizada) => {
-          updateRecepcion(actualizada);
-        }}
-      />
+      {!!recepcionAGuias && (
+        <ModalEditarGuias
+          opened={!!recepcionAGuias}
+          recepcion={recepcionAGuias}
+          onClose={() => setRecepcionAGuias(null)}
+          onGuardada={(actualizada) => {
+            updateRecepcion(actualizada);
+          }}
+        />
+      )}
 
-      <ModalEditarGuiasSalida
-        opened={!!recepcionAGuiasSalida}
-        recepcion={recepcionAGuiasSalida}
-        onClose={() => setRecepcionAGuiasSalida(null)}
-        onGuardada={(actualizada) => {
-          updateRecepcion(actualizada);
-        }}
-      />
+      {!!recepcionAGuiasSalida && (
+        <ModalEditarGuiasSalida
+          opened={!!recepcionAGuiasSalida}
+          recepcion={recepcionAGuiasSalida}
+          onClose={() => setRecepcionAGuiasSalida(null)}
+          onGuardada={(actualizada) => {
+            updateRecepcion(actualizada);
+          }}
+        />
+      )}
 
       <ModalEditarFechas
         opened={!!recepcionAFecha}

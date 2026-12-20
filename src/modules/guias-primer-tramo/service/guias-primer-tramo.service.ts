@@ -236,7 +236,26 @@ export const GuiasPrimerTramoService = {
     id: number,
     dto: DTO_EnviarCorreoGuia,
   ): Promise<RES_EnviarCorreoGuia> => {
-    const { data } = await api.post(`${PATH}/${id}/enviar-correo`, dto);
+    const formData = new FormData();
+    formData.append("correo", dto.correo);
+    appendIfPresent(formData, "mensaje", dto.mensaje);
+    appendDocumento(
+      formData,
+      "documento_guia_remitente",
+      dto.documento_guia_remitente,
+    );
+    appendDocumento(
+      formData,
+      "documento_guia_transportista",
+      dto.documento_guia_transportista,
+    );
+    (dto.tickets_pdf ?? []).forEach((file) => {
+      formData.append("tickets_pdf[]", file);
+    });
+
+    const { data } = await api.post(`${PATH}/${id}/enviar-correo`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     return data.data;
   },
 };

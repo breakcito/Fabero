@@ -84,4 +84,7 @@ export interface DTO_ValidarDuplicadoGuia {
 export interface DTO_EnviarCorreoGuia {
   correo: string;
   mensaje?: string | null;
+  documento_guia_remitente?: File | null;
+  documento_guia_transportista?: File | null;
+  tickets_pdf?: File[];
 }

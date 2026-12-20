@@ -366,6 +366,7 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
   const [loadingConfirmar, setLoadingConfirmar] = useState(false);
 
   useEffect(() => {
+    if (!opened) return;
     const cargarTodo = async () => {
       setLoadingMotivos(true);
       setLoadingCatalogos(true);
@@ -718,52 +719,25 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
         1;
 
       if (programacion) {
-        // MODO 1: Confirmar Programación existente.
-        // El proveedor y las guías ya viven en la programación (misma fila de
-        // `recepcion_unidad`): aquí solo se confirma la llegada.
-        //
-        // Si el operador completó alguna guía que la programación dejó vacía,
-        // se guarda ANTES de confirmar: mientras la programación está
-        // pendiente sus guías no están bloqueadas.
-        if (
+        // MODO 1: Confirmar Programación existente en una sola petición.
+        // Si el operador completó guías o adjuntó archivos, viajan junto a
+        // la confirmación (`POST /programar-recepcion/{id}/confirmar`).
+        const debeEnviarGuias =
           guiasCapturadasEnConfirmacion() ||
           Object.keys(guiasArchivos).length > 0 ||
-          guiaArchivoQuitado
-        ) {
-          try {
-            // Los archivos se reindexan por la POSICIÓN dentro del array de
-            // guías: es como los empareja el backend
-            // (`guias_archivos[<posición>][guia_*]`).
-            const archivosPorPosicion: Record<
-              number,
-              { guia_remitente?: File; guia_transportista?: File }
-            > = {};
-            guiasConfirmacion.forEach((guia, posicion) => {
-              const archivos = guiasArchivos[guia.id_proveedor];
-              if (archivos?.guia_remitente || archivos?.guia_transportista) {
-                archivosPorPosicion[posicion] = archivos;
-              }
-            });
+          guiaArchivoQuitado;
 
-            await RecepcionUnidadesService.setGuias(
-              programacion.id,
-              guiasConfirmacion,
-              archivosPorPosicion,
-            );
-          } catch (e) {
-            console.error("No se pudieron guardar las guías capturadas:", e);
-            const axiosLike = e as {
-              response?: { data?: { message?: string } };
-              message?: string;
-            };
-            notifyError(
-              axiosLike?.response?.data?.message ||
-                (e instanceof Error
-                  ? e.message
-                  : "No se pudieron guardar las guías capturadas."),
-            );
-            return null;
-          }
+        const archivosPorPosicion: Record<
+          number,
+          { guia_remitente?: File; guia_transportista?: File }
+        > = {};
+        if (debeEnviarGuias) {
+          guiasConfirmacion.forEach((guia, posicion) => {
+            const archivos = guiasArchivos[guia.id_proveedor];
+            if (archivos?.guia_remitente || archivos?.guia_transportista) {
+              archivosPorPosicion[posicion] = archivos;
+            }
+          });
         }
 
         const updated: ProgramacionDetail = await ProgramarRecepcionService.confirmarProgramacion(programacion.id, {
@@ -777,6 +751,8 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
           estado_ingreso: estadoIngreso ?? undefined,
           motivo: 'Confirmación inicial',
           evidencias: evidencias.length > 0 ? evidencias : undefined,
+          guias: debeEnviarGuias ? guiasConfirmacion : undefined,
+          guias_archivos: debeEnviarGuias ? archivosPorPosicion : undefined,
         });
 
         const updatedRecepcion: RecepcionUnidadResponse = {
@@ -806,7 +782,8 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
           tipo_ingreso: updated.tipo_ingreso ?? programacion.tipo_ingreso,
           id_vehiculo_carreta: updated.id_vehiculo_carreta,
           vehiculo_carreta_placa: updated.vehiculo_carreta_placa,
-          evidencias: [],
+          evidencias:
+            (updated as unknown as RecepcionUnidadResponse).evidencias ?? [],
           observacion: updated.observacion,
           estado_salida: updated.estado_salida,
           estado_ingreso: updated.estado_ingreso ?? programacion.estado_ingreso,

@@ -59,11 +59,7 @@ interface CardProcesoBalanzaProps {
   setCondicionModalOpen: (val: boolean) => void;
   deletingLoteId: number | null;
   closingProcesoId: number | null;
-  validarCampo: (
-    id: number,
-    field: string,
-    value: unknown,
-  ) => Promise<void>;
+  validarCampo: (id: number, field: string, value: unknown) => Promise<void>;
   actualizarTipoIngreso: (
     id: number,
     tipoIngreso: DTO_ActualizarTipoIngreso["tipo_ingreso"],
@@ -74,8 +70,14 @@ interface CardProcesoBalanzaProps {
   printTicketBalanzaParticion: (idParticion: number) => void;
   setActiveLotePesoInicial: (lote: RES_LoteMineral) => void;
   setActiveLotePesoFinal: (lote: RES_LoteMineral) => void;
-  setActiveParticionPesoInicial: (p: RES_ParticionBalanza, lote: RES_LoteMineral) => void;
-  setActiveParticionPesoFinal: (p: RES_ParticionBalanza, lote: RES_LoteMineral) => void;
+  setActiveParticionPesoInicial: (
+    p: RES_ParticionBalanza,
+    lote: RES_LoteMineral,
+  ) => void;
+  setActiveParticionPesoFinal: (
+    p: RES_ParticionBalanza,
+    lote: RES_LoteMineral,
+  ) => void;
   cerrarProceso: (recepcionId: number) => Promise<void>;
   deletingParticionId: number | null;
   eliminarParticion: (idParticion: number, idLotePadre: number) => void;
@@ -86,7 +88,9 @@ interface CardProcesoBalanzaProps {
    * Helper que combina lotes regulares + particiones de esta unidad en una lista
    * unificada para el grid de "Lotes".
    */
-  getLotesYParticionesDeUnidad: (ru: RecepcionMineralResponse) => LoteOParticionEnUnidad[];
+  getLotesYParticionesDeUnidad: (
+    ru: RecepcionMineralResponse,
+  ) => LoteOParticionEnUnidad[];
   /**
    * Helper que decide si la unidad está lista para cerrar proceso (considera
    * particiones pendientes de pesar).
@@ -118,18 +122,24 @@ export const CardProcesoBalanza = ({
   cerrarProceso,
   deletingParticionId,
   eliminarParticion,
-  isDragOver,
+
   onDragOverRecepcion,
   onDragLeaveRecepcion,
   getLotesYParticionesDeUnidad,
   canCloseProcesoRecepcion,
 }: CardProcesoBalanzaProps) => {
   const { notifyError } = useNotify();
-  const { printTicketIngreso, imprimirTicketPorProveedor } = useTicketIngresoVehiculo();
+  const { printTicketIngreso, imprimirTicketPorProveedor } =
+    useTicketIngresoVehiculo();
   const [imprimiendoTicket, setImprimiendoTicket] = useState(false);
-  const [modalSeleccionTicketOpen, setModalSeleccionTicketOpen] = useState(false);
-  const [ticketsDisponibles, setTicketsDisponibles] = useState<RES_TicketIngresoDisponible[]>([]);
-  const [idProveedorImprimiendo, setIdProveedorImprimiendo] = useState<number | null>(null);
+  const [modalSeleccionTicketOpen, setModalSeleccionTicketOpen] =
+    useState(false);
+  const [ticketsDisponibles, setTicketsDisponibles] = useState<
+    RES_TicketIngresoDisponible[]
+  >([]);
+  const [idProveedorImprimiendo, setIdProveedorImprimiendo] = useState<
+    number | null
+  >(null);
 
   const itemsAMostrar = useMemo(
     () => getLotesYParticionesDeUnidad(ru),
@@ -150,7 +160,9 @@ export const CardProcesoBalanza = ({
   // El tipo_ingreso puede llegar null desde vigilancia y ser asignado o cambiado desde balanza.
   const [condIng, setCondIng] = useState(ru.tipo_ingreso || "");
   const [savingTipoIngreso, setSavingTipoIngreso] = useState(false);
-  const [despachosDisponibles, setDespachosDisponibles] = useState<RES_DespachoDisponible[]>([]);
+  const [despachosDisponibles, setDespachosDisponibles] = useState<
+    RES_DespachoDisponible[]
+  >([]);
   const [loadingDespachos, setLoadingDespachos] = useState(false);
   const [idDespachoSel, setIdDespachoSel] = useState<string | null>(
     ru.id_despacho ? String(ru.id_despacho) : null,
@@ -228,22 +240,29 @@ export const CardProcesoBalanza = ({
 
   const [openNewConductorModal, setOpenNewConductorModal] = useState(false);
   const [openNewVehiculoModal, setOpenNewVehiculoModal] = useState(false);
-  const [openNewTipoVehiculoModal, setOpenNewTipoVehiculoModal] = useState(false);
-  const [openNewEmpresaTransporteModal, setOpenNewEmpresaTransporteModal] = useState(false);
+  const [openNewTipoVehiculoModal, setOpenNewTipoVehiculoModal] =
+    useState(false);
+  const [openNewEmpresaTransporteModal, setOpenNewEmpresaTransporteModal] =
+    useState(false);
   const [openNewCarretaModal, setOpenNewCarretaModal] = useState(false);
   const [docsModalOpen, setDocsModalOpen] = useState(false);
 
   // Listas de "recién agregados" para que aparezcan en el Select sin esperar un re-fetch del padre.
   const [conductoresAdded, setConductoresAdded] = useState<RES_Conductor[]>([]);
   const [vehiculosAdded, setVehiculosAdded] = useState<RES_Vehiculo[]>([]);
-  const [empresasAdded, setEmpresasAdded] = useState<RES_EmpresaTransporte[]>([]);
-  const [tiposVehiculoAdded, setTiposVehiculoAdded] = useState<RES_TipoVehiculo[]>([]);
+  const [empresasAdded, setEmpresasAdded] = useState<RES_EmpresaTransporte[]>(
+    [],
+  );
+  const [tiposVehiculoAdded, setTiposVehiculoAdded] = useState<
+    RES_TipoVehiculo[]
+  >([]);
 
   // Fusionar prop (catálogo del padre) + recién agregados en este card, deduplicando por id.
   const empresasData = useMemo(() => {
     const map = new Map<number, RES_EmpresaTransporte>();
     for (const e of empresas) {
-      if (typeof e.id_empresa_transporte === "number") map.set(e.id_empresa_transporte, e);
+      if (typeof e.id_empresa_transporte === "number")
+        map.set(e.id_empresa_transporte, e);
     }
     for (const e of empresasAdded) {
       map.set(e.id_empresa_transporte, e);
@@ -254,7 +273,8 @@ export const CardProcesoBalanza = ({
   const tiposVehiculoData = useMemo(() => {
     const map = new Map<number, RES_TipoVehiculo>();
     for (const t of tiposVehiculo) {
-      if (typeof t.id_tipo_vehiculo === "number") map.set(t.id_tipo_vehiculo, t);
+      if (typeof t.id_tipo_vehiculo === "number")
+        map.set(t.id_tipo_vehiculo, t);
     }
     for (const t of tiposVehiculoAdded) {
       map.set(t.id_tipo_vehiculo, t);
@@ -288,7 +308,8 @@ export const CardProcesoBalanza = ({
   // El backend serializa TINYINT(1) como número 0/1 (no boolean), mismo patrón que
   // `guias-primer-tramo`. Falsy/null cuentan como no carreta.
   const vehiculosTractor = useMemo(
-    () => vehiculosData.filter((v) => !v.es_carreta || Number(v.es_carreta) === 0),
+    () =>
+      vehiculosData.filter((v) => !v.es_carreta || Number(v.es_carreta) === 0),
     [vehiculosData],
   );
 
@@ -301,8 +322,8 @@ export const CardProcesoBalanza = ({
   // id_tipo_vehiculo del TipoVehiculo con es_carreta=1 (resuelto eagerly).
   const idTipoVehiculoCarreta = useMemo(
     () =>
-      tiposVehiculoData.find((t) => Number(t.es_carreta) === 1)?.id_tipo_vehiculo ??
-      null,
+      tiposVehiculoData.find((t) => Number(t.es_carreta) === 1)
+        ?.id_tipo_vehiculo ?? null,
     [tiposVehiculoData],
   );
 
@@ -317,7 +338,9 @@ export const CardProcesoBalanza = ({
 
   const handleCreatedConductor = (c: RES_Conductor) => {
     setConductoresAdded((prev) => {
-      const sinDuplicado = prev.filter((x) => x.id_conductor !== c.id_conductor);
+      const sinDuplicado = prev.filter(
+        (x) => x.id_conductor !== c.id_conductor,
+      );
       return [c, ...sinDuplicado];
     });
     setIdCond(String(c.id_conductor));
@@ -348,7 +371,9 @@ export const CardProcesoBalanza = ({
 
   const handleCreatedTipoVehiculo = (t: RES_TipoVehiculo) => {
     setTiposVehiculoAdded((prev) => {
-      const sinDuplicado = prev.filter((x) => x.id_tipo_vehiculo !== t.id_tipo_vehiculo);
+      const sinDuplicado = prev.filter(
+        (x) => x.id_tipo_vehiculo !== t.id_tipo_vehiculo,
+      );
       return [t, ...sinDuplicado];
     });
     setIdTip(String(t.id_tipo_vehiculo));
@@ -358,7 +383,9 @@ export const CardProcesoBalanza = ({
 
   const handleCreatedEmpresaTransporte = (e: RES_EmpresaTransporte) => {
     setEmpresasAdded((prev) => {
-      const sinDuplicado = prev.filter((x) => x.id_empresa_transporte !== e.id_empresa_transporte);
+      const sinDuplicado = prev.filter(
+        (x) => x.id_empresa_transporte !== e.id_empresa_transporte,
+      );
       return [e, ...sinDuplicado];
     });
     setIdEmp(String(e.id_empresa_transporte));
@@ -386,7 +413,8 @@ export const CardProcesoBalanza = ({
     ...fieldClasses,
     input: `${fieldClasses.input} [&_input]:text-xs`,
     dropdown: "bg-zinc-950 border-zinc-800 text-white",
-    option: "hover:bg-zinc-900 text-zinc-300 text-xs data-[selected]:bg-indigo-600 data-[selected]:text-white",
+    option:
+      "hover:bg-zinc-900 text-zinc-300 text-xs data-[selected]:bg-indigo-600 data-[selected]:text-white",
   };
 
   const unitClosed = ru.estado_pesaje === "Pesado";
@@ -559,8 +587,12 @@ export const CardProcesoBalanza = ({
         key={`part-${particion.id}`}
         particion={particion}
         lotePadreVirtual={lotePadreVirtual}
-        onPesarInicial={(part) => setActiveParticionPesoInicial(part, lotePadreVirtual)}
-        onPesarFinal={(part) => setActiveParticionPesoFinal(part, lotePadreVirtual)}
+        onPesarInicial={(part) =>
+          setActiveParticionPesoInicial(part, lotePadreVirtual)
+        }
+        onPesarFinal={(part) =>
+          setActiveParticionPesoFinal(part, lotePadreVirtual)
+        }
         onImprimirTicket={(part) => printTicketBalanzaParticion(part.id)}
         onEliminar={(part) => eliminarParticion(part.id, idLotePadre)}
         deletingParticionId={deletingParticionId}
@@ -572,8 +604,6 @@ export const CardProcesoBalanza = ({
     <Paper
       key={ru.id}
       data-unidad-id={ru.id}
-      radius="md"
-      p="sm"
       onDragOver={(e) => {
         const hasLoteType = e.dataTransfer.types.includes(
           "application/lote-particionar",
@@ -594,7 +624,9 @@ export const CardProcesoBalanza = ({
         onDragLeaveRecepcion(ru.id);
       }}
       onDrop={(e) => {
-        const idLoteStr = e.dataTransfer.getData("application/lote-particionar");
+        const idLoteStr = e.dataTransfer.getData(
+          "application/lote-particionar",
+        );
         const hasLoteType = e.dataTransfer.types.includes(
           "application/lote-particionar",
         );
@@ -611,22 +643,22 @@ export const CardProcesoBalanza = ({
           // Acá solo leemos; el page.tsx ya configuró el listener.
         }
       }}
-      className={`bg-zinc-950/40 border shadow-lg flex flex-col gap-2 transition-all ${
-        isDragOver
-          ? "border-indigo-400 ring-2 ring-indigo-400/50 bg-indigo-950/30"
-          : "border-zinc-800/80"
-      }`}
+      className={`bg-zinc-950/40 shadow-lg flex flex-col gap-2 transition-all `}
     >
       {/* Layout 2 columnas */}
       <Grid columns={24} gutter="xs">
         {/* === Columna Izquierda: Datos de la unidad (Condición siempre bloqueada; resto bloqueado si es programación) === */}
-        <Grid.Col span={{ base: 24, md: 8 }}>
+        <Grid.Col span={{ base: 24, md: 7 }}>
           <Paper
             radius="md"
             p="xs"
             className="bg-zinc-900/30 border border-zinc-800/80 h-full"
           >
-            <Group justify="space-between" align="center" className="px-1 mb-1.5">
+            <Group
+              justify="space-between"
+              align="center"
+              className="px-1 mb-1.5"
+            >
               <Group gap={6} align="center">
                 <div className="w-2 h-2 rounded-full animate-pulse bg-amber-400 shadow-[0_0_6px_#fbbf24]" />
                 <Text size="12px" fw={700} className="text-white font-mono">
@@ -654,14 +686,16 @@ export const CardProcesoBalanza = ({
                     }
                     aria-label="Documentos de programación"
                   >
-                    <IconFileText size={12} />
+                    <IconFileText size={16} />
                   </ActionIcon>
                 </Tooltip>
                 <Tooltip
                   label={
                     tieneTicket
                       ? `Ver ticket de ingreso vehicular${
-                          ru.ticket_correlativo ? ` · ${ru.ticket_correlativo}` : ""
+                          ru.ticket_correlativo
+                            ? ` · ${ru.ticket_correlativo}`
+                            : ""
                         }`
                       : "Esta unidad todavía no tiene ticket de ingreso vehicular"
                   }
@@ -688,7 +722,7 @@ export const CardProcesoBalanza = ({
                     }
                     aria-label="Ticket de ingreso vehicular"
                   >
-                    <IconTicket size={12} />
+                    <IconTicket size={16} />
                   </ActionIcon>
                 </Tooltip>
               </Group>
@@ -696,7 +730,6 @@ export const CardProcesoBalanza = ({
                 {ru.fecha_hora_ingreso}
               </Text>
             </Group>
-
             <Grid gutter="xs">
               {/* Tipo de Ingreso (editable en balanza; vigilancia puede dejarlo null) */}
               <Grid.Col span={{ base: 12, sm: 6 }}>
@@ -714,11 +747,12 @@ export const CardProcesoBalanza = ({
                   }}
                   size="xs"
                   radius="lg"
-                  style={{ maxWidth: 180 }}
                   classNames={selectInputClasses}
                   comboboxProps={{ withinPortal: true }}
                   disabled={savingTipoIngreso}
-                  rightSection={savingTipoIngreso ? <Loader size={14} /> : undefined}
+                  rightSection={
+                    savingTipoIngreso ? <Loader size={14} /> : undefined
+                  }
                 />
                 {!condIng && (
                   <Text size="9px" c="yellow.4" mt={2}>
@@ -743,7 +777,9 @@ export const CardProcesoBalanza = ({
                       size="xs"
                       radius="lg"
                       disabled={loadingDespachos || savingTipoIngreso}
-                      rightSection={loadingDespachos ? <Loader size={14} /> : undefined}
+                      rightSection={
+                        loadingDespachos ? <Loader size={14} /> : undefined
+                      }
                       data={despachosDisponibles.map((d) => ({
                         value: String(d.id),
                         label: `${d.correlativo} · ${d.cliente_razon_social ?? "Sin cliente"}`,
@@ -762,7 +798,9 @@ export const CardProcesoBalanza = ({
                         disabled={savingTipoIngreso}
                         onClick={() => {
                           setCondIng(ru.tipo_ingreso || "");
-                          setIdDespachoSel(ru.id_despacho ? String(ru.id_despacho) : null);
+                          setIdDespachoSel(
+                            ru.id_despacho ? String(ru.id_despacho) : null,
+                          );
                         }}
                       >
                         Cancelar
@@ -789,12 +827,15 @@ export const CardProcesoBalanza = ({
                   <Select
                     label="Vehículo"
                     placeholder={
-                      vehiculosTractor.length === 0 ? "Cargando..." : "Seleccione placa"
+                      vehiculosTractor.length === 0
+                        ? "Cargando..."
+                        : "Seleccione placa"
                     }
                     searchable
                     data={vehiculosTractor
-                      .filter((v): v is typeof v & { placa: string } =>
-                        typeof v.placa === "string" && v.placa.length > 0,
+                      .filter(
+                        (v): v is typeof v & { placa: string } =>
+                          typeof v.placa === "string" && v.placa.length > 0,
                       )
                       .map((v) => ({
                         value: v.placa,
@@ -804,7 +845,6 @@ export const CardProcesoBalanza = ({
                     onChange={handleVehiculoChange}
                     nothingFoundMessage="Sin vehículos registrados"
                     size="xs"
-                    style={{ maxWidth: 180 }}
                     classNames={selectInputClasses}
                     comboboxProps={{ withinPortal: true }}
                     className="flex-1"
@@ -849,10 +889,10 @@ export const CardProcesoBalanza = ({
                     value={idEmp || null}
                     onChange={(val) => {
                       setIdEmp(val || "");
-                      if (val) handleSaveField("empresa_transporte", Number(val));
+                      if (val)
+                        handleSaveField("empresa_transporte", Number(val));
                     }}
                     size="xs"
-                    style={{ maxWidth: 180 }}
                     classNames={selectInputClasses}
                     comboboxProps={{ withinPortal: true }}
                     className="flex-1"
@@ -881,13 +921,18 @@ export const CardProcesoBalanza = ({
                   <Select
                     label="Tipo Vehículo"
                     placeholder={
-                      tiposVehiculoData.length === 0 ? "Cargando..." : "Seleccione"
+                      tiposVehiculoData.length === 0
+                        ? "Cargando..."
+                        : "Seleccione"
                     }
                     searchable
                     data={tiposVehiculoData
                       .filter(
-                        (t): t is RES_TipoVehiculo & { id_tipo_vehiculo: number } =>
-                          typeof t.id_tipo_vehiculo === "number",
+                        (
+                          t,
+                        ): t is RES_TipoVehiculo & {
+                          id_tipo_vehiculo: number;
+                        } => typeof t.id_tipo_vehiculo === "number",
                       )
                       .map((t) => ({
                         value: String(t.id_tipo_vehiculo),
@@ -899,7 +944,6 @@ export const CardProcesoBalanza = ({
                       if (val) handleSaveField("tipo_vehiculo", Number(val));
                     }}
                     size="xs"
-                    style={{ maxWidth: 180 }}
                     classNames={selectInputClasses}
                     comboboxProps={{ withinPortal: true }}
                     className="flex-1"
@@ -933,7 +977,12 @@ export const CardProcesoBalanza = ({
                     searchable
                     data={vehiculosCarreta
                       .filter(
-                        (v): v is typeof v & { id_vehiculo: number; placa: string } =>
+                        (
+                          v,
+                        ): v is typeof v & {
+                          id_vehiculo: number;
+                          placa: string;
+                        } =>
                           typeof v.id_vehiculo === "number" &&
                           typeof v.placa === "string" &&
                           v.placa.length > 0,
@@ -953,7 +1002,6 @@ export const CardProcesoBalanza = ({
                     }}
                     nothingFoundMessage="Sin vehículos carreta registrados"
                     size="xs"
-                    style={{ maxWidth: 180 }}
                     classNames={selectInputClasses}
                     comboboxProps={{ withinPortal: true }}
                     className="flex-1"
@@ -981,7 +1029,11 @@ export const CardProcesoBalanza = ({
                 <div className="flex items-end gap-1">
                   <Select
                     label="Conductor"
-                    placeholder={conductoresData.length === 0 ? "Cargando..." : "Seleccione"}
+                    placeholder={
+                      conductoresData.length === 0
+                        ? "Cargando..."
+                        : "Seleccione"
+                    }
                     searchable
                     data={conductoresData
                       .filter(
@@ -998,7 +1050,6 @@ export const CardProcesoBalanza = ({
                       if (val) handleSaveField("conductor", Number(val));
                     }}
                     size="xs"
-                    style={{ maxWidth: 180 }}
                     classNames={selectInputClasses}
                     comboboxProps={{ withinPortal: true }}
                     className="flex-1"
@@ -1025,7 +1076,7 @@ export const CardProcesoBalanza = ({
         </Grid.Col>
 
         {/* === Columna Derecha: Lotes === */}
-        <Grid.Col span={{ base: 24, md: 16 }}>
+        <Grid.Col span={{ base: 24, md: 17 }}>
           <Paper
             radius="md"
             p="xs"
@@ -1036,7 +1087,11 @@ export const CardProcesoBalanza = ({
                 del panel (en recepcion-mineral.page.tsx), no aquí. */}
             <Group justify="space-between" mb="xs" className="px-1">
               <Group gap={4}>
-                <Text size="10px" fw={700} className="text-indigo-400 uppercase tracking-wider">
+                <Text
+                  size="10px"
+                  fw={700}
+                  className="text-indigo-400 uppercase tracking-wider"
+                >
                   Lotes ({totalAMostrar})
                 </Text>
               </Group>
@@ -1045,7 +1100,11 @@ export const CardProcesoBalanza = ({
                   size="compact-xs"
                   radius="lg"
                   leftSection={<IconPlus size={12} />}
-                  disabled={unitClosed || !ru.tipo_ingreso || condIng === "Despacho de Mineral"}
+                  disabled={
+                    unitClosed ||
+                    !ru.tipo_ingreso ||
+                    condIng === "Despacho de Mineral"
+                  }
                   onClick={() => {
                     setSelectedRecepcionIdForLote(ru.id);
                     setCondicionModalOpen(true);
@@ -1078,18 +1137,16 @@ export const CardProcesoBalanza = ({
                   No hay lotes.
                 </Text>
                 <Text size="10px" c="dimmed" fw={500}>
-                  Haz clic en &quot;+ Lote&quot; para registrar el primer lote de
-                  esta unidad.
+                  Haz clic en &quot;+ Lote&quot; para registrar el primer lote
+                  de esta unidad.
                 </Text>
               </div>
             ) : (
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
                 {itemsAMostrar.map((item) =>
-                  item.tipo === "LOTE" ? (
-                    renderLoteCard(item.lote)
-                  ) : (
-                    renderParticionCard(item.particion)
-                  ),
+                  item.tipo === "LOTE"
+                    ? renderLoteCard(item.lote)
+                    : renderParticionCard(item.particion),
                 )}
               </div>
             )}

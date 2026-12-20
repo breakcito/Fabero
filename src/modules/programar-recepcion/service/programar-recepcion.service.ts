@@ -23,6 +23,11 @@ export interface ConfirmarProgramacionPayload {
   estado_ingreso?: string;
   motivo?: string;
   evidencias?: File[];
+  guias?: unknown[];
+  guias_archivos?: Record<
+    number,
+    { guia_remitente?: File; guia_transportista?: File }
+  >;
 }
 
 const assertBusinessSuccess = (data: {
@@ -177,10 +182,15 @@ export const ProgramarRecepcionService = {
     id: number,
     payload: ConfirmarProgramacionPayload,
   ): Promise<ProgramacionDetail> => {
-    const hayArchivos = (payload.evidencias?.length ?? 0) > 0;
-    if (!hayArchivos) {
+    const hayArchivosEvidencias = (payload.evidencias?.length ?? 0) > 0;
+    const hayArchivosGuias = Object.values(payload.guias_archivos ?? {}).some(
+      (arch) => Boolean(arch?.guia_remitente || arch?.guia_transportista),
+    );
+    const hayGuias = payload.guias !== undefined;
+
+    if (!hayArchivosEvidencias && !hayArchivosGuias && !hayGuias) {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { evidencias: _evidencias, motivo: _motivo, ...json } = payload;
+      const { evidencias: _evidencias, motivo: _motivo, guias: _guias, guias_archivos: _guiasArchivos, ...json } = payload;
       const { data } = await api.post(
         `/programar-recepcion/${id}/confirmar`,
         json,
@@ -206,6 +216,25 @@ export const ProgramarRecepcionService = {
     payload.evidencias?.forEach((file) =>
       formData.append("evidencias[]", file),
     );
+    if (payload.guias !== undefined) {
+      formData.append("guias", JSON.stringify(payload.guias));
+    }
+    if (payload.guias_archivos) {
+      Object.entries(payload.guias_archivos).forEach(([idx, archivos]) => {
+        if (archivos?.guia_remitente) {
+          formData.append(
+            `guias_archivos[${idx}][guia_remitente]`,
+            archivos.guia_remitente,
+          );
+        }
+        if (archivos?.guia_transportista) {
+          formData.append(
+            `guias_archivos[${idx}][guia_transportista]`,
+            archivos.guia_transportista,
+          );
+        }
+      });
+    }
 
     const { data } = await api.post(
       `/programar-recepcion/${id}/confirmar`,

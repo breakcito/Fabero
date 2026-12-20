@@ -41,6 +41,8 @@ export interface RES_LoteGuia {
   balanza_peso_inicial?: number | null;
   balanza_peso_final?: number | null;
   balanza_peso_neto?: number | null;
+  id_ticket_balanza?: number | null;
+  ticket_correlativo?: string | null;
   log_cambios?: RES_CambiosLog[] | null;
   created_at: string | null;
 }
@@ -61,6 +63,7 @@ export interface RES_GuiaDocumentos {
 export interface RES_GuiaPrimerTramo {
   id: number;
   id_sucursal: number;
+  recepcion_tipo_ingreso?: string | null;
   sucursal_nombre?: string;
   momento?: "Entrada" | "Salida" | string;
   emisor?: "Empresa" | "Proveedor" | "Cliente" | string;
@@ -248,4 +251,5 @@ export interface RES_ValidarDuplicadoGuia {
 export interface RES_EnviarCorreoGuia {
   destinatario: string;
   adjuntos_enviados: number;
+  guia?: RES_GuiaPrimerTramo;
 }

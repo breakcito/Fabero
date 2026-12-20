@@ -19,7 +19,7 @@ import { EstadoUnidad } from "../../../../shared/enums/_generic/estado-unidad";
 import { EstadoPesaje } from "../../../../shared/enums/_generic/estado-pesaje";
 import type { GrupoEdicion } from "./modal-editar-campo-unidad";
 import type { CampoObservacion } from "./modal-editar-observacion";
-import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
+import { PaperClipIcon } from "@heroicons/react/24/outline";
 
 interface Props {
   recepciones: RecepcionUnidadResponse[];
@@ -177,7 +177,7 @@ export const TablaRecepciones = ({
 
     return (
       <span
-        className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide ${
+        className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide w-min text-nowrap ${
           conCarga
             ? "border-amber-500/30 bg-amber-500/15 text-amber-300"
             : "border-zinc-600/40 bg-zinc-700/40 text-zinc-300"
@@ -321,12 +321,12 @@ export const TablaRecepciones = ({
                 <div className="flex flex-wrap items-center justify-center gap-1.5">
                   <button
                     type="button"
-                    title="Subir evidencias"
-                    aria-label="Subir evidencias"
+                    title="Ver evidencias"
+                    aria-label="Ver evidencias"
                     onClick={() => onGestionarEvidencias(r)}
                     className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-teal-500/20 bg-teal-500/10 text-teal-400 transition-colors hover:bg-teal-500/20"
                   >
-                    <ArrowUpTrayIcon className="h-4 w-4" />
+                    <PaperClipIcon className="h-4 w-4" />
                   </button>
 
                   {/* Botón de historial OCULTO: el modal sigue disponible, pero
@@ -389,7 +389,7 @@ export const TablaRecepciones = ({
             accessor: "ticket_correlativo",
             title: "Ticket",
             textAlign: "center",
-            width: 110,
+            width: 150,
             render: (r: RecepcionUnidadResponse) => {
               const noConfirmada =
                 r.es_programacion && !r.id_empleado_recepcion;
@@ -425,9 +425,9 @@ export const TablaRecepciones = ({
             accessor: "fecha_hora_ingreso",
             title: "Fechas",
             textAlign: "left",
-            width: 130,
+            width: 150,
             render: (r: RecepcionUnidadResponse) => (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-3">
                 {/* Ingreso */}
                 <div className="flex flex-col gap-1">
                   <span className="text-emerald-400 font-semibold uppercase text-xs">
@@ -441,7 +441,7 @@ export const TablaRecepciones = ({
                   </div>
                   {badgeCarga(r.estado_ingreso)}
                   {r.fecha_hora_ingreso ? (
-                    <span className="text-xs text-zinc-400">
+                    <span className="text-xs text-zinc-300">
                       Por:{" "}
                       {r.empleado_recepcion_nombre ??
                         r.empleado_registro_nombre ??
@@ -451,7 +451,7 @@ export const TablaRecepciones = ({
                 </div>
 
                 {/* Salida */}
-                <div className="flex flex-col gap-1 ">
+                <div className="flex flex-col gap-1 border-t border-zinc-500 pt-3">
                   <span className="text-yellow-400 font-semibold uppercase text-xs">
                     Salida
                   </span>

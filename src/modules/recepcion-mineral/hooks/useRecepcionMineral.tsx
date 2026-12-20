@@ -69,6 +69,7 @@ export const useRecepcionMineral = () => {
     field: string;
   } | null>(null);
   const [deletingLoteId, setDeletingLoteId] = useState<number | null>(null);
+  const [iniciandoProcesoId, setIniciandoProcesoId] = useState<number | null>(null);
   const [closingProcesoId, setClosingProcesoId] = useState<number | null>(null);
   const [deletingParticionId, setDeletingParticionId] = useState<number | null>(null);
   const [creatingParticionForLote, setCreatingParticionForLote] = useState<
@@ -212,33 +213,28 @@ export const useRecepcionMineral = () => {
   }, [idSucursal]);
 
   const iniciarProceso = async (id: number) => {
+    if (iniciandoProcesoId !== null) return;
     const original = sinPesarList.find((r) => r.id === id);
     if (!original) return;
 
-    const optimista: RecepcionMineralResponse = {
-      ...original,
-      estado_pesaje: "En Proceso",
-    };
-
-    setSinPesarList((prev) => prev.filter((r) => r.id !== id));
-    setEnProcesoList((prev) =>
-      prev.some((r) => r.id === id) ? prev : [optimista, ...prev],
-    );
-    setSelectedRecepcion(optimista);
-
+    setIniciandoProcesoId(id);
     try {
       const res = await RecepcionMineralService.iniciar_pesaje(id);
+      setSinPesarList((prev) => prev.filter((r) => r.id !== id));
+      setEnProcesoList((prev) =>
+        prev.some((r) => r.id === id)
+          ? prev.map((r) => (r.id === id ? res : r))
+          : [res, ...prev],
+      );
+      setSelectedRecepcion(res);
       notifySuccess("Proceso de pesaje iniciado correctamente");
-      setEnProcesoList((prev) => prev.map((r) => (r.id === id ? res : r)));
-      if (selectedRecepcion?.id === id) setSelectedRecepcion(res);
     } catch (e: unknown) {
       console.error(e);
-      notifyError("No se pudo iniciar el proceso de pesaje");
-      setSinPesarList((prev) =>
-        prev.some((r) => r.id === id) ? prev : [original, ...prev],
+      notifyError(
+        extractApiErrorMessage(e, "No se pudo iniciar el proceso de pesaje"),
       );
-      setEnProcesoList((prev) => prev.filter((r) => r.id !== id));
-      setSelectedRecepcion((prev) => (prev?.id === id ? null : prev));
+    } finally {
+      setIniciandoProcesoId(null);
     }
   };
 
@@ -953,6 +949,7 @@ export const useRecepcionMineral = () => {
     setSelectedRecepcion,
     validatingField,
     deletingLoteId,
+    iniciandoProcesoId,
     closingProcesoId,
     lotesPadreParticionados,
     loadingLotesPadre,

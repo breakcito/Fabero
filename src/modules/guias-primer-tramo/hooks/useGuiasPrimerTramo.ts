@@ -129,6 +129,12 @@ export const useGuiasPrimerTramo = () => {
     [notifySuccess, notifyError],
   );
 
+  const actualizarGuiaLocal = useCallback((actualizada: RES_GuiaPrimerTramo) => {
+    setGuias((prev) =>
+      prev.map((item) => (item.id === actualizada.id ? actualizada : item)),
+    );
+  }, []);
+
   useEffect(() => {
     return () => {
       setGuias([]);
@@ -146,6 +152,7 @@ export const useGuiasPrimerTramo = () => {
     fetchFiltrosMetadata,
     crearGuia,
     actualizarGuia,
+    actualizarGuiaLocal,
     anularGuia,
   };
 };
