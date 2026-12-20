@@ -10,6 +10,7 @@ export const Schema_CrearPlantaDestino = z.object({
   direccion: z.string().optional().nullable(),
   telefono: z.string().optional().nullable(),
   correo: z.string().email("Correo no válido").optional().or(z.literal("")).nullable(),
+  para_venta_mineral: z.boolean(),
 });
 export type CrearPlantaDestinoRequest = z.infer<typeof Schema_CrearPlantaDestino>;
 

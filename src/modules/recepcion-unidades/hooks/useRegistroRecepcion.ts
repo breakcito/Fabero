@@ -9,7 +9,7 @@ import type { RES_MotivoIngreso } from "../../../service/responses/auxiliar-visi
 import type { RecepcionUnidadResponse } from "../service/recepcion-unidades.responses";
 import type { CrearRecepcionRequest } from "../service/recepcion-unidades.requests";
 import type { RES_Vehiculo } from "../../../service/responses/vehiculo";
-import { TipoIngreso } from "../../../shared/enums/_generic/tipo-ingreso";
+import { EstadoSalida } from "../../../shared/enums/_generic/estado-salida";
 import { useNotify } from "../../../hooks/useNotify";
 import { useUIStore } from "../../../stores/ui.store";
 import type { VisitanteFormItem, VehiculoAcompananteItem } from "./useConfirmarProgramacion";
@@ -44,11 +44,17 @@ export const useRegistroRecepcion = (
     id_empresa_transporte: 0,
     id_tipo_vehiculo: 0,
     id_conductor: 0,
-    tipo_ingreso: TipoIngreso.RecepcionMineral,
+    estado_ingreso: EstadoSalida.ConCarga,
+    fecha_hora_ingreso: "",
+    ya_salio: false,
+    fecha_hora_salida: "",
+    estado_salida: undefined,
+    observacion_salida: "",
     id_vehiculo_carreta: null,
     observacion: "",
     evidencias: [],
     proveedores: [],
+    clientes: [],
     guias: [],
     id_motivo_ingreso: undefined,
   });
@@ -354,9 +360,13 @@ export const useRegistroRecepcion = (
         .trim()
         .toUpperCase();
       const guias =
-        guiaRemitente !== "" || guiaTransportista !== ""
+        guiaRemitente !== "" ||
+        guiaTransportista !== "" ||
+        Boolean(payload.guia_remitente_file) ||
+        Boolean(payload.guia_transportista_file)
           ? [
               {
+                emisor: "Proveedor" as const,
                 id_proveedor: 0,
                 guia_remitente: guiaRemitente,
                 guia_transportista: guiaTransportista,
@@ -372,6 +382,7 @@ export const useRegistroRecepcion = (
         id_sucursal: sucursalTarget.id_sucursal,
         placa: (placaBusqueda || `${serieBusqueda}-${numeroBusqueda}`).trim().toUpperCase(),
         proveedores: payload.proveedores ?? [],
+        clientes: payload.clientes ?? [],
         guias,
         id_motivo_ingreso: hasVisitaInfo ? payload.id_motivo_ingreso : undefined,
         vehiculos: vehiculos.map((v) => ({

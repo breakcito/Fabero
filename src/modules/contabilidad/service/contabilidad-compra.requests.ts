@@ -44,8 +44,35 @@ export interface REQ_AprobarComprobante {
   tipo: TipoAprobacionComprobante;
 }
 
+export const Schema_EditarComprobanteCompra = z.object({
+  serie: z
+    .string()
+    .trim()
+    .min(1, "Ingrese la serie")
+    .max(10, "Máximo 10 caracteres"),
+  numero: z
+    .string()
+    .trim()
+    .min(1, "Ingrese el número")
+    .max(20, "Máximo 20 caracteres"),
+  fecha_emision: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe tener formato YYYY-MM-DD"),
+  tipo_cambio_venta: z
+    .number({ error: "Ingrese un tipo de cambio válido" })
+    .positive("El tipo de cambio debe ser mayor a 0"),
+  motivo: z.string().max(500, "Máximo 500 caracteres").optional().or(z.literal("")),
+});
+
+export type REQ_EditarComprobanteCompra = Partial<
+  z.infer<typeof Schema_EditarComprobanteCompra>
+>;
+
 export interface REQ_AnularComprobante {
   motivo: string;
+  codigo_nota?: string;
+  fecha_emision_nota?: string;
+  documentos_nota?: File[];
 }
 
 export interface REQ_CrearTipoCambio {
@@ -73,7 +100,8 @@ export interface REQ_AnularPago {
 
 /**
  * Nota de crédito / débito sobre un comprobante de compra.
- * El monto se registra en USD (moneda operativa del comprobante).
+ * El monto se registra en USD (moneda operativa del comprobante) para notas
+ * monetarias (dirimencia).
  */
 export const Schema_RegistrarNotaComprobante = z.object({
   tipo: z.enum(["Credito", "Debito"], {
@@ -81,19 +109,39 @@ export const Schema_RegistrarNotaComprobante = z.object({
   }),
   monto: z
     .number({ error: "Ingrese el monto de la nota" })
-    .positive("El monto debe ser mayor a 0")
-    .max(9_999_999.99, "El monto es demasiado grande"),
+    .min(0, "El monto no puede ser negativo")
+    .max(9_999_999.99, "El monto es demasiado grande")
+    .optional(),
   codigo_nota: z
     .string()
     .max(50, "El código es demasiado largo")
     .optional()
     .or(z.literal("")),
   motivo: z
-    .string({ error: "Seleccione el motivo SUNAT" })
-    .min(1, "Seleccione el motivo SUNAT"),
+    .string({ error: "Seleccione el motivo" })
+    .min(1, "Seleccione el motivo"),
+  sentido: z
+    .enum(["Aumento en el valor", "Descuento en el valor"])
+    .optional(),
   fecha_emision: z
     .string({ error: "Ingrese la fecha de emisión" })
     .regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe tener formato YYYY-MM-DD"),
+  serie: z.string().max(10, "Máximo 10 caracteres").optional().or(z.literal("")),
+  numero: z.string().max(20, "Máximo 20 caracteres").optional().or(z.literal("")),
+  fecha_emision_comprobante: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe tener formato YYYY-MM-DD")
+    .optional()
+    .or(z.literal("")),
+  tipo_cambio_venta: z
+    .number({ error: "Ingrese un tipo de cambio válido" })
+    .positive("El tipo de cambio debe ser mayor a 0")
+    .optional(),
+  motivo_refacturacion: z
+    .string()
+    .max(500, "Máximo 500 caracteres")
+    .optional()
+    .or(z.literal("")),
 });
 
 export type REQ_RegistrarNotaComprobante = Omit<

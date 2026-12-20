@@ -6,7 +6,9 @@ interface Props {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   estadoConfirmacion: "todos" | "pendientes" | "confirmadas";
-  setEstadoConfirmacion: (value: "todos" | "pendientes" | "confirmadas") => void;
+  setEstadoConfirmacion: (
+    value: "todos" | "pendientes" | "confirmadas",
+  ) => void;
   fechaInicio: string;
   setFechaInicio: (value: string) => void;
   fechaFin: string;
@@ -16,7 +18,8 @@ interface Props {
 const fieldClasses = {
   input:
     "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-300 transition-all h-[38px]",
-  label: "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
+  label:
+    "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
   section: "text-zinc-500 transition-colors",
 };
 
@@ -31,7 +34,7 @@ export const FiltrosProgramaciones = ({
   setFechaFin,
 }: Props) => {
   return (
-    <div className="flex flex-wrap items-end gap-3 animate-fadeIn">
+    <div className="flex items-center gap-3 animate-fadeIn">
       <Box className="w-44">
         <Select
           label="Estado"
@@ -42,7 +45,9 @@ export const FiltrosProgramaciones = ({
           ]}
           value={estadoConfirmacion}
           onChange={(val) =>
-            setEstadoConfirmacion((val as "todos" | "pendientes" | "confirmadas") || "todos")
+            setEstadoConfirmacion(
+              (val as "todos" | "pendientes" | "confirmadas") || "todos",
+            )
           }
           leftSection={<IconFilter size={14} className="text-zinc-500" />}
           radius="lg"
@@ -57,7 +62,7 @@ export const FiltrosProgramaciones = ({
         onFechaFinChange={setFechaFin}
       />
 
-      <Box className="w-56">
+      <Box className="flex-1">
         <TextInput
           label="Buscar"
           placeholder="Transportista, vehículo, conductor, guía…"

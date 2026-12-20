@@ -13,6 +13,8 @@ interface ModalCondicionIngresoProps {
   opened: boolean;
   onClose: () => void;
   empresasTitulares: RES_Empresa[];
+  /** tipo_ingreso de la unidad: determina automáticamente condicion_ingreso. */
+  tipoIngresoUnidad?: string | null;
   onConfirm: (
     condicion: CondicionIngreso,
     idEmpresa: number,
@@ -28,9 +30,19 @@ export const ModalCondicionIngreso = ({
   opened,
   onClose,
   empresasTitulares,
+  tipoIngresoUnidad = null,
   onConfirm,
 }: ModalCondicionIngresoProps) => {
-  const [condicion, setCondicion] = useState<CondicionIngreso>(CondicionIngreso.Comercializacion);
+  const condicionPorTipoIngreso: CondicionIngreso | null =
+    tipoIngresoUnidad === "Recepción de Mineral"
+      ? CondicionIngreso.Comercializacion
+      : tipoIngresoUnidad === "Otros Servicios"
+        ? CondicionIngreso.OtrosServicios
+        : null;
+  const condicionBloqueada = condicionPorTipoIngreso !== null;
+  const [condicion, setCondicion] = useState<CondicionIngreso>(
+    condicionPorTipoIngreso ?? CondicionIngreso.Comercializacion,
+  );
   const [idEmpresa, setIdEmpresa] = useState<string | null>(null);
   const [particionar, setParticionar] = useState(false);
 
@@ -86,7 +98,7 @@ export const ModalCondicionIngreso = ({
       if (opened) {
         // El modal se acaba de abrir: formulario en blanco con los valores
         // por defecto.
-        setCondicion(CondicionIngreso.Comercializacion);
+        setCondicion(condicionPorTipoIngreso ?? CondicionIngreso.Comercializacion);
         setIdEmpresa(idFabero !== null ? String(idFabero) : null);
         setParticionar(false);
         setCorrelativoAuto("");
@@ -258,9 +270,15 @@ export const ModalCondicionIngreso = ({
 
         <Select
           label="Condición de Ingreso"
+          description={
+            condicionBloqueada
+              ? `Asignada automáticamente por "${tipoIngresoUnidad}"`
+              : undefined
+          }
           placeholder="Seleccionar condición"
           required
           withAsterisk
+          size="xs"
           data={[
             {
               value: CondicionIngreso.Comercializacion,
@@ -274,9 +292,10 @@ export const ModalCondicionIngreso = ({
           value={condicion}
           onChange={(val) => setCondicion((val as CondicionIngreso) || CondicionIngreso.Comercializacion)}
           allowDeselect={false}
+          disabled={condicionBloqueada}
           classNames={fieldClasses}
           comboboxProps={{ withinPortal: true }}
-          radius="md"
+          radius="lg"
         />
 
         {/* Modo del correlativo: manual (N° correlativo en NULL) o secuencia */}

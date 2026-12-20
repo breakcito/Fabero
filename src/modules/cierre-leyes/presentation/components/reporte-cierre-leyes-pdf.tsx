@@ -1,6 +1,5 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import type { LoteCierreResponse } from "../../service/cierre-leyes.responses";
-import { decimalAPorcentaje } from "../utils/porcentaje";
 
 const OZT_TO_GRAMS = 34.2856;
 
@@ -115,9 +114,9 @@ export const ReporteCierreLeyesPdf = ({ lotes }: ReporteCierreLeyesPdfProps) => 
     { key: "fecha", flex: 9, label: "Fecha de Ingreso", alt: false },
     { key: "tmh", flex: 7, label: "TMH aprox", alt: true },
     { key: "h2o", flex: 7, label: "% H2O aprox", alt: false },
-    { key: "au", flex: 9, label: "Ley Au (Onz/TC)", alt: true },
+    { key: "au", flex: 9, label: "Ley Au (oz/tc)", alt: true },
     { key: "auGr", flex: 9, label: "Ley Au (gramos)", alt: false },
-    { key: "ag", flex: 9, label: "Ley Ag (Onz/TC)", alt: true },
+    { key: "ag", flex: 9, label: "Ley Ag (oz/tc)", alt: true },
     { key: "agGr", flex: 9, label: "Ley Ag (gramos)", alt: false },
     { key: "recAu", flex: 8, label: "% REC. Au", alt: true },
   ];
@@ -137,7 +136,7 @@ export const ReporteCierreLeyesPdf = ({ lotes }: ReporteCierreLeyesPdfProps) => 
         : colKey === "tmh"
         ? num(lote?.peso_neto, 3)
         : colKey === "h2o"
-        ? num(decimalAPorcentaje(lote?.grupo_analisis?.ley_humedad_cierre), 2)
+        ? num(lote?.grupo_analisis?.ley_humedad_cierre, 2)
         : colKey === "au"
         ? num(lote?.grupo_analisis?.ley_oro_cierre, 3)
         : colKey === "auGr"
@@ -147,7 +146,7 @@ export const ReporteCierreLeyesPdf = ({ lotes }: ReporteCierreLeyesPdfProps) => 
         : colKey === "agGr"
         ? num((lote?.grupo_analisis?.ley_plata_cierre ?? 0) * OZT_TO_GRAMS, 3)
         : colKey === "recAu"
-        ? num(decimalAPorcentaje(lote?.grupo_analisis?.ley_recuperacion_cierre), 2)
+        ? num(lote?.grupo_analisis?.ley_recuperacion_cierre, 2)
         : "";
     return <Text style={baseStyle}>{text}</Text>;
   };

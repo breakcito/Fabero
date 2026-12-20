@@ -55,7 +55,10 @@ import type { RES_Vehiculo } from "../../../../service/responses/vehiculo";
 import type { RES_TipoVehiculo } from "../../../../service/responses/tipo-vehiculo";
 import type { RES_EmpresaTransporte } from "../../../../service/responses/empresa-transporte";
 import type { RES_Conductor } from "../../../../service/responses/conductor";
-import { MOTIVO_TRASLADO_OPTIONS } from "../../../../shared/enums/_generic/motivo-traslado";
+import {
+  MOTIVO_TRASLADO_OPTIONS,
+  MotivoTraslado,
+} from "../../../../shared/enums/_generic/motivo-traslado";
 import { CONDICION_INGRESO_OPTIONS } from "../../../../shared/enums/_generic/condicion-ingreso";
 import type {
   DTO_CrearGuiaPrimerTramo,
@@ -1624,7 +1627,7 @@ export const ModalGuiaPrimerTramo = ({
     setIdEmpresaTransporte(null);
     setIdVehiculoCarreta(null);
     setIdEmpresaTransporteCarreta(null);
-    setMotivoTraslado("Venta");
+    setMotivoTraslado(MotivoTraslado.VentaSujetaConfirmacion);
     setCondicionIngreso(null);
     setFechaInicioTraslado(todayIso());
     setFechaEmision(todayIso());

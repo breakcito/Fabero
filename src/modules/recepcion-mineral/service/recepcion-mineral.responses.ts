@@ -8,6 +8,56 @@ import type {
   IProveedorRecepcion,
 } from "../../../shared/interfaces/guia-recepcion";
 
+export interface IClienteRecepcion {
+  id_cliente: number;
+  razon_social: string;
+  ruc: string | null;
+}
+
+export interface RES_DespachoDisponibleDetalle {
+  id: number;
+  id_despacho: number;
+  id_lote_mineral: number | null;
+  id_blending: number | null;
+  tipo_item: "LOTE" | "BLENDING";
+  codigo_preliminar: string | null;
+  peso_aproximado: number;
+  peso_actual: number;
+  peso_cargado: number;
+  peso_asignado: number;
+  peso_pendiente: number;
+  cantidad_cargas: number;
+  lote_correlativo: string | null;
+  lote_ley_humedad: number | null;
+  blending_correlativo: string | null;
+  blending_ley_humedad: number | null;
+  proveedor_razon_social: string | null;
+}
+
+export interface RES_DespachoDisponible {
+  id: number;
+  id_empresa: number | null;
+  id_cliente: number | null;
+  cliente_razon_social: string | null;
+  cliente_ruc: string | null;
+  id_punto_destino: number | null;
+  punto_destino_direccion: string | null;
+  correlativo: string;
+  numero_correlativo: number;
+  esta_finalizado: boolean;
+  es_anulado: boolean;
+  created_at: string | null;
+  detalles: RES_DespachoDisponibleDetalle[];
+}
+
+export interface RES_DistribucionDetalleBalanza extends DistribucionDetalleItem {
+  id_recepcion_unidad?: number;
+  id_despacho?: number | null;
+  despacho_detalle_peso_tomado?: number | null;
+  despacho_detalle_peso_actual?: number | null;
+  codigo_preliminar?: string | null;
+}
+
 export interface RES_LoteMineral {
   id: number;
   id_recepcion_unidad: number | null;
@@ -30,14 +80,18 @@ export interface RES_LoteMineral {
   proveedores_recepcion?: IProveedorRecepcion[];
   id_empleado_registro: number;
   empleado_registro_nombre?: string;
-  id_zona_origen: number | null;
-  zona_origen_nombre?: string;
+  id_punto_origen: number | null;
+  punto_origen_direccion?: string | null;
   correlativo: string;
   numero_correlativo: number | null;
   numero_contacto: string | null;
   tipo_producto: string | null;
   tipo_mineral: string | null;
   condicion_ingreso: string | null;
+  fecha_muestreo?: string | null;
+  esta_validado?: boolean;
+  fecha_hora_validacion?: string | null;
+  esta_valorizado?: boolean;
   estado?: EstadoBase | string;
   log_cambios?: RES_CambiosLog[] | null;
   evidencias: IArchivo[] | null;
@@ -69,12 +123,9 @@ export interface RES_LoteMineral {
 }
 
 /**
- * Partición creada desde Balanza Recepción. A diferencia de las particiones
- * de Validación y Distribución, estas tienen una `id_recepcion_unidad` REAL
- * (no ficticia) y se crean sin ticket (se genera al primer pesaje).
- *
+ * Partición creada desde Balanza Recepción.
  * El backend hidrata los campos heredados del lote padre (`id_proveedor_minero`,
- * `id_zona_origen`, `numero_contacto`, `tipo_producto`, `tipo_mineral`, `lote_correlativo`)
+ * `id_punto_origen`, `numero_contacto`, `tipo_producto`, `tipo_mineral`, `lote_correlativo`)
  * para que la UI los muestre sin un fetch extra.
  */
 export interface RES_ParticionBalanza {
@@ -99,8 +150,8 @@ export interface RES_ParticionBalanza {
   // Campos heredados del lote padre (hidratados por backend)
   id_proveedor_minero?: number | null;
   proveedor_nombre?: string | null;
-  id_zona_origen?: number | null;
-  zona_origen_nombre?: string | null;
+  id_punto_origen?: number | null;
+  punto_origen_direccion?: string | null;
   numero_contacto?: string | null;
   tipo_producto?: string | null;
   tipo_mineral?: string | null;
@@ -110,9 +161,6 @@ export interface RES_ParticionBalanza {
 
 /**
  * Unión discriminada para el grid unificado de "Lotes" en `card-proceso-balanza`.
- * El operador ve un solo grid que mezcla lotes regulares y particiones (de un lote
- * padre particionado desde Balanza) — la diferencia visual es el sufijo "-A" en
- * el correlativo y un badge con la letra de la partición.
  */
 export type LoteOParticionEnUnidad =
   | { tipo: "LOTE"; lote: RES_LoteMineral }
@@ -154,7 +202,7 @@ export interface RecepcionMineralResponse {
   id_conductor: number | null;
   conductor_nombre_completo: string | null;
   conductor_dni: string | null;
-  tipo_ingreso: string;
+  tipo_ingreso: string | null;
   fecha_hora_ingreso: string;
   fecha_hora_salida: string | null;
   fecha_hora_inicio_pesaje: string | null;
@@ -166,44 +214,24 @@ export interface RecepcionMineralResponse {
   estado_pesaje: string | null;
   es_programacion: number;
   id_sucursal: number | null;
-  id_distribucion: number | null;
+  id_despacho: number | null;
+  despacho_correlativo?: string | null;
+  despacho_cliente_nombre?: string | null;
+  despacho_destino_direccion?: string | null;
+  fecha_llegada_cliente?: string | null;
+  estado_despacho?: string | null;
   lotes: RES_LoteMineral[];
-  distribucion_detalles: DistribucionDetalleItem[];
-  /**
-   * Archivos de las guías de la recepción, derivados del array `guias`.
-   * @deprecated La columna `documentos_programacion` fue eliminada: los
-   *             archivos por proveedor están en `guias`.
-   */
+  distribucion_detalles: RES_DistribucionDetalleBalanza[];
   documentos_programacion: IDocumentoProgramacion | null;
-  /**
-   * Guías de la carga por proveedor (modelo nuevo).
-   */
   guias: IGuiaRecepcion[];
-  /**
-   * Proveedores de la carga que trajo la unidad (modelo nuevo).
-   */
   proveedores: IProveedorRecepcion[];
-  /**
-   * Proveedor principal (el primero de `proveedores`), si existe.
-   */
+  clientes?: IClienteRecepcion[];
   proveedor_principal?: IProveedorRecepcion | null;
-  /**
-   * Guías de la unidad como texto plano (derivadas de `guias`).
-   */
   guia_remitente: string | null;
   guia_transportista: string | null;
-  /**
-   * Ticket de Ingreso Vehicular (T.I.V.). Se genera al confirmar la llegada
-   * de la unidad a planta; si es null, la unidad todavía no tiene ticket.
-   */
   id_ticket_recepcion_unidades: number | null;
   ticket_correlativo: string | null;
   log_cambios?: RES_CambiosLog[] | null;
-  /**
-   * Proveedor principal de la UNIDAD (derivado de `proveedor_recepcion`). Se
-   * usa como fuente principal del autocomplete de proveedor al pesar una
-   * PARTICIÓN (cascada: carga → unidad → vacío).
-   */
   id_proveedor_minero: number | null;
   proveedor_nombre_recepcion_unidad?: string;
 }

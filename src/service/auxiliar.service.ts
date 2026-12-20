@@ -1,6 +1,7 @@
 import { api } from "./_api";
 import type { IRespuesta } from "../shared/interfaces/_response";
 import type { RES_Proveedor } from "./responses/proveedor";
+import type { ClientesAuxFilters, RES_Cliente } from "./responses/cliente";
 import type { RES_Empleado } from "./responses/empleado";
 import type { RES_Empresa } from "./responses/empresa";
 import type { RES_Marca } from "./responses/marca";
@@ -45,6 +46,43 @@ export const AuxService = {
     const { data } = await api.get(`${path}/empleados`, {
       params: filters,
     });
+    return data;
+  },
+
+  /**
+   * Obtener clientes con filtros opcionales
+   */
+  get_clientes: async (
+    filters?: ClientesAuxFilters,
+  ): Promise<IRespuesta<RES_Cliente[]>> => {
+    const params = filters
+      ? {
+          ...filters,
+          para_venta_mineral:
+            filters.para_venta_mineral !== undefined
+              ? filters.para_venta_mineral
+                ? 1
+                : 0
+              : undefined,
+          con_cuentas:
+            filters.con_cuentas !== undefined
+              ? filters.con_cuentas
+                ? 1
+                : 0
+              : undefined,
+          con_puntos_llegada:
+            filters.con_puntos_llegada !== undefined
+              ? filters.con_puntos_llegada
+                ? 1
+                : 0
+              : undefined,
+        }
+      : undefined;
+
+    const { data } = await api.get<IRespuesta<RES_Cliente[]>>(
+      `${path}/clientes`,
+      { params },
+    );
     return data;
   },
 

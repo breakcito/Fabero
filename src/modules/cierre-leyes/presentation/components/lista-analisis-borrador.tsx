@@ -8,7 +8,6 @@ import {
 } from "@tabler/icons-react";
 import { TipoOrigen } from "../../../../shared/enums/_generic/tipo-origen";
 import type { AnalisisDraftItem } from "../../service/cierre-leyes.requests";
-import { decimalAPorcentajeRedondeado } from "../utils/porcentaje";
 
 interface ListaAnalisisBorradorProps {
   items: AnalisisDraftItem[];
@@ -66,27 +65,20 @@ export const ListaAnalisisBorrador = ({
             const cantDocs = item.documentos.length;
             const esExterno = item.tipo_origen === TipoOrigen.Externo;
 
-            // El borrador guarda las leyes en decimal (igual que el API):
-            // humedad y recuperación se muestran en porcentaje.
+            // Oro y plata en oz/tc; humedad y recuperación en porcentaje (0–100).
             const leyes = [
-              { etiqueta: "Au", valor: item.ley_oro, esPorcentaje: false },
-              { etiqueta: "Ag", valor: item.ley_plata, esPorcentaje: false },
-              { etiqueta: "H₂O", valor: item.ley_humedad, esPorcentaje: true },
-              { etiqueta: "REC", valor: item.ley_recuperacion, esPorcentaje: true },
-            ]
-              .filter(
-                (l): l is {
-                  etiqueta: string;
-                  valor: number;
-                  esPorcentaje: boolean;
-                } => typeof l.valor === "number" && !Number.isNaN(l.valor),
-              )
-              .map((l) => ({
-                ...l,
-                valor: l.esPorcentaje
-                  ? (decimalAPorcentajeRedondeado(l.valor) ?? 0)
-                  : l.valor,
-              }));
+              { etiqueta: "Au", valor: item.ley_oro, unidad: " oz/tc", esPorcentaje: false },
+              { etiqueta: "Ag", valor: item.ley_plata, unidad: " oz/tc", esPorcentaje: false },
+              { etiqueta: "H₂O", valor: item.ley_humedad, unidad: "%", esPorcentaje: true },
+              { etiqueta: "REC", valor: item.ley_recuperacion, unidad: "%", esPorcentaje: true },
+            ].filter(
+              (l): l is {
+                etiqueta: string;
+                valor: number;
+                unidad: string;
+                esPorcentaje: boolean;
+              } => typeof l.valor === "number" && !Number.isNaN(l.valor),
+            );
             const tieneLeyes = leyes.length > 0;
 
             return (
@@ -139,7 +131,7 @@ export const ListaAnalisisBorrador = ({
                           {l.etiqueta}:{" "}
                           <strong className="text-white">
                             {l.esPorcentaje ? l.valor.toFixed(2) : l.valor}
-                            {l.esPorcentaje ? "%" : ""}
+                            {l.unidad}
                           </strong>
                         </span>
                       ))}

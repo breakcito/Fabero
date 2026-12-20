@@ -4,10 +4,13 @@ import type {
   DTO_PesoInicialParticion,
   DTO_PesoFinalParticion,
   DTO_UpdateParticion,
+  DTO_UpdateLote,
+  DTO_CambiarCorrelativoTicket,
   DTO_UpdateCapacidadVehiculo,
 } from "./validacion-distribucion.requests";
 import type {
   RES_LotePendiente,
+  RES_PuntoOrigen,
   RES_ValidarLote,
   RES_Particion,
   RES_CerrarParticion,
@@ -15,6 +18,7 @@ import type {
   RES_ResultadoValidarParticion,
   RES_ResultadoValidarLote,
   RES_ResultadoValidarLotes,
+  RES_CambioCorrelativoTicket,
 } from "./validacion-distribucion.responses";
 import type { RES_TicketBalanzaData } from "../../../service/responses/ticket-balanza";
 
@@ -41,6 +45,50 @@ export const ValidacionDistribucionService = {
     return data.data;
   },
 
+  getLoteDetalle: async (idLote: number): Promise<RES_LotePendiente> => {
+    const { data } = await api.get(`${PATH}/lotes/${idLote}`);
+    return data.data;
+  },
+
+  updateLote: async (
+    idLote: number,
+    payload: DTO_UpdateLote
+  ): Promise<RES_LotePendiente> => {
+    const { data } = await api.put(`${PATH}/lotes/${idLote}`, payload);
+    return data.data;
+  },
+
+  cambiarCorrelativoTicketLote: async (
+    idLote: number,
+    payload: DTO_CambiarCorrelativoTicket
+  ): Promise<RES_CambioCorrelativoTicket> => {
+    const { data } = await api.put(
+      `${PATH}/lotes/${idLote}/ticket-correlativo`,
+      payload
+    );
+    return data.data;
+  },
+
+  cambiarCorrelativoTicketParticion: async (
+    idParticion: number,
+    payload: DTO_CambiarCorrelativoTicket
+  ): Promise<RES_CambioCorrelativoTicket> => {
+    const { data } = await api.put(
+      `${PATH}/particiones/${idParticion}/ticket-correlativo`,
+      payload
+    );
+    return data.data;
+  },
+
+  getPuntosOrigenProveedor: async (
+    idProveedor: number
+  ): Promise<RES_PuntoOrigen[]> => {
+    const { data } = await api.get(
+      `/programar-recepcion/proveedores/${idProveedor}/puntos-origen`
+    );
+    return Array.isArray(data?.data) ? data.data : [];
+  },
+
   getValidarLote: async (idLote: number): Promise<RES_ValidarLote> => {
     const { data } = await api.get(`${PATH}/lotes/${idLote}/validar`);
     return data.data;
@@ -55,9 +103,6 @@ export const ValidacionDistribucionService = {
     idParticion: number
   ): Promise<RES_TicketBalanzaData> => {
     const { data } = await api.get(`${PATH}/particiones/${idParticion}/ticket-balanza`);
-    // El backend responde HTTP 200 con `{success:false, message}` cuando no
-    // encuentra la información: sin esta comprobación `data` sería `null` y
-    // el PDF se renderizaría con datos vacíos.
     if (!data?.success || !data?.data) {
       throw new Error(
         data?.message || "No se encontró la información del ticket de balanza."

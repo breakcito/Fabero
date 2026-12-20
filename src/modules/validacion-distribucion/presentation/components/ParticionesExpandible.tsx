@@ -10,6 +10,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import {
+  IconArrowsSort,
   IconClock,
   IconLock,
   IconLockOpen,
@@ -27,6 +28,7 @@ import type { RES_Particion } from "../../service/validacion-distribucion.respon
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { ModalValidacion } from "../../../../presentation/utils/modal-validacion";
 import { EdicionParticionModal } from "./EdicionParticionModal";
+import { CambiarCorrelativoTicketModal } from "./CambiarCorrelativoTicketModal";
 import { FechaHoraModal } from "./FechaHoraModal";
 import { usePrint } from "../../../../hooks/usePrint";
 import { useNotify } from "../../../../hooks/useNotify";
@@ -39,10 +41,16 @@ import {
 } from "../utils/evaluador-validacion";
 
 interface Props {
-  lote: { id_lote_mineral: number; lote_peso_neto: number };
+  lote: {
+    id_lote_mineral: number;
+    lote_peso_neto: number;
+    esta_valorizado?: boolean;
+    tiene_valorizacion_viva?: boolean;
+  };
+  onTicketReordenado?: () => void;
 }
 
-export const ParticionesExpandible = ({ lote }: Props) => {
+export const ParticionesExpandible = ({ lote, onTicketReordenado }: Props) => {
   const hooks = useParticionesLote(lote.id_lote_mineral, lote.lote_peso_neto);
   const { print, prepare } = usePrint();
   const { notifyError } = useNotify();
@@ -76,6 +84,11 @@ export const ParticionesExpandible = ({ lote }: Props) => {
   };
 
   const [edicionModal, setEdicionModal] = useState<{
+    open: boolean;
+    particion: RES_Particion | null;
+  }>({ open: false, particion: null });
+
+  const [ticketModal, setTicketModal] = useState<{
     open: boolean;
     particion: RES_Particion | null;
   }>({ open: false, particion: null });
@@ -201,6 +214,11 @@ export const ParticionesExpandible = ({ lote }: Props) => {
               const consistente = hooks.esConsistente(p);
               const eliminada = hooks.isEliminada(p);
               const yaValidada = p.esta_validado === true;
+              const loteValorizado =
+                lote.esta_valorizado === true ||
+                lote.tiene_valorizacion_viva === true ||
+                p.lote_esta_valorizado === true ||
+                p.lote_tiene_valorizacion_viva === true;
               const diferencia = round2(
                 (p.peso_inicial ?? 0) -
                   (p.peso_final ?? 0) -
@@ -269,6 +287,27 @@ export const ParticionesExpandible = ({ lote }: Props) => {
                               <IconPrinter size={12} />
                             </ActionIcon>
                           </Tooltip>
+                          <Tooltip
+                            label={
+                              loteValorizado
+                                ? "Lote padre valorizado o con propuesta viva: no se puede cambiar el correlativo"
+                                : "Cambiar correlativo de ticket"
+                            }
+                            withArrow
+                          >
+                            <ActionIcon
+                              variant="subtle"
+                              color="indigo"
+                              size="xs"
+                              onClick={() =>
+                                setTicketModal({ open: true, particion: p })
+                              }
+                              disabled={eliminada || loteValorizado}
+                              aria-label="Cambiar correlativo de ticket"
+                            >
+                              <IconArrowsSort size={12} />
+                            </ActionIcon>
+                          </Tooltip>
                         </>
                       ) : (
                         <Tooltip
@@ -290,7 +329,14 @@ export const ParticionesExpandible = ({ lote }: Props) => {
                           ({formatTn(p.vehiculo_capacidad)})
                         </Text>
                       ) : null}
-                      <Tooltip label="Editar recepción" withArrow>
+                      <Tooltip
+                        label={
+                          loteValorizado
+                            ? "Lote padre valorizado o con propuesta viva: edición bloqueada"
+                            : "Editar recepción"
+                        }
+                        withArrow
+                      >
                         <ActionIcon
                           variant="subtle"
                           color="indigo"
@@ -298,7 +344,7 @@ export const ParticionesExpandible = ({ lote }: Props) => {
                           onClick={() =>
                             setEdicionModal({ open: true, particion: p })
                           }
-                          disabled={eliminada || yaValidada}
+                          disabled={eliminada || yaValidada || loteValorizado}
                         >
                           <IconPencil size={13} />
                         </ActionIcon>
@@ -313,7 +359,7 @@ export const ParticionesExpandible = ({ lote }: Props) => {
                         onAutoAdjust={(field, value) =>
                           hooks.ajustarPeso(p.id, field, value)
                         }
-                        disabled={eliminada || p.es_bloqueado || yaValidada}
+                        disabled={eliminada || p.es_bloqueado || yaValidada || loteValorizado}
                       />
                     </div>
                   </Table.Td>
@@ -335,7 +381,7 @@ export const ParticionesExpandible = ({ lote }: Props) => {
                               value: p.fecha_hora_peso_inicial,
                             })
                           }
-                          disabled={eliminada || p.es_bloqueado || yaValidada}
+                          disabled={eliminada || p.es_bloqueado || yaValidada || loteValorizado}
                         >
                           <IconClock size={13} />
                         </ActionIcon>
@@ -350,7 +396,7 @@ export const ParticionesExpandible = ({ lote }: Props) => {
                         onAutoAdjust={(field, value) =>
                           hooks.ajustarPeso(p.id, field, value)
                         }
-                        disabled={eliminada || p.es_bloqueado || yaValidada}
+                        disabled={eliminada || p.es_bloqueado || yaValidada || loteValorizado}
                       />
                     </div>
                   </Table.Td>
@@ -372,7 +418,7 @@ export const ParticionesExpandible = ({ lote }: Props) => {
                               value: p.fecha_hora_peso_final,
                             })
                           }
-                          disabled={eliminada || p.es_bloqueado || yaValidada}
+                          disabled={eliminada || p.es_bloqueado || yaValidada || loteValorizado}
                         >
                           <IconClock size={13} />
                         </ActionIcon>
@@ -387,7 +433,7 @@ export const ParticionesExpandible = ({ lote }: Props) => {
                         onAutoAdjust={(field, value) =>
                           hooks.ajustarPeso(p.id, field, value)
                         }
-                        disabled={eliminada || p.es_bloqueado || yaValidada}
+                        disabled={eliminada || p.es_bloqueado || yaValidada || loteValorizado}
                         max={lote.lote_peso_neto}
                       />
                     </div>
@@ -411,14 +457,18 @@ export const ParticionesExpandible = ({ lote }: Props) => {
                           : "Hay campos pendientes. Click para ver detalle.";
                       const disabled =
                         eliminada || isValidating || yaValidada;
-                      const tooltipBloquear = yaValidada
-                        ? "Partición validada: no se puede modificar el bloqueo"
-                        : p.es_bloqueado
-                          ? "Desbloquear"
-                          : "Bloquear";
-                      const tooltipEliminar = yaValidada
-                        ? "Partición validada: no se puede eliminar"
-                        : "Eliminar";
+                      const tooltipBloquear = loteValorizado
+                        ? "Lote padre valorizado o con propuesta viva: no se puede modificar"
+                        : yaValidada
+                          ? "Partición validada: no se puede modificar el bloqueo"
+                          : p.es_bloqueado
+                            ? "Desbloquear"
+                            : "Bloquear";
+                      const tooltipEliminar = loteValorizado
+                        ? "Lote padre valorizado o con propuesta viva: no se puede eliminar"
+                        : yaValidada
+                          ? "Partición validada: no se puede eliminar"
+                          : "Eliminar";
                       return (
                         <Group gap={4} justify="center" wrap="nowrap">
                           <Tooltip label={tooltip} withArrow>
@@ -441,7 +491,7 @@ export const ParticionesExpandible = ({ lote }: Props) => {
                               variant="subtle"
                               size="xs"
                               onClick={() => hooks.toggleBloqueo(p)}
-                              disabled={eliminada || yaValidada}
+                              disabled={eliminada || yaValidada || loteValorizado}
                               aria-label="Bloquear"
                             >
                               {p.es_bloqueado ? (
@@ -457,7 +507,7 @@ export const ParticionesExpandible = ({ lote }: Props) => {
                               variant="subtle"
                               size="xs"
                               onClick={() => setConfirmEliminar(p)}
-                              disabled={eliminada || yaValidada}
+                              disabled={eliminada || yaValidada || loteValorizado}
                               aria-label="Eliminar"
                             >
                               <IconTrash size={13} />
@@ -481,6 +531,22 @@ export const ParticionesExpandible = ({ lote }: Props) => {
           particion={edicionModal.particion}
           onSaved={(actualizadas) => {
             hooks.reemplazarParticiones(actualizadas);
+          }}
+        />
+      )}
+
+      {ticketModal.open && ticketModal.particion && ticketModal.particion.ticket_correlativo && (
+        <CambiarCorrelativoTicketModal
+          opened={ticketModal.open}
+          onClose={() => setTicketModal({ open: false, particion: null })}
+          tipo="particion"
+          idEntidad={ticketModal.particion.id}
+          etiquetaEntidad={`partición ${ticketModal.particion.correlativo}`}
+          ticketCorrelativoActual={ticketModal.particion.ticket_correlativo}
+          ticketNumeroActual={ticketModal.particion.ticket_numero_correlativo}
+          onChanged={() => {
+            void hooks.cargar(true);
+            onTicketReordenado?.();
           }}
         />
       )}

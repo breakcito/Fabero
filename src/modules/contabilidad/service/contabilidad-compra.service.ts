@@ -6,6 +6,7 @@ import type {
   REQ_AnularPago,
   REQ_AprobarComprobante,
   REQ_CrearComprobante,
+  REQ_EditarComprobanteCompra,
   REQ_FiltroComprobantes,
   REQ_GestionarEvidenciasComprobante,
   REQ_RegistrarNotaComprobante,
@@ -114,6 +115,17 @@ export const ContabilidadCompraService = {
     return data;
   },
 
+  editarComprobante: async (
+    id: number,
+    payload: REQ_EditarComprobanteCompra,
+  ): Promise<IRespuesta<RES_ComprobanteCompra>> => {
+    const { data } = await api.put<IRespuesta<RES_ComprobanteCompra>>(
+      `${basePath}/comprobantes/${id}`,
+      payload,
+    );
+    return data;
+  },
+
   aprobarComprobante: async (
     id: number,
     payload: REQ_AprobarComprobante,
@@ -129,9 +141,23 @@ export const ContabilidadCompraService = {
     id: number,
     payload: REQ_AnularComprobante,
   ): Promise<IRespuesta<RES_ComprobanteCompra>> => {
+    const formData = new FormData();
+    formData.append("motivo", payload.motivo);
+    if (payload.codigo_nota) {
+      formData.append("codigo_nota", payload.codigo_nota);
+    }
+    if (payload.fecha_emision_nota) {
+      formData.append("fecha_emision_nota", payload.fecha_emision_nota);
+    }
+    if (payload.documentos_nota && payload.documentos_nota.length > 0) {
+      payload.documentos_nota.forEach((file) => {
+        formData.append("documentos_nota[]", file);
+      });
+    }
     const { data } = await api.post<IRespuesta<RES_ComprobanteCompra>>(
       `${basePath}/comprobantes/${id}/anular`,
-      payload,
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } },
     );
     return data;
   },
@@ -215,11 +241,29 @@ export const ContabilidadCompraService = {
   ): Promise<IRespuesta<{ nota: RES_ComprobanteNota; comprobante: RES_ComprobanteCompra }>> => {
     const formData = new FormData();
     formData.append("tipo", payload.tipo);
-    formData.append("monto", String(payload.monto));
+    formData.append("monto", String(payload.monto ?? 0));
     formData.append("motivo", payload.motivo);
     formData.append("fecha_emision", payload.fecha_emision);
+    if (payload.sentido) {
+      formData.append("sentido", payload.sentido);
+    }
     if (payload.codigo_nota) {
       formData.append("codigo_nota", payload.codigo_nota);
+    }
+    if (payload.serie) {
+      formData.append("serie", payload.serie);
+    }
+    if (payload.numero) {
+      formData.append("numero", payload.numero);
+    }
+    if (payload.fecha_emision_comprobante) {
+      formData.append("fecha_emision_comprobante", payload.fecha_emision_comprobante);
+    }
+    if (payload.tipo_cambio_venta != null) {
+      formData.append("tipo_cambio_venta", String(payload.tipo_cambio_venta));
+    }
+    if (payload.motivo_refacturacion) {
+      formData.append("motivo_refacturacion", payload.motivo_refacturacion);
     }
     if (payload.documentos && payload.documentos.length > 0) {
       payload.documentos.forEach((file) => {

@@ -53,6 +53,7 @@ export const RecepcionMineralPage = () => {
     loading,
     setSelectedRecepcion,
     validarCampo,
+    actualizarTipoIngreso,
     deletingLoteId,
     closingProcesoId,
     iniciarProceso,
@@ -618,13 +619,21 @@ export const RecepcionMineralPage = () => {
                               color={
                                 ru.tipo_ingreso === "Despacho de Mineral"
                                   ? "yellow"
-                                  : "teal"
+                                  : ru.tipo_ingreso === "Otros Servicios"
+                                    ? "blue"
+                                    : ru.tipo_ingreso === "Recepción de Mineral"
+                                      ? "teal"
+                                      : "gray"
                               }
                               className="text-white"
                             >
                               {ru.tipo_ingreso === "Despacho de Mineral"
                                 ? "Despacho"
-                                : "Recepción"}
+                                : ru.tipo_ingreso === "Otros Servicios"
+                                  ? "Otros Serv."
+                                  : ru.tipo_ingreso === "Recepción de Mineral"
+                                    ? "Recepción"
+                                    : "Sin asignar"}
                             </Badge>
                           </Group>
                         </div>
@@ -742,6 +751,7 @@ export const RecepcionMineralPage = () => {
                           onDetalleUpdated={(actualizado) => {
                             actualizarDetalleDistribucion(ru.id, actualizado);
                           }}
+                          actualizarTipoIngreso={actualizarTipoIngreso}
                           cerrarProceso={cerrarProceso}
                           closingProcesoId={closingProcesoId}
                         />
@@ -762,6 +772,7 @@ export const RecepcionMineralPage = () => {
                         deletingLoteId={deletingLoteId}
                         closingProcesoId={closingProcesoId}
                         validarCampo={validarCampo}
+                        actualizarTipoIngreso={actualizarTipoIngreso}
                         eliminarLote={eliminarLote}
                         printTicketBalanza={printTicketBalanza}
                         printTicketBalanzaParticion={printTicketBalanzaParticion}
@@ -813,6 +824,21 @@ export const RecepcionMineralPage = () => {
           <ModalPesoInicial
             lote={activeParticionPesoInicial.lotePadre}
             targetIdOverride={activeParticionPesoInicial.particion.id}
+            idClienteDefault={
+              enProcesoList.find(
+                (r) => r.id === activeParticionPesoInicial.particion.id_recepcion_unidad,
+              )?.clientes?.[0]?.id_cliente ?? null
+            }
+            guiaRemitenteInicial={
+              enProcesoList.find(
+                (r) => r.id === activeParticionPesoInicial.particion.id_recepcion_unidad,
+              )?.guia_remitente ?? null
+            }
+            guiaTransportistaInicial={
+              enProcesoList.find(
+                (r) => r.id === activeParticionPesoInicial.particion.id_recepcion_unidad,
+              )?.guia_transportista ?? null
+            }
             onCancel={() => setActiveParticionPesoInicial(null)}
             onSubmit={handleParticionPesoInicial}
           />
@@ -832,6 +858,21 @@ export const RecepcionMineralPage = () => {
           <ModalPesoFinal
             lote={activeParticionPesoFinal.lotePadre}
             targetIdOverride={activeParticionPesoFinal.particion.id}
+            idClienteDefault={
+              enProcesoList.find(
+                (r) => r.id === activeParticionPesoFinal.particion.id_recepcion_unidad,
+              )?.clientes?.[0]?.id_cliente ?? null
+            }
+            guiaRemitenteInicial={
+              enProcesoList.find(
+                (r) => r.id === activeParticionPesoFinal.particion.id_recepcion_unidad,
+              )?.guia_remitente ?? null
+            }
+            guiaTransportistaInicial={
+              enProcesoList.find(
+                (r) => r.id === activeParticionPesoFinal.particion.id_recepcion_unidad,
+              )?.guia_transportista ?? null
+            }
             onCancel={() => setActiveParticionPesoFinal(null)}
             onSubmit={handleParticionPesoFinal}
           />
@@ -849,6 +890,18 @@ export const RecepcionMineralPage = () => {
         >
           <ModalPesoInicial
             lote={activeLotePesoInicial}
+            idClienteDefault={
+              enProcesoList.find((r) => r.id === activeLotePesoInicial.id_recepcion_unidad)
+                ?.clientes?.[0]?.id_cliente ?? null
+            }
+            guiaRemitenteInicial={
+              enProcesoList.find((r) => r.id === activeLotePesoInicial.id_recepcion_unidad)
+                ?.guia_remitente ?? null
+            }
+            guiaTransportistaInicial={
+              enProcesoList.find((r) => r.id === activeLotePesoInicial.id_recepcion_unidad)
+                ?.guia_transportista ?? null
+            }
             onCancel={() => setActiveLotePesoInicial(null)}
             onSubmit={async (loteId, dto) => {
               // El lote puede recién haberse creado y el listado todavía
@@ -890,6 +943,18 @@ export const RecepcionMineralPage = () => {
         >
           <ModalPesoFinal
             lote={activeLotePesoFinal}
+            idClienteDefault={
+              enProcesoList.find((r) => r.id === activeLotePesoFinal.id_recepcion_unidad)
+                ?.clientes?.[0]?.id_cliente ?? null
+            }
+            guiaRemitenteInicial={
+              enProcesoList.find((r) => r.id === activeLotePesoFinal.id_recepcion_unidad)
+                ?.guia_remitente ?? null
+            }
+            guiaTransportistaInicial={
+              enProcesoList.find((r) => r.id === activeLotePesoFinal.id_recepcion_unidad)
+                ?.guia_transportista ?? null
+            }
             onCancel={() => setActiveLotePesoFinal(null)}
             onSubmit={async (loteId, dto) => {
               const ru = enProcesoList.find((r) =>
@@ -919,6 +984,11 @@ export const RecepcionMineralPage = () => {
           setSelectedRecepcionIdForLote(null);
         }}
         empresasTitulares={empresasTitulares}
+        tipoIngresoUnidad={
+          selectedRecepcionIdForLote
+            ? (enProcesoList.find((r) => r.id === selectedRecepcionIdForLote)?.tipo_ingreso ?? null)
+            : null
+        }
         onConfirm={async (condicion, idEmpresa, flags) => {
           const idRecepcion = selectedRecepcionIdForLote;
           setCondicionModalOpen(false);

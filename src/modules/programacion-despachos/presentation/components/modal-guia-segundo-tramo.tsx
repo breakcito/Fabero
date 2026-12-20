@@ -21,6 +21,7 @@ import {
 import {
   IconCalendar,
   IconFileText,
+  IconMapPin,
   IconTrash,
   IconUpload,
 } from "@tabler/icons-react";
@@ -32,6 +33,8 @@ import { MOTIVO_TRASLADO_OPTIONS } from "../../../../shared/enums/_generic/motiv
 import type { MotivoTraslado } from "../../../../shared/enums/_generic/motivo-traslado";
 import { useGuiaSegundoTramo } from "../../hooks/useGuiaSegundoTramo";
 import { AuxService } from "../../../../service/auxiliar.service";
+import { PlantasDestinoService } from "../../../plantas-destino/service/plantas-destino.service";
+import type { RES_PuntoLlegadaCliente } from "../../../plantas-destino/service/plantas-destino.responses";
 import type { RES_Empresa } from "../../../../service/responses/empresa";
 import type {
   GuiaSegundoTramo,
@@ -43,6 +46,10 @@ interface Props {
   idDistribucion: number;
   /** Guia existente si la distribucion ya tiene una. Si es null, modo "registrar". */
   guia: GuiaSegundoTramo | null;
+  /** Cliente del despacho para cargar sus puntos de destino (punto_guia). */
+  idCliente?: number | null;
+  /** Punto de destino por defecto heredado del despacho. */
+  idPuntoDestinoDefault?: number | null;
   /** Correlativo/distribucion info para mostrar en el modal. */
   contexto?: {
     distribucionId: number;
@@ -111,6 +118,8 @@ export const ModalGuiaSegundoTramo = ({
   opened,
   idDistribucion,
   guia,
+  idCliente,
+  idPuntoDestinoDefault,
   contexto,
   onClose,
   onSaved,
@@ -119,6 +128,9 @@ export const ModalGuiaSegundoTramo = ({
 
   // ---- estado del formulario
   const [motivoTraslado, setMotivoTraslado] = useState<string | null>(null);
+  const [idPuntoDestino, setIdPuntoDestino] = useState<string | null>(null);
+  const [puntosDestino, setPuntosDestino] = useState<RES_PuntoLlegadaCliente[]>([]);
+  const [loadingPuntos, setLoadingPuntos] = useState(false);
   const [fechaInicioTraslado, setFechaInicioTraslado] = useState<string | null>(
     null,
   );
@@ -203,6 +215,13 @@ export const ModalGuiaSegundoTramo = ({
       if (guiaActual) {
         setEsEdicion(true);
         setMotivoTraslado(guiaActual.motivo_traslado ?? null);
+        setIdPuntoDestino(
+          guiaActual.id_punto_destino != null
+            ? String(guiaActual.id_punto_destino)
+            : idPuntoDestinoDefault != null
+              ? String(idPuntoDestinoDefault)
+              : null,
+        );
         setFechaInicioTraslado(
           isoToDateInput(guiaActual.fecha_inicio_traslado),
         );
@@ -228,6 +247,9 @@ export const ModalGuiaSegundoTramo = ({
       } else {
         setEsEdicion(false);
         setMotivoTraslado(null);
+        setIdPuntoDestino(
+          idPuntoDestinoDefault != null ? String(idPuntoDestinoDefault) : null,
+        );
         setFechaInicioTraslado(todayIso());
         setFechaEmision(todayIso());
         setFechaEnPlanta(todayIso());
@@ -260,6 +282,26 @@ export const ModalGuiaSegundoTramo = ({
       .finally(() => {
         if (!cancelled) setLoadingCatalogos(false);
       });
+
+    if (idCliente) {
+      setLoadingPuntos(true);
+      PlantasDestinoService.getPuntosLlegada(idCliente)
+        .then((lista) => {
+          if (cancelled) return;
+          const activos = (Array.isArray(lista) ? lista : []).filter(
+            (p) => p.estado !== "Eliminado",
+          );
+          setPuntosDestino(activos);
+        })
+        .catch(() => {
+          if (!cancelled) setPuntosDestino([]);
+        })
+        .finally(() => {
+          if (!cancelled) setLoadingPuntos(false);
+        });
+    } else {
+      setPuntosDestino([]);
+    }
 
     void cargar();
 
@@ -444,6 +486,7 @@ export const ModalGuiaSegundoTramo = ({
     }
 
     const idRemitenteNum = remitenteId ? Number(remitenteId) : null;
+    const idPuntoDestinoNum = idPuntoDestino ? Number(idPuntoDestino) : null;
     const tipoRemitente: "EMPRESA" | "PLANTA_DESTINO" | null =
       idRemitenteNum !== null
         ? esPlantaDestinoRemitente
@@ -471,6 +514,7 @@ export const ModalGuiaSegundoTramo = ({
           guia_remitente: guiaRemitenteTrim,
           guia_transportista: numeroGuiaTransportista,
           sin_guia_transportista: sinGuiaTransportista,
+          id_punto_destino: idPuntoDestinoNum,
           id_remitente: idRemitenteNum,
           tipo_remitente: tipoRemitente,
           documento_guia_remitente: documentoRemitente,
@@ -495,6 +539,7 @@ export const ModalGuiaSegundoTramo = ({
           guia_remitente: guiaRemitenteTrim,
           guia_transportista: numeroGuiaTransportista,
           sin_guia_transportista: sinGuiaTransportista,
+          id_punto_destino: idPuntoDestinoNum,
           id_remitente: idRemitenteNum,
           tipo_remitente: tipoRemitente,
           documento_guia_remitente: documentoRemitente,
@@ -775,6 +820,42 @@ export const ModalGuiaSegundoTramo = ({
                 </Input.Wrapper>
               </Grid.Col>
             </Grid>
+
+            <Divider className="border-zinc-800/80" />
+
+            {/* ========== 2b. Punto de destino del cliente (opcional) ========== */}
+            <Select
+              label="Punto de destino (opcional):"
+              placeholder={
+                !idCliente
+                  ? "Cliente no especificado"
+                  : loadingPuntos
+                    ? "Cargando puntos de destino..."
+                    : puntosDestino.length === 0
+                      ? "El cliente no tiene puntos de llegada registrados"
+                      : "Seleccione punto de destino"
+              }
+              data={puntosDestino.map((p) => {
+                const ubigeo = [p.departamento, p.provincia, p.distrito]
+                  .filter(Boolean)
+                  .join(" / ");
+                return {
+                  value: String(p.id),
+                  label: ubigeo ? `${p.direccion} (${ubigeo})` : p.direccion,
+                };
+              })}
+              value={idPuntoDestino}
+              onChange={setIdPuntoDestino}
+              leftSection={<IconMapPin size={14} className="text-zinc-500" />}
+              rightSection={loadingPuntos ? <Loader size={14} /> : undefined}
+              disabled={!idCliente || loadingPuntos}
+              searchable
+              clearable
+              radius="lg"
+              size="xs"
+              classNames={fieldClasses}
+              comboboxProps={{ withinPortal: true }}
+            />
 
             <Divider className="border-zinc-800/80" />
 

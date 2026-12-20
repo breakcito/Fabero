@@ -20,6 +20,7 @@ export const useComprobantesVenta = () => {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [anulandoId, setAnulandoId] = useState<number | null>(null);
+  const [marcandoPagadoId, setMarcandoPagadoId] = useState<number | null>(null);
 
   const cargarComprobantes = useCallback(
     async (showLoader = true) => {
@@ -93,6 +94,26 @@ export const useComprobantesVenta = () => {
     }
   };
 
+  const marcarPagado = async (id: number): Promise<boolean> => {
+    setMarcandoPagadoId(id);
+    try {
+      const res = await ContabilidadVentaService.marcarPagado(id);
+      if (res.success) {
+        notifySuccess("Comprobante de venta marcado como Pagado.");
+        await cargarComprobantes(false);
+        return true;
+      }
+      notifyError(res.message || "Error al marcar comprobante como Pagado.");
+      return false;
+    } catch (e: unknown) {
+      console.error("Error al marcar comprobante como Pagado:", e);
+      notifyError("Error al marcar comprobante como Pagado.");
+      return false;
+    } finally {
+      setMarcandoPagadoId(null);
+    }
+  };
+
   return {
     idPlantaFiltro,
     setIdPlantaFiltro,
@@ -105,9 +126,11 @@ export const useComprobantesVenta = () => {
     loading,
     comprobantes,
     anulandoId,
+    marcandoPagadoId,
     submitting,
     cargarComprobantes,
     crearComprobante,
     anularComprobante,
+    marcarPagado,
   };
 };

@@ -11,7 +11,7 @@ import {
   IconHistory,
   IconCalendarTime,
 } from "@tabler/icons-react";
-import { Badge, Tooltip, ActionIcon, Loader } from "@mantine/core";
+import { Badge, Tooltip, ActionIcon, Loader, Button, TextInput, Group } from "@mantine/core";
 import { TipoOrigen } from "../../../../shared/enums/_generic/tipo-origen";
 import type {
   LoteCierreResponse,
@@ -27,7 +27,6 @@ import type {
 import type { RES_CambiosLog } from "../../../../service/responses/_generic/cambios-log";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { CambiosLogViewer } from "../../../../presentation/utils/cambios-log-viewer";
-import { decimalAPorcentajeRedondeado } from "../utils/porcentaje";
 import { CellInput } from "./cell-input";
 import { BotonEvidenciaAnalisis } from "./boton-evidencia-analisis";
 import { ModalDocumentosAnalisis } from "./modal-documentos-analisis";
@@ -58,6 +57,8 @@ interface TablaCierreLeyesProps {
   onCargarMuestrasAsociadas?: (idGrupo: number) => Promise<MuestraAsociadaResponse[]>;
   onConfirmarLote?: (idLote: number, conValorComercial: boolean) => Promise<boolean>;
   confirmandoLote?: Record<number, boolean>;
+  onActualizarFechaMuestreo?: (idLote: number, fechaMuestreo: string | null) => Promise<boolean>;
+  actualizandoFechaMuestreo?: Record<number, boolean>;
   onAsociarMuestrasMultiples?: (idsMuestraExterna: number[], idGrupo: number) => Promise<boolean>;
   onAsociarAGrupo?: (idMuestraExterna: number, idGrupo: number) => Promise<boolean>;
   /** Grupos marcados para imprimir juntos (deben ser del mismo proveedor). */
@@ -264,6 +265,8 @@ export const TablaCierreLeyes = ({
   onCargarMuestrasAsociadas,
   onConfirmarLote,
   confirmandoLote,
+  onActualizarFechaMuestreo,
+  actualizandoFechaMuestreo,
   onAsociarMuestrasMultiples,
   onAsociarAGrupo,
   gruposSeleccionados = [],
@@ -294,6 +297,23 @@ export const TablaCierreLeyes = ({
   const [modalConfirmarLote, setModalConfirmarLote] = useState<LoteCierreResponse | null>(null);
   const [valorComercialElegido, setValorComercialElegido] = useState<boolean>(true);
   const [guardandoValor, setGuardandoValor] = useState<boolean>(false);
+
+  const [modalFechaMuestreoLote, setModalFechaMuestreoLote] = useState<LoteCierreResponse | null>(null);
+  const [fechaMuestreoDraft, setFechaMuestreoDraft] = useState<string>("");
+
+  const handleAbrirFechaMuestreo = (lote: LoteCierreResponse) => {
+    setModalFechaMuestreoLote(lote);
+    setFechaMuestreoDraft(lote.fecha_muestreo ? lote.fecha_muestreo.slice(0, 10) : "");
+  };
+
+  const handleGuardarFechaMuestreo = async () => {
+    if (!modalFechaMuestreoLote || !onActualizarFechaMuestreo) return;
+    const fechaEnviar = fechaMuestreoDraft.trim() !== "" ? fechaMuestreoDraft.trim() : null;
+    const ok = await onActualizarFechaMuestreo(modalFechaMuestreoLote.id, fechaEnviar);
+    if (ok) {
+      setModalFechaMuestreoLote(null);
+    }
+  };
 
   const [confirmDropData, setConfirmDropData] = useState<{
     gaId: number;
@@ -434,10 +454,10 @@ export const TablaCierreLeyes = ({
             {/* Sub-Cabecera */}
             <tr className="bg-zinc-900/90 border-b border-zinc-800 text-[9px] font-bold tracking-wider text-zinc-400 uppercase">
               <th className="p-1.5 border-r border-zinc-800 text-center w-[13%] min-w-33">Origen</th>
-              <th className="p-1.5 border-r border-zinc-800 text-center w-[10%] min-w-24">NWAU (Oro)</th>
-              <th className="p-1.5 border-r border-zinc-800 text-center w-[8%] min-w-19 text-indigo-300">Promedio</th>
-              <th className="p-1.5 border-r border-zinc-800 text-center w-[10%] min-w-24">NWAG (Plata)</th>
-              <th className="p-1.5 border-r border-zinc-800 text-center w-[8%] min-w-19 text-indigo-300">Promedio</th>
+              <th className="p-1.5 border-r border-zinc-800 text-center w-[10%] min-w-24">NWAU Oro (oz/tc)</th>
+              <th className="p-1.5 border-r border-zinc-800 text-center w-[8%] min-w-19 text-indigo-300">Promedio (oz/tc)</th>
+              <th className="p-1.5 border-r border-zinc-800 text-center w-[10%] min-w-24">NWAG Plata (oz/tc)</th>
+              <th className="p-1.5 border-r border-zinc-800 text-center w-[8%] min-w-19 text-indigo-300">Promedio (oz/tc)</th>
               <th className="p-1.5 border-r border-zinc-800 text-center w-[5%] min-w-18">Humedad (%)</th>
               <th className="p-1.5 text-center w-[6%] min-w-21">Recuperación (%)</th>
             </tr>
@@ -482,6 +502,35 @@ export const TablaCierreLeyes = ({
                           disabled={confirmandoLote?.[lote.id]}
                           onClick={() => handleAbrirConfirmarValor(lote)}
                         />
+                      )}
+
+                      {onActualizarFechaMuestreo ? (
+                        <Tooltip label="Clic para editar la fecha de muestreo del lote" withArrow>
+                          <button
+                            type="button"
+                            disabled={Boolean(actualizandoFechaMuestreo?.[lote.id])}
+                            onClick={() => handleAbrirFechaMuestreo(lote)}
+                            className={`text-[10px] font-medium px-2 py-0.5 rounded-full border transition-all cursor-pointer flex items-center gap-1 disabled:opacity-50 ${
+                              lote.fecha_muestreo
+                                ? "bg-zinc-900/80 border-zinc-700 text-cyan-300 hover:border-cyan-500/70 hover:text-cyan-200"
+                                : "bg-zinc-900/60 border-dashed border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
+                            }`}
+                          >
+                            <IconCalendarTime size={11} className="shrink-0" />
+                            <span>
+                              {lote.fecha_muestreo && dayjs(lote.fecha_muestreo).isValid()
+                                ? `Muestreo: ${dayjs(lote.fecha_muestreo).format("DD/MM/YYYY")}`
+                                : "Sin fecha muestreo"}
+                            </span>
+                          </button>
+                        </Tooltip>
+                      ) : (
+                        lote.fecha_muestreo && dayjs(lote.fecha_muestreo).isValid() && (
+                          <span className="text-[10px] text-zinc-400 flex items-center gap-1">
+                            <IconCalendarTime size={11} />
+                            Muestreo: {dayjs(lote.fecha_muestreo).format("DD/MM/YYYY")}
+                          </span>
+                        )
                       )}
 
                       <button
@@ -1014,11 +1063,11 @@ export const TablaCierreLeyes = ({
                                 >
                                   <div>
                                     <CellInput
-                                      initialValue={
-                                        decimalAPorcentajeRedondeado(leyHumedadGrupo.valor) ?? 0
-                                      }
+                                      initialValue={leyHumedadGrupo.valor}
                                       initialChecked={false}
                                       hideCheckbox
+                                      min={0}
+                                      max={100}
                                       disabled={
                                         ga.tiene_propuesta_oro ||
                                         ga.tiene_propuesta_plata ||
@@ -1060,11 +1109,11 @@ export const TablaCierreLeyes = ({
                                 >
                                   <div>
                                     <CellInput
-                                      initialValue={
-                                        decimalAPorcentajeRedondeado(leyRecuperacionGrupo.valor) ?? 0
-                                      }
+                                      initialValue={leyRecuperacionGrupo.valor}
                                       initialChecked={false}
                                       hideCheckbox
+                                      min={0}
+                                      max={100}
                                       disabled={
                                         ga.tiene_propuesta_oro ||
                                         ga.tiene_propuesta_plata ||
@@ -1220,6 +1269,84 @@ export const TablaCierreLeyes = ({
                 ))}
               </div>
             )}
+          </div>
+        </ModalEstandar>
+      )}
+
+      {/* Modal Editar Fecha de Muestreo del Lote */}
+      {modalFechaMuestreoLote !== null && (
+        <ModalEstandar
+          opened={true}
+          close={() => {
+            if (!actualizandoFechaMuestreo?.[modalFechaMuestreoLote.id]) {
+              setModalFechaMuestreoLote(null);
+            }
+          }}
+          validateClose={
+            fechaMuestreoDraft !== (modalFechaMuestreoLote.fecha_muestreo?.slice(0, 10) ?? "")
+          }
+          title={
+            <div className="flex items-center gap-2 text-cyan-400 font-semibold text-sm">
+              <IconCalendarTime size={17} />
+              <span>Fecha de Muestreo</span>
+            </div>
+          }
+          size="xs"
+        >
+          <div className="space-y-3">
+            <div className="px-3 py-2 rounded-xl bg-zinc-900/70 border border-zinc-800 text-xs flex items-center justify-between gap-2">
+              <span className="text-zinc-400">Lote:</span>
+              <span className="font-mono font-bold text-indigo-200">
+                {modalFechaMuestreoLote.correlativo}
+              </span>
+            </div>
+
+            <TextInput
+              type="date"
+              label="Fecha de muestreo"
+              value={fechaMuestreoDraft}
+              onChange={(e) => setFechaMuestreoDraft(e.currentTarget.value)}
+              disabled={Boolean(actualizandoFechaMuestreo?.[modalFechaMuestreoLote.id])}
+              size="xs"
+              radius="lg"
+              classNames={{
+                input: "bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500",
+                label: "text-zinc-300 mb-1 font-medium text-xs",
+              }}
+            />
+
+            <Group justify="flex-end" gap="xs" pt="xs">
+              {fechaMuestreoDraft && (
+                <Button
+                  variant="subtle"
+                  color="gray"
+                  size="xs"
+                  radius="lg"
+                  disabled={Boolean(actualizandoFechaMuestreo?.[modalFechaMuestreoLote.id])}
+                  onClick={() => setFechaMuestreoDraft("")}
+                >
+                  Limpiar
+                </Button>
+              )}
+              <Button
+                variant="default"
+                size="xs"
+                radius="lg"
+                disabled={Boolean(actualizandoFechaMuestreo?.[modalFechaMuestreoLote.id])}
+                onClick={() => setModalFechaMuestreoLote(null)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                color="cyan"
+                size="xs"
+                radius="lg"
+                loading={Boolean(actualizandoFechaMuestreo?.[modalFechaMuestreoLote.id])}
+                onClick={handleGuardarFechaMuestreo}
+              >
+                Guardar Fecha
+              </Button>
+            </Group>
           </div>
         </ModalEstandar>
       )}

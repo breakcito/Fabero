@@ -1,6 +1,19 @@
 import { useState, useMemo } from "react";
-import { Button, Badge, ActionIcon, Group, Tooltip, TextInput } from "@mantine/core";
-import { PlusIcon, PencilSquareIcon, CheckCircleIcon, XCircleIcon, MagnifyingGlassIcon, BuildingOffice2Icon } from "@heroicons/react/24/outline";
+import {
+  Button,
+  Badge,
+  ActionIcon,
+  Group,
+  Tooltip,
+  TextInput,
+} from "@mantine/core";
+import {
+  PlusIcon,
+  PencilSquareIcon,
+  CheckCircleIcon,
+  XCircleIcon,
+  MagnifyingGlassIcon,
+} from "@heroicons/react/24/outline";
 
 import { useTitlePage } from "../../../hooks/useTitlePage";
 import { useCondicionesComercialesPlanta } from "../hooks/useCondicionesComercialesPlanta";
@@ -16,7 +29,7 @@ import type {
 type PlantaItem = { id: number; ruc: string; razon_social: string };
 
 export const CondicionesComercialesPlantaPage = () => {
-  useTitlePage("Condiciones Comerciales Planta");
+  useTitlePage("Condiciones Comerciales de Clientes");
 
   const {
     plantas,
@@ -48,10 +61,15 @@ export const CondicionesComercialesPlantaPage = () => {
   };
 
   const handleSubmitModal = async (
-    data: DTO_CrearCondicionComercialPlanta | DTO_ActualizarCondicionComercialPlanta,
+    data:
+      | DTO_CrearCondicionComercialPlanta
+      | DTO_ActualizarCondicionComercialPlanta,
   ): Promise<boolean> => {
     if (condicionEditar) {
-      return await actualizarCondicion(condicionEditar.id, data as DTO_ActualizarCondicionComercialPlanta);
+      return await actualizarCondicion(
+        condicionEditar.id,
+        data as DTO_ActualizarCondicionComercialPlanta,
+      );
     }
     const crearPayload = data as DTO_CrearCondicionComercialPlanta;
     const ok = await crearCondicion(crearPayload);
@@ -89,7 +107,7 @@ export const CondicionesComercialesPlantaPage = () => {
         title: "RUC",
         width: 105,
         render: (p: PlantaItem) => (
-          <span className="font-mono text-zinc-300 text-[11px]">{p.ruc || "—"}</span>
+          <span className="text-xs">{p.ruc || "—"}</span>
         ),
       },
       {
@@ -130,7 +148,7 @@ export const CondicionesComercialesPlantaPage = () => {
       },
       {
         accessor: "ley_inicio",
-        title: "Ley Inicio",
+        title: "Ley Inicio (oz/tc)",
         textAlign: "center" as const,
         render: (r: RES_CondicionComercialPlanta) => (
           <span className="font-mono text-zinc-300">
@@ -140,7 +158,7 @@ export const CondicionesComercialesPlantaPage = () => {
       },
       {
         accessor: "ley_fin",
-        title: "Ley Final",
+        title: "Ley Final (oz/tc)",
         textAlign: "center" as const,
         render: (r: RES_CondicionComercialPlanta) => (
           <span className="font-mono text-zinc-300">
@@ -160,7 +178,7 @@ export const CondicionesComercialesPlantaPage = () => {
       },
       {
         accessor: "recuperacion",
-        title: "Recuperación",
+        title: "Recuperación (%)",
         textAlign: "center" as const,
         render: (r: RES_CondicionComercialPlanta) => (
           <span className="font-mono text-indigo-300">
@@ -184,7 +202,9 @@ export const CondicionesComercialesPlantaPage = () => {
         textAlign: "center" as const,
         render: (r: RES_CondicionComercialPlanta) => (
           <span className="font-mono text-amber-400">
-            {r.riesgo_comercial !== null ? `$${r.riesgo_comercial.toFixed(3)}` : "—"}
+            {r.riesgo_comercial !== null
+              ? `$${r.riesgo_comercial.toFixed(3)}`
+              : "—"}
           </span>
         ),
       },
@@ -194,7 +214,7 @@ export const CondicionesComercialesPlantaPage = () => {
         render: (r: RES_CondicionComercialPlanta) =>
           r.observacion ? (
             <Tooltip label={r.observacion} multiline w={320} withArrow>
-              <span className="truncate block max-w-[220px] text-[11px] text-zinc-400">
+              <span className="truncate block max-w-55 text-[11px] text-zinc-400">
                 {r.observacion}
               </span>
             </Tooltip>
@@ -238,7 +258,11 @@ export const CondicionesComercialesPlantaPage = () => {
               </Tooltip>
 
               <Tooltip
-                label={r.estado === EstadoBase.Activo ? "Inactivar condición" : "Activar condición"}
+                label={
+                  r.estado === EstadoBase.Activo
+                    ? "Inactivar condición"
+                    : "Activar condición"
+                }
                 withArrow
                 position="top"
               >
@@ -270,25 +294,18 @@ export const CondicionesComercialesPlantaPage = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Panel Izquierdo: Tabla de Plantas */}
         <div className="lg:col-span-4 border border-zinc-800 rounded-2xl bg-zinc-900/20 backdrop-blur-md shadow-2xl p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold text-zinc-200 uppercase tracking-wider flex items-center gap-1.5">
-              <BuildingOffice2Icon className="w-4 h-4 text-indigo-400" />
-              Lista de Plantas Destino
-            </h2>
-            <Badge variant="light" color="indigo" size="xs" radius="md">
-              {plantasFiltradas.length}
-            </Badge>
-          </div>
-
           <TextInput
             placeholder="Buscar por RUC o Razón Social..."
             value={searchPlanta}
             onChange={(e) => setSearchPlanta(e.target.value)}
-            leftSection={<MagnifyingGlassIcon className="w-4 h-4 text-zinc-500" />}
+            leftSection={
+              <MagnifyingGlassIcon className="w-4 h-4 text-zinc-500" />
+            }
             size="xs"
             radius="lg"
             classNames={{
-              input: "bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-300 transition-all h-8.5 rounded-xl text-xs",
+              input:
+                "bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-300 transition-all h-8.5 rounded-xl text-xs",
             }}
           />
 
@@ -299,7 +316,9 @@ export const CondicionesComercialesPlantaPage = () => {
             loading={loadingPlantas}
             initialPageSize={10}
             noRecordsText="No se encontraron plantas destino."
-            onRowClick={({ record }: { record: PlantaItem }) => setIdPlantaSeleccionada(record.id)}
+            onRowClick={({ record }: { record: PlantaItem }) =>
+              setIdPlantaSeleccionada(record.id)
+            }
             rowClassName={({ id }: PlantaItem) =>
               id === idPlantaSeleccionada
                 ? "!bg-indigo-600/30 !text-indigo-200 font-semibold border-l-4 border-indigo-500 cursor-pointer"
@@ -313,7 +332,7 @@ export const CondicionesComercialesPlantaPage = () => {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-zinc-800/80 pb-3">
             <h2 className="text-xs font-bold text-zinc-200 uppercase tracking-wider">
               Condiciones Comerciales de:{" "}
-              <span className="text-indigo-400 font-semibold">
+              <span className="text-teal-400 font-semibold">
                 {plantaSeleccionada
                   ? plantaSeleccionada.razon_social
                   : "Ninguna planta seleccionada"}

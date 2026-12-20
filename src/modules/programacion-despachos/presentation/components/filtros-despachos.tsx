@@ -55,12 +55,12 @@ export const FiltrosDespachos = ({ filtros, setFiltros }: Props) => {
     <div className="flex flex-wrap items-end gap-3 flex-1 w-full">
       <div className="w-full sm:w-64">
         <Select
-          label="Planta Destino"
-          placeholder={loadingPlantas ? "Cargando plantas..." : "Todas las plantas"}
+          label="Cliente"
+          placeholder={loadingPlantas ? "Cargando clientes..." : "Todos los clientes"}
           data={plantasData}
-          value={filtros.id_planta_destino ? String(filtros.id_planta_destino) : null}
+          value={filtros.id_cliente ? String(filtros.id_cliente) : null}
           onChange={(val) =>
-            setFiltros({ ...filtros, id_planta_destino: val ? Number(val) : undefined })
+            setFiltros({ ...filtros, id_cliente: val ? Number(val) : undefined })
           }
           leftSection={<IconBuildingFactory className="w-4 h-4 text-zinc-500" />}
           clearable

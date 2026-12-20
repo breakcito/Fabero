@@ -34,27 +34,23 @@ export const EmpresaTransporte = ({
         },
         {
           accessor: "razon_social",
-          title: "Empresa de Transporte",
+          title: "Empresa",
           width: 300,
-          textAlign: "center",
+          textAlign: "left",
           render: (r: EmpresaTransporteResponse) => (
-            <div className="min-w-0 space-y-1.5">
-              <Tooltip label={r.razon_social} withArrow>
-                <Text
-                  size="sm"
-                  fw={500}
-                  lineClamp={1}
-                  className="text-zinc-100 cursor-default"
-                >
-                  {r.razon_social}
-                </Text>
-              </Tooltip>
-              <Group gap={6} wrap="nowrap" justify="center">
+            <>
+              <Text size="sm" fw={500} className="text-zinc-100">
+                {r.razon_social}
+              </Text>
+              <Group gap={6} mt={2}>
+                <Badge variant="dot" color="blue" size="sm">
+                  {r.tipo_entidad}
+                </Badge>
                 {r.ruc && (
                   <Badge
                     variant="light"
-                    color="teal"
-                    size="md"
+                    color="blue"
+                    size="sm"
                     radius="md"
                     className="font-mono w-fit"
                   >
@@ -64,8 +60,8 @@ export const EmpresaTransporte = ({
                 {r.dni && (
                   <Badge
                     variant="light"
-                    color="teal"
-                    size="md"
+                    color="grape"
+                    size="sm"
                     radius="md"
                     className="font-mono w-fit"
                   >
@@ -73,54 +69,32 @@ export const EmpresaTransporte = ({
                   </Badge>
                 )}
               </Group>
-            </div>
-          ),
-        },
-        {
-          accessor: "tipo_entidad",
-          title: "Tipo Entidad",
-          width: 130,
-          render: (r: EmpresaTransporteResponse) => (
-            <Badge variant="dot" color="blue" size="sm">
-              {r.tipo_entidad}
-            </Badge>
+            </>
           ),
         },
         {
           accessor: "direccion",
           title: "Dirección",
-          textAlign: "center",
+          textAlign: "left",
+          width: 300,
           render: (r: EmpresaTransporteResponse) => (
-            <Tooltip
-              label={r.direccion || ""}
-              withArrow
-              disabled={!r.direccion}
-            >
-              <Text
-                size="sm"
-                className="text-zinc-400 mx-3.5 text-center"
-                lineClamp={1}
-              >
-                {r.direccion || "—"}
-              </Text>
-            </Tooltip>
+            <Text size="sm">{r.direccion || "—"}</Text>
           ),
         },
         {
           accessor: "telefono",
           title: "Teléfono",
-          width: 140,
+          width: 160,
           render: (r: EmpresaTransporteResponse) => (
-            <Text size="sm" className="text-zinc-300">
-              {r.telefono || "—"}
-            </Text>
+            <Text size="sm">{r.telefono || "—"}</Text>
           ),
         },
         {
           accessor: "correo",
           title: "Correo",
+          width: 160,
           render: (r: EmpresaTransporteResponse) => (
-            <Text size="sm" className="text-zinc-400 max-w-[150px]" truncate title={r.correo || ""}>
+            <Text size="sm" truncate title={r.correo || ""}>
               {r.correo || "—"}
             </Text>
           ),
@@ -163,7 +137,14 @@ export const EmpresaTransporte = ({
                   </ActionIcon>
                 </Tooltip>
 
-                <Tooltip label={r.estado === EstadoBase.Activo ? "Inactivar Empresa" : "Activar Empresa"} withArrow>
+                <Tooltip
+                  label={
+                    r.estado === EstadoBase.Activo
+                      ? "Inactivar Empresa"
+                      : "Activar Empresa"
+                  }
+                  withArrow
+                >
                   <ActionIcon
                     variant="subtle"
                     color={r.estado === EstadoBase.Activo ? "orange" : "green"}

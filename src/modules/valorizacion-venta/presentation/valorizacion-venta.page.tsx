@@ -183,12 +183,13 @@ export const ValorizacionVentaPage = () => {
 
     // Detalle: modificaciones de parámetros y altas de ítems.
     const logsDetalles: LogProcesado[] = (valorizacionHistorial.detalles || []).flatMap((d) => {
-      // Identificador específico: preliminar / código + despacho + lote/blend
+      // Identificador específico: código interno + código cliente + despacho
       const partes: string[] = [];
-      if (d.codigos_cliente || d.codigo_cliente) partes.push(`Cód:${d.codigos_cliente || d.codigo_cliente}`);
+      const codInt = d.codigo_interno || d.lote_correlativo || d.blending_correlativo;
+      const codCli = d.codigo_cliente || d.codigos_cliente;
+      if (codInt) partes.push(`Int:${codInt}`);
+      if (codCli) partes.push(`Cli:${codCli}`);
       if (d.despacho_correlativo) partes.push(`Despacho:${d.despacho_correlativo}`);
-      if (d.lote_correlativo) partes.push(`Lote:${d.lote_correlativo}`);
-      if (d.blending_correlativo) partes.push(`Blend:${d.blending_correlativo}`);
       const identificador = partes.length > 0
         ? partes.join(' · ')
         : `Item Despacho #${d.id_despacho_detalle ?? d.id_distribucion_detalle}`;
@@ -300,17 +301,60 @@ export const ValorizacionVentaPage = () => {
       ),
     },
     {
+      accessor: "codigos_items",
+      title: "Códigos (Int. / Cli.)",
+      textAlign: "center" as const,
+      render: (r: RES_ValorizacionVenta) => {
+        const internos = Array.from(
+          new Set(
+            (r.detalles || [])
+              .map((d) => d.codigo_interno || d.lote_correlativo || d.blending_correlativo)
+              .filter((v): v is string => !!v && v.trim() !== ""),
+          ),
+        );
+        const clientes = Array.from(
+          new Set(
+            (r.detalles || [])
+              .map((d) => d.codigo_cliente || d.codigos_cliente)
+              .filter((v): v is string => !!v && v.trim() !== ""),
+          ),
+        );
+        if (internos.length === 0 && clientes.length === 0) {
+          return <Text fz="xs" c="dimmed">—</Text>;
+        }
+        return (
+          <Stack gap={4} align="center">
+            {internos.length > 0 && (
+              <Group gap={4} justify="center" wrap="wrap">
+                {internos.map((cod) => (
+                  <Badge key={`int-${cod}`} color="indigo" variant="light" size="xs">
+                    Int: {cod}
+                  </Badge>
+                ))}
+              </Group>
+            )}
+            {clientes.length > 0 && (
+              <Group gap={4} justify="center" wrap="wrap">
+                {clientes.map((cod) => (
+                  <Badge key={`cli-${cod}`} color="teal" variant="outline" size="xs">
+                    Cli: {cod}
+                  </Badge>
+                ))}
+              </Group>
+            )}
+          </Stack>
+        );
+      },
+    },
+    {
       accessor: "total_subtotal",
       title: "Total Valorización",
       textAlign: "center" as const,
-      render: (r: RES_ValorizacionVenta) => {
-        const totalFinal = r.total_subtotal + (r.monto_penalidad ?? 0) - (r.monto_flete ?? 0);
-        return (
-          <Text fw={700} c="emerald.4" fz="xs">
-            $ {formatNumber(totalFinal, 2)}
-          </Text>
-        );
-      },
+      render: (r: RES_ValorizacionVenta) => (
+        <Text fw={700} c="emerald.4" fz="xs">
+          $ {formatNumber(r.total_subtotal, 2)}
+        </Text>
+      ),
     },
     {
       accessor: "created_at",
@@ -359,9 +403,7 @@ export const ValorizacionVentaPage = () => {
                   loading={isBusy}
                   disabled={isBusy}
                   onClick={() => {
-                    const totalFmt = (
-                      r.total_subtotal + (r.monto_penalidad ?? 0) - (r.monto_flete ?? 0)
-                    ).toLocaleString("es-PE", {
+                    const totalFmt = r.total_subtotal.toLocaleString("es-PE", {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     });
@@ -513,6 +555,9 @@ export const ValorizacionVentaPage = () => {
           <Stack gap="xs" className="max-h-95 overflow-y-auto pr-1">
             {detallesList.map((d, idx) => {
               const esOro = d.elemento_quimico === "Oro";
+              const codigoInterno =
+                d.codigo_interno || d.lote_correlativo || d.blending_correlativo;
+              const codigoCliente = d.codigo_cliente || d.codigos_cliente;
               const accentBorder = esOro
                 ? "border-l-yellow-500/70"
                 : "border-l-slate-400/70";
@@ -537,19 +582,14 @@ export const ValorizacionVentaPage = () => {
                       <Text fw={700} fz="xs" c="white" className="font-mono truncate">
                         Despacho: {d.despacho_correlativo || "-"}
                       </Text>
-                      {d.lote_correlativo && (
-                        <Badge variant="outline" color="cyan" size="xs">
-                          Lote: {d.lote_correlativo}
+                      {codigoInterno && (
+                        <Badge variant="light" color="indigo" size="xs">
+                          Int: {codigoInterno}
                         </Badge>
                       )}
-                      {d.blending_correlativo && (
-                        <Badge variant="outline" color="grape" size="xs">
-                          Blend: {d.blending_correlativo}
-                        </Badge>
-                      )}
-                      {(d.codigos_cliente || d.codigo_cliente) && (
-                        <Badge variant="outline" color="indigo" size="xs">
-                          Cliente: {d.codigos_cliente || d.codigo_cliente}
+                      {codigoCliente && (
+                        <Badge variant="outline" color="teal" size="xs">
+                          Cli: {codigoCliente}
                         </Badge>
                       )}
                     </Group>
@@ -616,7 +656,7 @@ export const ValorizacionVentaPage = () => {
                         <div>
                           <div className="text-[10px] text-zinc-400 font-semibold uppercase">Factor</div>
                           <div className="text-xs font-mono font-bold text-zinc-200 mt-0.5">
-                            {formatNumber(d.factor, 4)}
+                            {formatNumber(d.factor, 5)}
                           </div>
                         </div>
                       </div>
@@ -650,6 +690,18 @@ export const ValorizacionVentaPage = () => {
                           <span className="text-[10px] text-zinc-400 font-semibold uppercase">Consumo:</span>
                           <span className="text-xs font-mono font-bold text-zinc-300">
                             ${formatNumber(d.consumo, 2)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] text-yellow-400/90 font-semibold uppercase">Penalidad:</span>
+                          <span className="text-xs font-mono font-bold text-yellow-300">
+                            ${formatNumber(d.monto_penalidad ?? 0, 2)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] text-cyan-400/90 font-semibold uppercase">Flete:</span>
+                          <span className="text-xs font-mono font-bold text-cyan-300">
+                            ${formatNumber(d.monto_flete ?? 0, 2)}
                           </span>
                         </div>
                       </div>

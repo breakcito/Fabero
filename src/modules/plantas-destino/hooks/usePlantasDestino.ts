@@ -4,40 +4,52 @@ import type { PlantaDestinoResponse } from "../service/plantas-destino.responses
 import { useNotify } from "../../../hooks/useNotify";
 import { EstadoBase } from "../../../shared/enums/_generic/estado-base";
 
+export type FiltroParaVentaMineral = "todos" | "con_venta" | "sin_venta";
+
 export const usePlantasDestino = () => {
   const [plantas, setPlantas] = useState<PlantaDestinoResponse[]>([]);
   const [loading, setLoading] = useState(false);
   const [togglingIds, setTogglingIds] = useState<Record<number, boolean>>({});
   const [searchQuery, setSearchQuery] = useState("");
+  const [filtroTipo, setFiltroTipo] = useState<FiltroParaVentaMineral>("todos");
   const { notifyError, notifySuccess } = useNotify();
 
-  const fetchPlantas = async () => {
+  const fetchPlantas = async (tipo: FiltroParaVentaMineral = filtroTipo) => {
     setLoading(true);
     try {
-      const data = await PlantasDestinoService.getPlantas();
+      const paraVentaMineral =
+        tipo === "con_venta"
+          ? true
+          : tipo === "sin_venta"
+            ? false
+            : undefined;
+      const data = await PlantasDestinoService.getPlantas(paraVentaMineral);
       setPlantas(data);
     } catch (e) {
       console.error(e);
-      notifyError("Ocurrió un error al cargar las plantas de destino");
+      notifyError("Ocurrió un error al cargar los clientes");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchPlantas();
+    fetchPlantas(filtroTipo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [filtroTipo]);
 
   const plantasFiltradas = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    if (!q) return plantas;
-    return plantas.filter(
-      (p) =>
+    return plantas.filter((p) => {
+      if (filtroTipo === "con_venta" && !p.para_venta_mineral) return false;
+      if (filtroTipo === "sin_venta" && p.para_venta_mineral) return false;
+      if (!q) return true;
+      return (
         p.razon_social.toLowerCase().includes(q) ||
         p.ruc.toLowerCase().includes(q)
-    );
-  }, [plantas, searchQuery]);
+      );
+    });
+  }, [plantas, searchQuery, filtroTipo]);
 
   const insertPlanta = (p: PlantaDestinoResponse) => {
     setPlantas((prev) => {
@@ -92,6 +104,8 @@ export const usePlantasDestino = () => {
     togglingIds,
     searchQuery,
     setSearchQuery,
+    filtroTipo,
+    setFiltroTipo,
     fetchPlantas,
     insertPlanta,
     updatePlanta,

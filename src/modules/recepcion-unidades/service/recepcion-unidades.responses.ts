@@ -1,14 +1,18 @@
 import type { IArchivo } from "../../../shared/interfaces/archivo";
 import type { IDocumentoProgramacion } from "../../../shared/interfaces/documentos-programacion";
-import type {
-  IGuiaRecepcion,
-  IProveedorRecepcion,
-} from "../../../shared/interfaces/guia-recepcion";
+import type { IProveedorRecepcion } from "../../../shared/interfaces/guia-recepcion";
 import type { RES_CambiosLog } from "../../../service/responses/_generic/cambios-log";
 import type { TipoIngreso } from "../../../shared/enums/_generic/tipo-ingreso";
 import type { EstadoUnidad } from "../../../shared/enums/_generic/estado-unidad";
 import type { EstadoSalida } from "../../../shared/enums/_generic/estado-salida";
 import type { EstadoPesaje } from "../../../shared/enums/_generic/estado-pesaje";
+import type { IGuiaUnificada } from "./recepcion-unidades.requests";
+
+export interface IClienteRecepcion {
+  id_cliente: number;
+  razon_social: string;
+  ruc?: string | null;
+}
 
 export interface RecepcionUnidadResponse {
   id: number;
@@ -27,13 +31,15 @@ export interface RecepcionUnidadResponse {
   conductor_dni: string | null;
   conductor_numero_licencia: string | null;
   tipo_ingreso: TipoIngreso | string | null;
+  id_despacho?: number | null;
+  fecha_llegada_cliente?: string | null;
+  estado_despacho?: string | null;
   fecha_hora_ingreso: string | null;
   evidencias: IArchivo[];
   observacion: string | null;
   estado: EstadoUnidad | string | null;
   /**
    * Estado de la unidad al ingresar a planta: "Con Carga" o "Vacío".
-   * Usa los mismos valores que `estado_salida`.
    */
   estado_ingreso: EstadoSalida | string | null;
   estado_salida: EstadoSalida | string | null;
@@ -43,11 +49,6 @@ export interface RecepcionUnidadResponse {
   fecha_hora_inicio_pesaje?: string | null;
   fecha_hora_final_pesaje?: string | null;
   estado_pesaje: EstadoPesaje | string | null;
-  /**
-   * Proveedor principal de la recepción (el primero de `proveedores`).
-   * Derivado del modelo nuevo; se mantiene `id_proveedor_minero` por
-   * compatibilidad con los consumidores que aún lo usan.
-   */
   id_proveedor_minero: number | null;
   proveedor_razon_social: string | null;
   proveedor_ruc: string | null;
@@ -58,40 +59,29 @@ export interface RecepcionUnidadResponse {
   es_programacion: boolean;
   fecha_estimada_llegada: string | null;
   /**
-   * Guías por proveedor de la carga (modelo nuevo).
+   * Guías de ENTRADA desde la tabla unificada `guia`.
    */
-  guias: IGuiaRecepcion[];
+  guias: IGuiaUnificada[];
   /**
-   * Guías de SALIDA por proveedor (modelo nuevo). Se registran cuando la
-   * unidad sale de planta; tienen el mismo contrato que `guias`.
+   * Guías de SALIDA desde la tabla unificada `guia`.
    */
-  guias_salida: IGuiaRecepcion[];
+  guias_salida: IGuiaUnificada[];
   /**
-   * Proveedores de la carga de la unidad (modelo nuevo).
+   * Proveedores de la carga de la unidad.
    */
   proveedores: IProveedorRecepcion[];
   /**
-   * Proveedor principal (el primero de `proveedores`), si existe.
+   * Clientes asociados a la recepción (`cliente_recepcion`).
    */
+  clientes?: IClienteRecepcion[];
   proveedor_principal?: IProveedorRecepcion | null;
-  /**
-   * Guías de la unidad como texto plano (derivadas de `guias`).
-   */
   guia_remitente: string | null;
   guia_transportista: string | null;
-  /**
-   * @deprecated La columna `documentos_programacion` fue eliminada: los
-   *             archivos por proveedor están en `guias`.
-   */
   documentos_programacion: IDocumentoProgramacion | null;
   es_recepcion_ficticia: boolean;
   id_ticket_recepcion_unidades?: number | null;
   ticket_correlativo?: string | null;
   ticket_numero_correlativo?: number | null;
-  /**
-   * Campos que se registraron en una PROGRAMACIÓN (de recepción o de despacho)
-   * y que por lo tanto NO se pueden editar. Nombres de columna en BD.
-   */
   campos_bloqueados?: string[];
   visita?: ProgramacionVisitaPayload | null;
   log_cambios?: RES_CambiosLog[] | null;

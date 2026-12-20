@@ -15,12 +15,12 @@ export interface REQ_AnticipoAplicado {
 export interface REQ_CrearComprobanteVenta {
   id_planta_destino: number;
   id_empresa?: number;
-  id_tipo_cambio: number;
+  id_tipo_cambio?: number | null;
+  tipo_cambio_venta: number;
   codigo_comprobante: string;
   fecha_emision: string;
   detalles_ids: number[];
-  monto_penalidad?: number;
-  monto_flete?: number;
+  descuento?: number;
   percentaje_igv?: number;
   porcentaje_detraccion?: number;
   anticipos?: REQ_AnticipoAplicado[];
@@ -34,13 +34,14 @@ export interface REQ_AnularComprobanteVenta {
 
 export interface REQ_RegistrarPagoVenta {
   id_cuenta_bancaria_planta?: number | null;
-  id_cuenta_bancaria_empresa?: number | null;
+  id_cuenta_bancaria_empresa: number;
   es_para_detraccion: boolean;
   medio_pago: MedioPagoComprobanteVenta;
   monto_pagado: number;
   fecha_hora_pago?: string;
   numero_operacion?: string | null;
   observacion?: string | null;
+  marcar_como_pagado?: boolean;
   evidencias?: File[];
 }
 

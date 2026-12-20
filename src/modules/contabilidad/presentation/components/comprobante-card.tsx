@@ -13,6 +13,8 @@ import {
   IconFileMinus,
   IconFilePlus,
   IconScale,
+  IconEdit,
+  IconHistory,
 } from "@tabler/icons-react";
 import { EstadoComprobanteCompra } from "../../../../shared/enums/contabilidad-compra/estado-comprobante-compra";
 import { TipoAprobacionComprobante } from "../../../../shared/enums/contabilidad-compra/tipo-aprobacion-comprobante";
@@ -20,7 +22,7 @@ import {
   TipoNotaComprobante,
   TIPO_NOTA_COLOR,
 } from "../../../../shared/enums/contabilidad-compra/tipo-nota-comprobante";
-import type { RES_AprobacionComprobante } from "../../service/contabilidad-compra.responses";
+import type { RES_AprobacionComprobante, RES_ComprobanteNota } from "../../service/contabilidad-compra.responses";
 import type { RES_ComprobanteCompra } from "../../service/contabilidad-compra.responses";
 import type { RES_ComprobanteVenta } from "../../service/contabilidad-venta.responses";
 import type { IArchivo } from "../../../../shared/interfaces/archivo";
@@ -32,12 +34,16 @@ interface ComprobanteCardProps {
   aprobandoTipo?: TipoAprobacionComprobante | null;
   onAprobar?: (tipo: TipoAprobacionComprobante) => void;
   onAnular: () => void;
+  onEditar?: () => void;
+  onVerHistorialCambios?: () => void;
   onVerPagos: () => void;
   onVerEvidencias: () => void;
   onEmitirNota?: (tipo: TipoNotaComprobante) => void;
   onAnularNota?: (idNota: number) => void;
   onVerDocumentosNota?: (documentos: IArchivo[]) => void;
   anulandoNotaId?: number | null;
+  onMarcarPagado?: () => void;
+  marcandoPagado?: boolean;
 }
 
 const COLOR_BY_TIPO: Record<TipoAprobacionComprobante, string> = {
@@ -133,35 +139,71 @@ const MiniAprobacionChip = ({
   );
 };
 
+const MOTIVOS_NC_NO_MONETARIOS = new Set([
+  "Modificación de datos",
+  "Anulación de la operación",
+  "01",
+  "02",
+  "03",
+]);
+
+const esNotaMonetaria = (n: RES_ComprobanteNota): boolean => {
+  if (typeof n.afecta_monto === "boolean") {
+    return n.afecta_monto;
+  }
+  if (n.tipo === TipoNotaComprobante.Credito) {
+    return !MOTIVOS_NC_NO_MONETARIOS.has(n.motivo ?? "");
+  }
+  return true;
+};
+
+const resolverSignoNota = (n: RES_ComprobanteNota): -1 | 0 | 1 => {
+  if (typeof n.signo === "number") {
+    return n.signo;
+  }
+  if (n.tipo === TipoNotaComprobante.Credito) {
+    return esNotaMonetaria(n) ? -1 : 0;
+  }
+  return n.motivo === "Descuento en el valor" ? -1 : 1;
+};
+
 export const ComprobanteCard = ({
   comprobante,
   anulando,
   aprobandoTipo,
   onAprobar,
   onAnular,
+  onEditar,
+  onVerHistorialCambios,
   onVerPagos,
   onVerEvidencias,
   onEmitirNota,
   onAnularNota,
   onVerDocumentosNota,
   anulandoNotaId = null,
+  onMarcarPagado,
+  marcandoPagado = false,
 }: ComprobanteCardProps) => {
   const { imprimirDocumento, loadingDoc } = useDocumentosCompraPdf();
   const isCompra = "aprobaciones" in comprobante;
   const isAnulado = comprobante.estado === EstadoComprobanteCompra.Anulado || comprobante.estado === "Anulado";
   const numEvidencias = Array.isArray(comprobante.evidencias) ? comprobante.evidencias.length : 0;
+  const numCambiosLog = isCompra && Array.isArray((comprobante as RES_ComprobanteCompra).cambios_log)
+    ? ((comprobante as RES_ComprobanteCompra).cambios_log?.length ?? 0)
+    : 0;
 
   // Notas de crédito / débito (solo comprobantes de compra)
   const notas = isCompra ? (comprobante as RES_ComprobanteCompra).notas ?? [] : [];
   const notasVigentes = notas.filter((n) => !n.es_anulado);
-  const tieneNotas = notasVigentes.length > 0;
+  const notasDirimencia = notasVigentes.filter(esNotaMonetaria);
+  const tieneNotas = notasDirimencia.length > 0;
   const deltaNeto = isCompra ? (comprobante as RES_ComprobanteCompra).delta_neto ?? 0 : 0;
 
-  // Un comprobante no puede tener notas de crédito y de débito vigentes a la vez.
-  const tieneNotaCredito = notasVigentes.some(
+  // Un comprobante no puede tener notas monetarias (dirimencia) de crédito y de débito vigentes a la vez.
+  const tieneNotaCredito = notasDirimencia.some(
     (n) => n.tipo === TipoNotaComprobante.Credito,
   );
-  const tieneNotaDebito = notasVigentes.some(
+  const tieneNotaDebito = notasDirimencia.some(
     (n) => n.tipo === TipoNotaComprobante.Debito,
   );
 
@@ -284,7 +326,7 @@ export const ComprobanteCard = ({
             )}
             {tieneNotas && (
               <Tooltip
-                label={`Dirimencia: ${notasVigentes.length} nota(s) de crédito/débito. El saldo pagable está ajustado.`}
+                label={`Dirimencia: ${notasDirimencia.length} nota(s) de ajuste. El saldo pagable está ajustado.`}
                 withArrow
                 multiline
                 w={260}
@@ -297,7 +339,7 @@ export const ComprobanteCard = ({
                   fw={700}
                   leftSection={<IconScale size={11} />}
                 >
-                  Dirimencia ({notasVigentes.length})
+                  Dirimencia ({notasDirimencia.length})
                 </Badge>
               </Tooltip>
             )}
@@ -341,13 +383,13 @@ export const ComprobanteCard = ({
                   </Button>
                 </Tooltip>
 
-                {onEmitirNota && !esSinValorComercial && (
+                {onEmitirNota && (
                   <>
                     <Tooltip
                       label={
                         tieneNotaDebito
-                          ? "El comprobante ya tiene una Nota de Débito vigente. No se pueden registrar notas de crédito y de débito en el mismo comprobante."
-                          : "Emitir Nota de Crédito (disminuye el monto a pagar)"
+                          ? "Emitir Nota de Crédito (Modificación de datos o Anulación de la operación)"
+                          : "Emitir Nota de Crédito (monto, datos o anulación)"
                       }
                       withArrow
                       multiline
@@ -360,7 +402,6 @@ export const ComprobanteCard = ({
                           color={TIPO_NOTA_COLOR[TipoNotaComprobante.Credito]}
                           radius="md"
                           leftSection={<IconFileMinus size={12} />}
-                          disabled={tieneNotaDebito}
                           onClick={() => onEmitirNota(TipoNotaComprobante.Credito)}
                         >
                           NC
@@ -368,30 +409,32 @@ export const ComprobanteCard = ({
                       </span>
                     </Tooltip>
 
-                    <Tooltip
-                      label={
-                        tieneNotaCredito
-                          ? "El comprobante ya tiene una Nota de Crédito vigente. No se pueden registrar notas de crédito y de débito en el mismo comprobante."
-                          : "Emitir Nota de Débito (aumenta el monto a pagar)"
-                      }
-                      withArrow
-                      multiline
-                      w={260}
-                    >
-                      <span className="inline-flex">
-                        <Button
-                          size="compact-xs"
-                          variant="light"
-                          color={TIPO_NOTA_COLOR[TipoNotaComprobante.Debito]}
-                          radius="md"
-                          leftSection={<IconFilePlus size={12} />}
-                          disabled={tieneNotaCredito}
-                          onClick={() => onEmitirNota(TipoNotaComprobante.Debito)}
-                        >
-                          ND
-                        </Button>
-                      </span>
-                    </Tooltip>
+                    {!esSinValorComercial && (
+                      <Tooltip
+                        label={
+                          tieneNotaCredito
+                            ? "El comprobante ya tiene una Nota de Crédito de dirimencia vigente."
+                            : "Emitir Nota de Débito (dirimencia: aumento o descuento)"
+                        }
+                        withArrow
+                        multiline
+                        w={260}
+                      >
+                        <span className="inline-flex">
+                          <Button
+                            size="compact-xs"
+                            variant="light"
+                            color={TIPO_NOTA_COLOR[TipoNotaComprobante.Debito]}
+                            radius="md"
+                            leftSection={<IconFilePlus size={12} />}
+                            disabled={tieneNotaCredito}
+                            onClick={() => onEmitirNota(TipoNotaComprobante.Debito)}
+                          >
+                            ND
+                          </Button>
+                        </span>
+                      </Tooltip>
+                    )}
                   </>
                 )}
               </Group>
@@ -421,6 +464,32 @@ export const ComprobanteCard = ({
           </Group>
         </Stack>
         <Group gap={6}>
+          {isCompra && onVerHistorialCambios && (
+            <Tooltip label={numCambiosLog > 0 ? `Historial de cambios (${numCambiosLog})` : "Historial de cambios"}>
+              <ActionIcon
+                size="lg"
+                variant="light"
+                color={numCambiosLog > 0 ? "amber" : "gray"}
+                radius="md"
+                onClick={onVerHistorialCambios}
+              >
+                <IconHistory size={18} />
+              </ActionIcon>
+            </Tooltip>
+          )}
+          {isCompra && !isAnulado && onEditar && (
+            <Tooltip label="Editar comprobante">
+              <ActionIcon
+                size="lg"
+                variant="light"
+                color="blue"
+                radius="md"
+                onClick={onEditar}
+              >
+                <IconEdit size={18} />
+              </ActionIcon>
+            </Tooltip>
+          )}
           <Tooltip label={numEvidencias > 0 ? `Ver Evidencias (${numEvidencias})` : "Ver Evidencias (0)"}>
             <ActionIcon
               size="lg"
@@ -645,7 +714,7 @@ export const ComprobanteCard = ({
                             </Text>
                           </Group>
                           <Group justify="space-between">
-                            <Text fz={10} c="amber.4">(–) Descuento (Penalidad / Flete)</Text>
+                            <Text fz={10} c="amber.4">(–) Descuento</Text>
                             <Text fz={11} fw={600} c="amber.4" className="font-mono">
                               –$ {(comprobante as RES_ComprobanteVenta).descuento.toFixed(2)}
                             </Text>
@@ -672,7 +741,7 @@ export const ComprobanteCard = ({
           </Accordion.Panel>
         </Accordion.Item>
 
-        {isCompra && !esSinValorComercial && (
+        {isCompra && (!esSinValorComercial || notas.length > 0) && (
           <Accordion.Item value="notas">
             <Accordion.Control className="bg-zinc-900/40! border! border-zinc-800! hover:bg-zinc-900/60!">
               <Group justify="space-between" w="100%">
@@ -763,19 +832,26 @@ export const ComprobanteCard = ({
                         </Stack>
                       </Group>
                       <Group gap={8} wrap="nowrap">
-                        <Text
-                          fz="xs"
-                          fw={800}
-                          c={
-                            n.tipo === TipoNotaComprobante.Credito
-                              ? "teal.4"
-                              : "orange.4"
+                        {(() => {
+                          const signoNota = resolverSignoNota(n);
+                          if (signoNota === 0) {
+                            return (
+                              <Badge variant="light" color="gray" size="xs">
+                                Sin efecto
+                              </Badge>
+                            );
                           }
-                          className="font-mono"
-                        >
-                          {n.tipo === TipoNotaComprobante.Credito ? "−" : "+"}$
-                          {n.monto.toFixed(2)}
-                        </Text>
+                          return (
+                            <Text
+                              fz="xs"
+                              fw={800}
+                              c={signoNota < 0 ? "teal.4" : "orange.4"}
+                              className="font-mono"
+                            >
+                              {signoNota < 0 ? "−" : "+"}${n.monto.toFixed(2)}
+                            </Text>
+                          );
+                        })()}
                         {n.documentos && n.documentos.length > 0 && onVerDocumentosNota && (
                           <Tooltip
                             label={`${n.documentos.length} documento(s) adjunto(s)`}
@@ -872,9 +948,25 @@ export const ComprobanteCard = ({
 
       {!isCompra && (
         <Group justify="space-between" align="center" mt="md">
-          <Badge variant="outline" color="cyan" size="xs">
-            Contabilidad Venta
-          </Badge>
+          <Group gap="xs">
+            <Badge variant="outline" color="cyan" size="xs">
+              Contabilidad Venta
+            </Badge>
+            {onMarcarPagado && !isAnulado && comprobante.estado !== "Pagado" && (
+              <Button
+                size="compact-xs"
+                variant="light"
+                color="teal"
+                radius="lg"
+                leftSection={<IconCheck size={12} />}
+                loading={marcandoPagado}
+                disabled={marcandoPagado}
+                onClick={onMarcarPagado}
+              >
+                Marcar Pagado
+              </Button>
+            )}
+          </Group>
           <Text fz={10} c="dimmed">
             Reg: {comprobante.empleado_registro_nombre ?? "—"}
           </Text>

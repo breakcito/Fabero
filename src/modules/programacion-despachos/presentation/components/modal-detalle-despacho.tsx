@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  Alert,
   Badge,
   Box,
   Button,
@@ -12,14 +13,20 @@ import {
 } from "@mantine/core";
 import {
   IconAlertCircle,
+  IconCircleCheck,
   IconInfoCircle,
   IconPackage,
   IconPlus,
   IconTruck,
 } from "@tabler/icons-react";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
+import { mostrarConfirmacion } from "../../../../presentation/utils/modal-confirmacion";
+import { useNotify } from "../../../../hooks/useNotify";
+import { ProgramacionDespachosService } from "../../service/programacion-despachos.service";
+import { useDespachoDetalleStore } from "../../stores/despacho-detalle.store";
 import type {
   CrearDistribucionResult,
+  DespachoDetalle,
   DespachoDetalleItem,
   DistribucionItem,
   GuiaSegundoTramo,
@@ -32,7 +39,6 @@ import { ModalGuiaSegundoTramo } from "./modal-guia-segundo-tramo";
 import { ModalLlegadaCliente } from "./modal-llegada-cliente";
 import { ModalFechaLlegadaCliente } from "./modal-fecha-llegada-cliente";
 import { FilaItemDespacho } from "./fila-item-despacho";
-import type { DespachoDetalle } from "../../service/programacion-despachos.responses";
 import { formatNumber } from "../../../../shared/functions/formatNumber";
 
 interface Props {
@@ -40,18 +46,34 @@ interface Props {
   idDespacho: number | null;
   onClose: () => void;
   onDistribucionCreada: (result: CrearDistribucionResult) => void;
+  onDespachoActualizado?: (despacho: DespachoDetalle) => void;
   onVerLog: (dist: DistribucionItem) => void;
 }
+
+const formatFechaHora = (fechaStr: string | null | undefined) => {
+  if (!fechaStr) return null;
+  try {
+    const date = new Date(fechaStr.replace(" ", "T"));
+    if (isNaN(date.getTime())) return fechaStr;
+    const pad = (n: number) => n.toString().padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  } catch {
+    return fechaStr;
+  }
+};
 
 export const ModalDetalleDespacho = ({
   opened,
   idDespacho,
   onClose,
   onDistribucionCreada,
+  onDespachoActualizado,
   onVerLog,
 }: Props) => {
   const { detalle, loading, refrescar } = useDespachoDetalle(idDespacho);
   const { printActaSalida } = useActaSalidaVehiculo();
+  const { notifySuccess, notifyError } = useNotify();
+  const [finalizando, setFinalizando] = useState(false);
 
   const [modalDistribucionAbierto, setModalDistribucionAbierto] =
     useState(false);
@@ -113,9 +135,26 @@ export const ModalDetalleDespacho = ({
     setDetallesParaDistribuir([]);
     onDistribucionCreada(result);
     refrescar();
-    // Auto-imprimir acta de salida (mismo patrón que useTicketBalanza al
-    // confirmar pesaje). El usuario puede cerrarla si no la necesita.
-    printActaSalida(result.id_distribucion);
+    printActaSalida(result.id_recepcion_unidad);
+  };
+
+  const handleFinalizarDespacho = async () => {
+    if (!cabecera || finalizando) return;
+    setFinalizando(true);
+    try {
+      const actualizado = await ProgramacionDespachosService.finalizarDespacho(
+        cabecera.id,
+      );
+      useDespachoDetalleStore.getState().setDetalle(cabecera.id, actualizado);
+      onDespachoActualizado?.(actualizado);
+      notifySuccess("Despacho finalizado correctamente");
+      refrescar();
+    } catch (e) {
+      console.error(e);
+      notifyError("Error al finalizar el despacho");
+    } finally {
+      setFinalizando(false);
+    }
   };
 
   const abrirGuiaSegundoTramo = (dist: DistribucionItem) => {
@@ -307,7 +346,10 @@ export const ModalDetalleDespacho = ({
   };
 
   const puedeAgregarDistribucion =
-    cabecera !== null && !cabecera.es_anulado && pesoTotalPendiente > 0;
+    cabecera !== null &&
+    !cabecera.es_anulado &&
+    !cabecera.esta_finalizado &&
+    pesoTotalPendiente > 0;
 
   return (
     <>
@@ -319,8 +361,35 @@ export const ModalDetalleDespacho = ({
             <IconTruck size={20} className="text-indigo-400" />
             <Text fw={700} fz="md" c="white">
               Detalle del Despacho
+              {cabecera ? ` — ${cabecera.correlativo}` : ""}
             </Text>
           </Group>
+        }
+        rightSection={
+          cabecera && !cabecera.es_anulado && !cabecera.esta_finalizado ? (
+            <Button
+              size="xs"
+              radius="lg"
+              color="teal"
+              variant="light"
+              loading={finalizando}
+              leftSection={<IconCircleCheck size={14} />}
+              onClick={() => {
+                mostrarConfirmacion({
+                  title: "Finalizar Despacho",
+                  message: `¿Confirmas que deseas finalizar el despacho ${cabecera.correlativo}? Esta acción registrará tu usuario como responsable del cierre.`,
+                  confirmLabel: "Finalizar Despacho",
+                  cancelLabel: "Cancelar",
+                  onConfirm: () => {
+                    void handleFinalizarDespacho();
+                  },
+                });
+              }}
+              className="bg-teal-500/10! hover:bg-teal-500/20! text-teal-300! border! border-teal-500/30!"
+            >
+              Finalizar Despacho
+            </Button>
+          ) : undefined
         }
         size="90%"
       >
@@ -345,6 +414,33 @@ export const ModalDetalleDespacho = ({
               </Box>
             ) : (
               <>
+                {cabecera.esta_finalizado && (
+                  <Alert
+                    color="teal"
+                    variant="light"
+                    radius="lg"
+                    icon={<IconCircleCheck size={18} />}
+                    classNames={{
+                      root: "bg-teal-500/10 border border-teal-500/30",
+                      message: "text-teal-100 text-xs",
+                      icon: "text-teal-400",
+                    }}
+                  >
+                    Despacho finalizado por{" "}
+                    <strong>{cabecera.empleado_fin_nombre ?? "—"}</strong>
+                    {cabecera.fecha_hora_fin ? (
+                      <>
+                        {" "}
+                        el{" "}
+                        <strong className="font-mono">
+                          {formatFechaHora(cabecera.fecha_hora_fin)}
+                        </strong>
+                      </>
+                    ) : null}
+                    .
+                  </Alert>
+                )}
+
                 {/* Items del despacho */}
                 <Stack gap="xs">
                   <Group gap={6}>
@@ -382,7 +478,9 @@ export const ModalDetalleDespacho = ({
                           ? "Agregar nueva distribución"
                           : cabecera?.es_anulado
                             ? "El despacho está anulado"
-                            : "No hay peso pendiente"
+                            : cabecera?.esta_finalizado
+                              ? "El despacho está finalizado"
+                              : "No hay peso pendiente"
                       }
                       withArrow
                     >
@@ -425,6 +523,8 @@ export const ModalDetalleDespacho = ({
           opened={modalGuiaAbierto}
           idDistribucion={guiaDistribucionSeleccionada.id}
           guia={guiaDistribucionSeleccionada.guia_segundo_tramo ?? null}
+          idCliente={cabecera?.id_cliente ?? null}
+          idPuntoDestinoDefault={cabecera?.id_punto_destino ?? null}
           contexto={{
             distribucionId: guiaDistribucionSeleccionada.id,
             vehiculoPlaca: guiaDistribucionSeleccionada.vehiculo_placa,

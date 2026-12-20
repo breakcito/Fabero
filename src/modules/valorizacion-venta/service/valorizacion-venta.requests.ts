@@ -16,6 +16,8 @@ export interface REQ_ValorizacionVentaDetalleItem {
   recuperacion: number;
   maquila: number;
   consumo: number;
+  monto_flete?: number;
+  monto_penalidad?: number;
   factor?: number;
 }
 
@@ -26,8 +28,6 @@ export interface REQ_CrearValorizacionVenta {
   codigo?: string | null;
   evidencias?: File[];
   fecha_hora_valorizacion?: string | null;
-  monto_penalidad?: number;
-  monto_flete?: number;
 }
 
 export interface REQ_EditarValorizacionVenta {
@@ -38,8 +38,6 @@ export interface REQ_EditarValorizacionVenta {
   evidencias_existentes?: IArchivo[];
   codigo?: string | null;
   fecha_hora_valorizacion?: string | null;
-  monto_penalidad?: number;
-  monto_flete?: number;
   /** Motivo u observación de la modificación (queda en el log_cambios). */
   motivo_edicion?: string | null;
 }

@@ -9,9 +9,8 @@ export type AsumidoPor = typeof ASUMIDO_POR_FABERO | typeof ASUMIDO_POR_PROVEEDO
 /**
  * Leyes opcionales que se pueden registrar junto al análisis.
  *
- * Humedad y recuperación viajan en DECIMAL (0.06 = 6%): es el contrato con el
- * API y con la BD. La UI captura y muestra porcentajes y convierte en la
- * frontera (formulario del ítem / hook de la tabla).
+ * Oro y plata viajan en `oz/tc`. Humedad y recuperación viajan en PORCENTAJE
+ * (`0`–`100`, p. ej. `6` = 6%): es el contrato unificado con el API y la BD.
  */
 export interface LeyesAnalisis {
   ley_oro?: number | null;
@@ -63,8 +62,8 @@ export interface AgregarAnalisisGrupoPayload {
 /**
  * Valores editados en la tabla de análisis.
  *
- * Humedad y recuperación llegan en PORCENTAJE (lo que ve el operador) y el
- * hook `useCierreLeyes` los convierte a decimal antes de enviar al API.
+ * Oro y plata están en `oz/tc`. Humedad y recuperación están en PORCENTAJE
+ * (`0`–`100`), igual que en el API y la BD.
  */
 export interface GuardarValoresAnalisisPayload {
   ley_oro?: number;
@@ -83,8 +82,8 @@ export interface GuardarValoresAnalisisPayload {
 /**
  * Leyes de cierre editadas en la tabla de grupos.
  *
- * Humedad y recuperación llegan en PORCENTAJE (lo que ve el operador) y el
- * hook `useCierreLeyes` los convierte a decimal antes de enviar al API.
+ * Oro y plata están en `oz/tc`. Humedad y recuperación están en PORCENTAJE
+ * (`0`–`100`), igual que en el API y la BD.
  */
 export interface GuardarLeyesCierreGrupoPayload {
   ley_oro_cierre?: number;
@@ -102,6 +101,10 @@ export interface FiltrosLotesSugeridos {
 
 export interface ConfirmarLotePayload {
   con_valor_comercial: boolean;
+}
+
+export interface ActualizarFechaMuestreoPayload {
+  fecha_muestreo: string | null;
 }
 
 export interface IniciarMuestraPayload {

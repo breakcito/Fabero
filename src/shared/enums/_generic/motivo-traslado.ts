@@ -1,9 +1,9 @@
 export enum MotivoTraslado {
-  Venta = "Venta",
-  Chancado = "Chancado",
+  VentaSujetaConfirmacion = "Venta sujeta a confirmación",
+  TrasladoMismaEmpresa = "Traslado entre establecimientos de la misma empresa",
 }
 
 export const MOTIVO_TRASLADO_OPTIONS: MotivoTraslado[] = [
-  MotivoTraslado.Venta,
-  MotivoTraslado.Chancado,
+  MotivoTraslado.VentaSujetaConfirmacion,
+  MotivoTraslado.TrasladoMismaEmpresa,
 ];

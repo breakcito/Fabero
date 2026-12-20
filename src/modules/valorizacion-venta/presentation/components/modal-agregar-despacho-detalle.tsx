@@ -67,6 +67,8 @@ const fieldClasses = {
   description: "text-zinc-500 text-[10px] mt-0.5",
 };
 
+const FACTOR_DEFAULT = 1.10231;
+
 export const ModalAgregarDespachoDetalle = ({
   opened,
   onClose,
@@ -91,7 +93,9 @@ export const ModalAgregarDespachoDetalle = ({
   const [desInter, setDesInter] = useState<number | string>(0);
   const [maquila, setMaquila] = useState<number | string>(0);
   const [consumo, setConsumo] = useState<number | string>(0);
-  const [factor, setFactor] = useState<number | string>(1.1023);
+  const [montoFlete, setMontoFlete] = useState<number | string>(0);
+  const [montoPenalidad, setMontoPenalidad] = useState<number | string>(0);
+  const [factor, setFactor] = useState<number | string>(FACTOR_DEFAULT);
 
   const [precioEncontrado, setPrecioEncontrado] = useState<{
     id: number;
@@ -115,6 +119,9 @@ export const ModalAgregarDespachoDetalle = ({
       setSelectedId(null);
       setElemento(null);
       setPrecioEncontrado(null);
+      setMontoFlete(0);
+      setMontoPenalidad(0);
+      setFactor(FACTOR_DEFAULT);
       return;
     }
 
@@ -183,7 +190,9 @@ export const ModalAgregarDespachoDetalle = ({
     setRecuperacion(req.recuperacion ?? 0);
     setMaquila(req.maquila ?? 0);
     setConsumo(req.consumo ?? 0);
-    setFactor(req.factor ?? 1.0);
+    setMontoFlete(req.monto_flete ?? detalleEditar.display.monto_flete ?? 0);
+    setMontoPenalidad(req.monto_penalidad ?? detalleEditar.display.monto_penalidad ?? 0);
+    setFactor(req.factor ?? FACTOR_DEFAULT);
   }, [detalleEditar]);
 
   // Lookup INTER (precio_elemento_quimico) por (elemento, fecha de valorización).
@@ -381,31 +390,42 @@ export const ModalAgregarDespachoDetalle = ({
       : detalleSeleccionado.ley_plata_final;
   }, [detalleSeleccionado, elemento, detalleEditar]);
 
-  // TMS calculado con peso tomado (TMH) y humedad cliente promedio
-  const tms = useMemo(() => {
+  // TMS en toneladas métricas secas y kg (retrocompatibilidad display/API)
+  const tmsTon = useMemo(() => {
     if (detalleEditar) {
-      return typeof detalleEditar.display.tms === "number" ? detalleEditar.display.tms : 0;
+      const tmhKg = typeof detalleEditar.display.tmh === "number" ? detalleEditar.display.tmh : 0;
+      const hum = typeof detalleEditar.display.ley_humedad === "number" ? detalleEditar.display.ley_humedad : 0;
+      if (tmhKg > 0) {
+        return (tmhKg / 1000) * (1 - hum / 100);
+      }
+      const tmsKg = typeof detalleEditar.display.tms === "number" ? detalleEditar.display.tms : 0;
+      return tmsKg / 1000;
     }
     if (!detalleSeleccionado) return 0;
-    const pesoNeto = detalleSeleccionado.peso_tomado;
+    const pesoTomadoKg = detalleSeleccionado.peso_tomado;
     const leyHumedad = detalleSeleccionado.ley_humedad_cliente;
-    return pesoNeto * (1 - leyHumedad / 100);
+    return (pesoTomadoKg / 1000) * (1 - leyHumedad / 100);
   }, [detalleSeleccionado, detalleEditar]);
 
-  // PTN y subtotal calculados en vivo
+  const tms = useMemo(() => tmsTon * 1000, [tmsTon]);
+
+  // PTN y subtotal calculados en vivo con la fórmula comercial oficial:
+  // precio_por_tonelada = (((inter - des_inter) * ley * (recuperacion / 100)) - maquila - consumo - monto_penalidad - monto_flete) * factor
+  // TMS = (peso_tomado_kg / 1000) * (1 - ley_humedad / 100)
+  // subtotal = round(precio_por_tonelada * TMS, 2)
   const ptn = useMemo(() => {
     const numInter = typeof inter === "number" ? inter : parseFloat(String(inter)) || 0;
     const numDes = typeof desInter === "number" ? desInter : parseFloat(String(desInter)) || 0;
     const numRec = typeof recuperacion === "number" ? recuperacion : parseFloat(String(recuperacion)) || 0;
     const numMaq = typeof maquila === "number" ? maquila : parseFloat(String(maquila)) || 0;
     const numCon = typeof consumo === "number" ? consumo : parseFloat(String(consumo)) || 0;
-    const numFac = typeof factor === "number" ? factor : parseFloat(String(factor)) || 1.1023;
-    return ((numInter - numDes) * ley * (numRec / 100) - numMaq - numCon) * numFac;
-  }, [inter, desInter, ley, recuperacion, maquila, consumo, factor]);
+    const numFle = typeof montoFlete === "number" ? montoFlete : parseFloat(String(montoFlete)) || 0;
+    const numPen = typeof montoPenalidad === "number" ? montoPenalidad : parseFloat(String(montoPenalidad)) || 0;
+    const numFac = typeof factor === "number" ? factor : parseFloat(String(factor)) || FACTOR_DEFAULT;
+    return (((numInter - numDes) * ley * (numRec / 100)) - numMaq - numCon - numPen - numFle) * numFac;
+  }, [inter, desInter, ley, recuperacion, maquila, consumo, montoFlete, montoPenalidad, factor]);
 
-  const totalItem = useMemo(() => (ptn * tms) / 1000, [ptn, tms]);
-
-  const interBloqueado = true;
+  const totalItem = useMemo(() => Number((ptn * tmsTon).toFixed(2)), [ptn, tmsTon]);
 
   const handleConfirmar = () => {
     if (!detalleEditar && !detalleSeleccionado) {
@@ -414,12 +434,6 @@ export const ModalAgregarDespachoDetalle = ({
     }
     if (!elemento) {
       notifyError("Debe seleccionar un elemento químico");
-      return;
-    }
-    if (!detalleEditar && !precioEncontrado) {
-      notifyWarning(
-        `Debe registrar el precio INTER para ${elemento} en la fecha seleccionada antes de valorizar. Use el botón "+" al lado de INTER.`,
-      );
       return;
     }
 
@@ -456,13 +470,20 @@ export const ModalAgregarDespachoDetalle = ({
     const numRec = typeof recuperacion === "number" ? recuperacion : parseFloat(String(recuperacion)) || 0;
     const numMaq = typeof maquila === "number" ? maquila : parseFloat(String(maquila)) || 0;
     const numCon = typeof consumo === "number" ? consumo : parseFloat(String(consumo)) || 0;
-    const numFac = typeof factor === "number" ? factor : parseFloat(String(factor)) || 1.1023;
+    const numFle = typeof montoFlete === "number" ? montoFlete : parseFloat(String(montoFlete)) || 0;
+    const numPen = typeof montoPenalidad === "number" ? montoPenalidad : parseFloat(String(montoPenalidad)) || 0;
+    const numFac = typeof factor === "number" ? factor : parseFloat(String(factor)) || FACTOR_DEFAULT;
 
     const dataRef = detalleEditar
       ? {
           id_despacho_detalle: detalleEditar.req.id_despacho_detalle ?? detalleEditar.display.id_despacho_detalle,
           id_distribucion_detalle: detalleEditar.req.id_distribucion_detalle ?? detalleEditar.display.id_distribucion_detalle,
           codigo_preliminar: detalleEditar.display.codigo_preliminar,
+          codigo_interno:
+            detalleEditar.display.codigo_interno ??
+            detalleEditar.display.lote_correlativo ??
+            detalleEditar.display.blending_correlativo ??
+            null,
           despacho_correlativo: detalleEditar.display.despacho_correlativo,
           lote_correlativo: detalleEditar.display.lote_correlativo,
           blending_correlativo: detalleEditar.display.blending_correlativo,
@@ -475,6 +496,11 @@ export const ModalAgregarDespachoDetalle = ({
           id_despacho_detalle: detalleSeleccionado!.id_despacho_detalle,
           id_distribucion_detalle: detalleSeleccionado!.id_distribucion_detalle ?? detalleSeleccionado!.id_despacho_detalle,
           codigo_preliminar: detalleSeleccionado!.codigo_preliminar,
+          codigo_interno:
+            detalleSeleccionado!.codigo_interno ??
+            detalleSeleccionado!.lote_correlativo ??
+            detalleSeleccionado!.blending_correlativo ??
+            null,
           despacho_correlativo: detalleSeleccionado!.despacho_correlativo,
           lote_correlativo: detalleSeleccionado!.lote_correlativo,
           blending_correlativo: detalleSeleccionado!.blending_correlativo,
@@ -488,19 +514,28 @@ export const ModalAgregarDespachoDetalle = ({
       ? (detalleEditar.req.id_condicion_comercial ?? null)
       : (condicionEncontrada?.id_condicion_comercial ?? null);
 
+    // Si el operador editó libremente el INTER respecto al maestro, no vinculamos id_valor_elemento_quimico
+    const idValorElementoQuimico = detalleEditar
+      ? (Math.abs(numInter - (detalleEditar.display.inter ?? numInter)) < 0.0001
+          ? (detalleEditar.req.id_valor_elemento_quimico ?? null)
+          : null)
+      : (precioEncontrado && Math.abs(numInter - precioEncontrado.inter) < 0.0001
+          ? precioEncontrado.id
+          : null);
+
     const req: REQ_ValorizacionVentaDetalleItem = {
       id_despacho_detalle: dataRef.id_despacho_detalle ?? undefined,
       id_distribucion_detalle: dataRef.id_distribucion_detalle ?? undefined,
       elemento_quimico: elemento,
       id_condicion_comercial: idCondicionComercial,
-      id_valor_elemento_quimico: detalleEditar
-        ? (detalleEditar.req.id_valor_elemento_quimico ?? precioEncontrado?.id ?? null)
-        : (precioEncontrado?.id ?? null),
+      id_valor_elemento_quimico: idValorElementoQuimico,
       inter: numInter,
       des_inter: numDes,
       recuperacion: numRec,
       maquila: numMaq,
       consumo: numCon,
+      monto_flete: numFle,
+      monto_penalidad: numPen,
       factor: numFac,
     };
 
@@ -510,15 +545,14 @@ export const ModalAgregarDespachoDetalle = ({
       id_despacho_detalle: dataRef.id_despacho_detalle,
       id_distribucion_detalle: dataRef.id_distribucion_detalle,
       id_condicion_comercial: idCondicionComercial,
-      id_valor_elemento_quimico: detalleEditar
-        ? (detalleEditar.req.id_valor_elemento_quimico ?? precioEncontrado?.id ?? null)
-        : (precioEncontrado?.id ?? null),
+      id_valor_elemento_quimico: idValorElementoQuimico,
       elemento_quimico: elemento,
       codigo_preliminar: dataRef.codigo_preliminar ?? null,
+      codigo_interno: dataRef.codigo_interno ?? null,
       despacho_correlativo: dataRef.despacho_correlativo,
       lote_correlativo: dataRef.lote_correlativo,
       blending_correlativo: dataRef.blending_correlativo,
-      codigo_cliente: dataRef.codigos_cliente || dataRef.codigo_cliente || null,
+      codigo_cliente: dataRef.codigo_cliente || dataRef.codigos_cliente || null,
       codigos_cliente: dataRef.codigos_cliente || dataRef.codigo_cliente || null,
       tmh: dataRef.peso_tomado,
       ley_humedad: dataRef.ley_humedad,
@@ -529,9 +563,11 @@ export const ModalAgregarDespachoDetalle = ({
       recuperacion: numRec,
       maquila: numMaq,
       consumo: numCon,
+      monto_flete: numFle,
+      monto_penalidad: numPen,
       factor: numFac,
       precio_por_tonelada: Number(ptn.toFixed(2)),
-      subtotal: Number(totalItem.toFixed(2)),
+      subtotal: totalItem,
     };
 
     if (detalleEditar && onEditarDetalle) {
@@ -547,11 +583,12 @@ export const ModalAgregarDespachoDetalle = ({
   const tmhMostrar = detalleEditar ? detalleEditar.display.tmh : (detalleSeleccionado?.peso_tomado ?? 0);
   const h2oMostrar = detalleEditar ? detalleEditar.display.ley_humedad : (detalleSeleccionado?.ley_humedad_cliente ?? 0);
   const despachoMostrar = detalleEditar ? detalleEditar.display.despacho_correlativo : detalleSeleccionado?.despacho_correlativo;
-  const loteMostrar = detalleEditar ? detalleEditar.display.lote_correlativo : detalleSeleccionado?.lote_correlativo;
-  const blendMostrar = detalleEditar ? detalleEditar.display.blending_correlativo : detalleSeleccionado?.blending_correlativo;
+  const codigoInternoMostrar = detalleEditar
+    ? (detalleEditar.display.codigo_interno || detalleEditar.display.lote_correlativo || detalleEditar.display.blending_correlativo)
+    : (detalleSeleccionado?.codigo_interno || detalleSeleccionado?.lote_correlativo || detalleSeleccionado?.blending_correlativo);
   const codigosClienteMostrar = detalleEditar
-    ? (detalleEditar.display.codigos_cliente || detalleEditar.display.codigo_cliente)
-    : (detalleSeleccionado?.codigos_cliente || detalleSeleccionado?.codigo_cliente);
+    ? (detalleEditar.display.codigo_cliente || detalleEditar.display.codigos_cliente)
+    : (detalleSeleccionado?.codigo_cliente || detalleSeleccionado?.codigos_cliente);
 
   return (
     <ModalEstandar
@@ -593,24 +630,25 @@ export const ModalAgregarDespachoDetalle = ({
                             detalleEditar.display.id_distribucion_detalle,
                         ),
                         label: (() => {
-                          const loteOBlend =
+                          const codInt =
+                            detalleEditar.display.codigo_interno ||
                             detalleEditar.display.lote_correlativo ||
                             detalleEditar.display.blending_correlativo ||
                             "S/C";
-                          const codigos =
-                            detalleEditar.display.codigos_cliente ||
-                            detalleEditar.display.codigo_cliente;
-                          return codigos ? `${loteOBlend}-${codigos}` : loteOBlend;
+                          const codCli =
+                            detalleEditar.display.codigo_cliente ||
+                            detalleEditar.display.codigos_cliente;
+                          return codCli ? `Int: ${codInt} | Cli: ${codCli}` : `Int: ${codInt}`;
                         })(),
                       },
                     ]
                   : detallesFiltrados.map((d) => {
-                      const loteOBlend =
-                        d.lote_correlativo || d.blending_correlativo || "S/C";
-                      const codigos = d.codigos_cliente || d.codigo_cliente;
+                      const codInt =
+                        d.codigo_interno || d.lote_correlativo || d.blending_correlativo || "S/C";
+                      const codCli = d.codigo_cliente || d.codigos_cliente;
                       return {
                         value: String(d.id_despacho_detalle),
-                        label: codigos ? `${loteOBlend}-${codigos}` : loteOBlend,
+                        label: codCli ? `Int: ${codInt} | Cli: ${codCli}` : `Int: ${codInt}`,
                       };
                     })
               }
@@ -652,19 +690,14 @@ export const ModalAgregarDespachoDetalle = ({
                 </Text>
               </Group>
               <Group gap={6}>
-                {loteMostrar && (
-                  <Badge variant="outline" color="cyan" size="xs">
-                    Lote: {loteMostrar}
-                  </Badge>
-                )}
-                {blendMostrar && (
-                  <Badge variant="outline" color="grape" size="xs">
-                    Blend: {blendMostrar}
+                {codigoInternoMostrar && (
+                  <Badge variant="light" color="indigo" size="xs">
+                    Int: {codigoInternoMostrar}
                   </Badge>
                 )}
                 {codigosClienteMostrar && (
-                  <Badge variant="outline" color="indigo" size="xs">
-                    Cliente: {codigosClienteMostrar}
+                  <Badge variant="outline" color="teal" size="xs">
+                    Cli: {codigosClienteMostrar}
                   </Badge>
                 )}
               </Group>
@@ -731,31 +764,37 @@ export const ModalAgregarDespachoDetalle = ({
             {/* Fila 1: INTER | DES. INTER | RECUPERACIÓN */}
             <Grid.Col span={{ base: 6, sm: 4 }}>
               <div className="flex items-end gap-1.5">
-                <NumberInput
-                  label="INTER ($/oz):"
-                  value={inter}
-                  onChange={(val) => {
-                    if (typeof val === "number") setInter(val);
-                    else setInter(parseFloat(String(val)) || 0);
-                  }}
-                  min={0}
-                  decimalScale={4}
-                  hideControls
-                  size="xs"
-                  radius="lg"
-                  classNames={fieldClasses}
-                  disabled={interBloqueado || !!detalleEditar}
-                  style={{ flex: 1 }}
-                />
+                <Tooltip
+                  label="Inter negociado: puede editarse libremente y no modifica la lista maestra de precios."
+                  withArrow
+                  multiline
+                  w={240}
+                >
+                  <div style={{ flex: 1 }}>
+                    <NumberInput
+                      label="INTER ($/oz):"
+                      description="Inter negociado (no altera el maestro)"
+                      value={inter}
+                      onChange={(val) => {
+                        if (typeof val === "number") setInter(val);
+                        else setInter(parseFloat(String(val)) || 0);
+                      }}
+                      min={0}
+                      decimalScale={4}
+                      hideControls
+                      size="xs"
+                      radius="lg"
+                      classNames={fieldClasses}
+                    />
+                  </div>
+                </Tooltip>
                 <Tooltip
                   label={
-                    detalleEditar
-                      ? "INTER bloqueado en edición (valor ya registrado)."
-                      : !fechaCorta
-                        ? "Primero seleccione una fecha de valorización"
-                        : precioEncontrado
-                          ? "Ya existe un precio INTER registrado para esta fecha y elemento"
-                          : "Registrar precio INTER para esta fecha y elemento"
+                    !fechaCorta
+                      ? "Primero seleccione una fecha de valorización"
+                      : precioEncontrado
+                        ? "Ya existe un precio INTER oficial registrado para esta fecha y elemento"
+                        : "Registrar precio INTER oficial en el maestro para esta fecha y elemento"
                   }
                   withArrow
                 >
@@ -771,8 +810,8 @@ export const ModalAgregarDespachoDetalle = ({
                       }
                       setModalPrecioAbierto(true);
                     }}
-                    disabled={!!precioEncontrado || !fechaCorta || !elemento || !!detalleEditar}
-                    className="mb-1"
+                    disabled={!!precioEncontrado || !fechaCorta || !elemento}
+                    className="mb-4"
                     aria-label="Registrar precio INTER"
                   >
                     <IconPlus size={16} />
@@ -818,8 +857,8 @@ export const ModalAgregarDespachoDetalle = ({
               />
             </Grid.Col>
 
-            {/* Fila 2: MAQUILA | CONSUMO | FACTOR */}
-            <Grid.Col span={{ base: 6, sm: 4 }}>
+            {/* Fila 2: MAQUILA | CONSUMO | FLETE | PENALIDAD | FACTOR */}
+            <Grid.Col span={{ base: 6, sm: 3 }}>
               <NumberInput
                 label="MAQUILA ($/TMS):"
                 value={maquila}
@@ -836,7 +875,7 @@ export const ModalAgregarDespachoDetalle = ({
               />
             </Grid.Col>
 
-            <Grid.Col span={{ base: 6, sm: 4 }}>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
               <NumberInput
                 label="CONSUMO ($/TMS):"
                 value={consumo}
@@ -853,17 +892,51 @@ export const ModalAgregarDespachoDetalle = ({
               />
             </Grid.Col>
 
-            <Grid.Col span={{ base: 6, sm: 4 }}>
+            <Grid.Col span={{ base: 6, sm: 2 }}>
+              <NumberInput
+                label="PENALIDAD ($/TMS):"
+                value={montoPenalidad}
+                onChange={(val) => {
+                  if (typeof val === "number") setMontoPenalidad(val);
+                  else setMontoPenalidad(parseFloat(String(val)) || 0);
+                }}
+                min={0}
+                decimalScale={2}
+                hideControls
+                size="xs"
+                radius="lg"
+                classNames={fieldClasses}
+              />
+            </Grid.Col>
+
+            <Grid.Col span={{ base: 6, sm: 2 }}>
+              <NumberInput
+                label="FLETE ($/TMS):"
+                value={montoFlete}
+                onChange={(val) => {
+                  if (typeof val === "number") setMontoFlete(val);
+                  else setMontoFlete(parseFloat(String(val)) || 0);
+                }}
+                min={0}
+                decimalScale={2}
+                hideControls
+                size="xs"
+                radius="lg"
+                classNames={fieldClasses}
+              />
+            </Grid.Col>
+
+            <Grid.Col span={{ base: 6, sm: 2 }}>
               <NumberInput
                 label="FACTOR:"
                 value={factor}
                 onChange={(val) => {
                   if (typeof val === "number") setFactor(val);
-                  else setFactor(parseFloat(String(val)) || 1.1023);
+                  else setFactor(parseFloat(String(val)) || FACTOR_DEFAULT);
                 }}
                 min={0}
-                step={0.0001}
-                decimalScale={4}
+                step={0.00001}
+                decimalScale={5}
                 hideControls
                 size="xs"
                 radius="lg"

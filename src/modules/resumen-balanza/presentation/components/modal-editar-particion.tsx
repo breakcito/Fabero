@@ -205,7 +205,7 @@ export const ModalEditarParticion = ({
         evidencias,
         evidencias_existentes: evidenciasExistentes,
         id_proveedor_minero: idProveedor ? Number(idProveedor) : null,
-        id_zona_origen: idZona ? Number(idZona) : null,
+        id_punto_origen: idZona ? Number(idZona) : null,
         numero_contacto: contacto,
         tipo_producto: producto,
         tipo_mineral: material,

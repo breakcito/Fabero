@@ -11,6 +11,7 @@ export interface RES_ValorizacionVentaDetalle {
   id_valor_elemento_quimico: number | null;
   elemento_quimico: ElementoQuimicoValorizacion;
   codigo_preliminar?: string | null;
+  codigo_interno?: string | null;
   despacho_correlativo: string | null;
   lote_correlativo: string | null;
   blending_correlativo: string | null;
@@ -25,6 +26,8 @@ export interface RES_ValorizacionVentaDetalle {
   recuperacion: number;
   maquila: number;
   consumo: number;
+  monto_flete?: number;
+  monto_penalidad?: number;
   factor: number;
   precio_por_tonelada: number;
   subtotal: number;
@@ -71,6 +74,7 @@ export interface RES_DespachoDetalleDisponible {
   id_despacho_detalle: number;
   id_distribucion_detalle?: number;
   codigo_preliminar: string | null;
+  codigo_interno?: string | null;
   peso_tomado: number;
   peso_neto_cliente?: number;
   ley_humedad_cliente: number;

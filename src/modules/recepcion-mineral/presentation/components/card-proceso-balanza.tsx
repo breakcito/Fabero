@@ -9,6 +9,7 @@ import {
   Select,
   Badge,
   Tooltip,
+  Loader,
 } from "@mantine/core";
 import {
   IconTrash,
@@ -38,12 +39,15 @@ import type { RES_EmpresaTransporte } from "../../../../service/responses/empres
 import type { RES_TipoVehiculo } from "../../../../service/responses/tipo-vehiculo";
 import type { RES_Vehiculo } from "../../../../service/responses/vehiculo";
 import type { RES_Conductor } from "../../../../service/responses/conductor";
+import { RecepcionMineralService } from "../../service/recepcion-mineral.service";
 import type {
   RES_LoteMineral,
   RES_ParticionBalanza,
   RecepcionMineralResponse,
   LoteOParticionEnUnidad,
+  RES_DespachoDisponible,
 } from "../../service/recepcion-mineral.responses";
+import type { DTO_ActualizarTipoIngreso } from "../../service/recepcion-mineral.requests";
 
 interface CardProcesoBalanzaProps {
   ru: RecepcionMineralResponse;
@@ -60,6 +64,11 @@ interface CardProcesoBalanzaProps {
     field: string,
     value: unknown,
   ) => Promise<void>;
+  actualizarTipoIngreso: (
+    id: number,
+    tipoIngreso: DTO_ActualizarTipoIngreso["tipo_ingreso"],
+    idDespacho?: number | null,
+  ) => Promise<boolean>;
   eliminarLote: (recepcionId: number, loteId: number) => void | Promise<void>;
   printTicketBalanza: (loteId: number) => void;
   printTicketBalanzaParticion: (idParticion: number) => void;
@@ -98,6 +107,7 @@ export const CardProcesoBalanza = ({
   deletingLoteId,
   closingProcesoId,
   validarCampo,
+  actualizarTipoIngreso,
   eliminarLote,
   printTicketBalanza,
   printTicketBalanzaParticion,
@@ -137,8 +147,69 @@ export const CardProcesoBalanza = ({
   };
 
   // Los inputs siempre son editables; el guardado es automático al cambiar select (onChange) o al perder foco (onBlur).
-  // La condición (tipo_ingreso) se setea al crear la unidad y siempre queda bloqueada (no editable).
+  // El tipo_ingreso puede llegar null desde vigilancia y ser asignado o cambiado desde balanza.
   const [condIng, setCondIng] = useState(ru.tipo_ingreso || "");
+  const [savingTipoIngreso, setSavingTipoIngreso] = useState(false);
+  const [despachosDisponibles, setDespachosDisponibles] = useState<RES_DespachoDisponible[]>([]);
+  const [loadingDespachos, setLoadingDespachos] = useState(false);
+  const [idDespachoSel, setIdDespachoSel] = useState<string | null>(
+    ru.id_despacho ? String(ru.id_despacho) : null,
+  );
+
+  const cargarDespachosDisponibles = async () => {
+    setLoadingDespachos(true);
+    try {
+      const data = await RecepcionMineralService.get_despachos_disponibles();
+      setDespachosDisponibles(data);
+    } catch (e) {
+      console.error("Error al cargar despachos disponibles", e);
+      notifyError("No se pudieron cargar los despachos disponibles.");
+    } finally {
+      setLoadingDespachos(false);
+    }
+  };
+
+  const handleCambioTipoIngreso = async (val: string | null) => {
+    const nuevo = (val || "") as "" | DTO_ActualizarTipoIngreso["tipo_ingreso"];
+    setCondIng(nuevo);
+    if (!nuevo) return;
+
+    if (nuevo === "Despacho de Mineral") {
+      setIdDespachoSel(ru.id_despacho ? String(ru.id_despacho) : null);
+      void cargarDespachosDisponibles();
+      return;
+    }
+
+    setSavingTipoIngreso(true);
+    try {
+      const ok = await actualizarTipoIngreso(ru.id, nuevo, null);
+      if (!ok) {
+        setCondIng(ru.tipo_ingreso || "");
+      }
+    } finally {
+      setSavingTipoIngreso(false);
+    }
+  };
+
+  const handleConfirmarDespacho = async () => {
+    if (!idDespachoSel) {
+      notifyError("Debe seleccionar un despacho disponible.");
+      return;
+    }
+    setSavingTipoIngreso(true);
+    try {
+      const ok = await actualizarTipoIngreso(
+        ru.id,
+        "Despacho de Mineral",
+        Number(idDespachoSel),
+      );
+      if (!ok) {
+        setCondIng(ru.tipo_ingreso || "");
+      }
+    } finally {
+      setSavingTipoIngreso(false);
+    }
+  };
   const [selectedPlaca, setSelectedPlaca] = useState<string>(
     formatPlacaInput(ru.vehiculo_placa || ""),
   );
@@ -627,25 +698,90 @@ export const CardProcesoBalanza = ({
             </Group>
 
             <Grid gutter="xs">
-              {/* Condición (siempre bloqueada: tipo_ingreso se setea al crear la unidad) */}
+              {/* Tipo de Ingreso (editable en balanza; vigilancia puede dejarlo null) */}
               <Grid.Col span={{ base: 12, sm: 6 }}>
                 <Select
-                  label="Condición"
-                  placeholder="Seleccione"
-                  data={["Recepción de Mineral", "Despacho de Mineral"]}
+                  label="Tipo de Ingreso"
+                  placeholder="Sin asignar"
+                  data={[
+                    "Recepción de Mineral",
+                    "Despacho de Mineral",
+                    "Otros Servicios",
+                  ]}
                   value={condIng || null}
                   onChange={(val) => {
-                    // Bloqueado: la condición se fija al crear la unidad y no debe editarse aquí.
-                    setCondIng(val || ru.tipo_ingreso || "");
+                    void handleCambioTipoIngreso(val);
                   }}
                   size="xs"
+                  radius="lg"
                   style={{ maxWidth: 180 }}
                   classNames={selectInputClasses}
                   comboboxProps={{ withinPortal: true }}
-                  disabled
-                  readOnly
+                  disabled={savingTipoIngreso}
+                  rightSection={savingTipoIngreso ? <Loader size={14} /> : undefined}
                 />
+                {!condIng && (
+                  <Text size="9px" c="yellow.4" mt={2}>
+                    Asigne el tipo de ingreso.
+                  </Text>
+                )}
               </Grid.Col>
+
+              {condIng === "Despacho de Mineral" && (
+                <Grid.Col span={12}>
+                  <div className="bg-yellow-500/5 border border-yellow-500/30 rounded-lg p-2 space-y-1.5">
+                    <Select
+                      label="Despacho disponible"
+                      placeholder={
+                        loadingDespachos
+                          ? "Cargando..."
+                          : despachosDisponibles.length === 0
+                            ? "Sin despachos disponibles"
+                            : "Seleccione despacho"
+                      }
+                      searchable
+                      size="xs"
+                      radius="lg"
+                      disabled={loadingDespachos || savingTipoIngreso}
+                      rightSection={loadingDespachos ? <Loader size={14} /> : undefined}
+                      data={despachosDisponibles.map((d) => ({
+                        value: String(d.id),
+                        label: `${d.correlativo} · ${d.cliente_razon_social ?? "Sin cliente"}`,
+                      }))}
+                      value={idDespachoSel}
+                      onChange={setIdDespachoSel}
+                      comboboxProps={{ withinPortal: true }}
+                      classNames={selectInputClasses}
+                    />
+                    <Group justify="flex-end" gap={4}>
+                      <Button
+                        size="compact-xs"
+                        variant="subtle"
+                        color="gray"
+                        radius="lg"
+                        disabled={savingTipoIngreso}
+                        onClick={() => {
+                          setCondIng(ru.tipo_ingreso || "");
+                          setIdDespachoSel(ru.id_despacho ? String(ru.id_despacho) : null);
+                        }}
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        size="compact-xs"
+                        color="yellow"
+                        radius="lg"
+                        loading={savingTipoIngreso}
+                        disabled={!idDespachoSel || loadingDespachos}
+                        onClick={() => void handleConfirmarDespacho()}
+                        className="text-zinc-950 font-bold"
+                      >
+                        Asignar Despacho
+                      </Button>
+                    </Group>
+                  </div>
+                </Grid.Col>
+              )}
 
               {/* Vehículo (Placa 1) */}
               <Grid.Col span={{ base: 12, sm: 6 }}>
@@ -907,9 +1043,9 @@ export const CardProcesoBalanza = ({
               <Group gap={4}>
                 <Button
                   size="compact-xs"
-                  radius="md"
+                  radius="lg"
                   leftSection={<IconPlus size={12} />}
-                  disabled={unitClosed}
+                  disabled={unitClosed || !ru.tipo_ingreso || condIng === "Despacho de Mineral"}
                   onClick={() => {
                     setSelectedRecepcionIdForLote(ru.id);
                     setCondicionModalOpen(true);
@@ -981,7 +1117,7 @@ export const CardProcesoBalanza = ({
       <ModalEstandar
         opened={openNewVehiculoModal}
         close={() => setOpenNewVehiculoModal(false)}
-        title="Registrar Nuevo Vehículo"
+        title="Nuevo Vehículo"
         size="sm"
         validateClose
       >

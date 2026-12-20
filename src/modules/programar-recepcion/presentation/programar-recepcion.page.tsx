@@ -35,14 +35,16 @@ const toListItem = (nueva: ProgramacionDetail): ProgramacionListItem => ({
   id_conductor: nueva.id_conductor,
   conductor_nombre_completo: nueva.conductor_nombre_completo,
   conductor_numero_licencia: nueva.conductor_numero_licencia ?? null,
+  tipo_ingreso: nueva.tipo_ingreso,
+  id_despacho: nueva.id_despacho ?? null,
+  despacho_correlativo: nueva.despacho_correlativo ?? null,
+  despacho_cliente_id: nueva.despacho_cliente_id ?? null,
+  despacho_cliente_razon_social: nueva.despacho_cliente_razon_social ?? null,
+  estado_despacho: nueva.estado_despacho ?? null,
+  fecha_llegada_cliente: nueva.fecha_llegada_cliente ?? null,
   guias: nueva.guias ?? [],
   proveedores: nueva.proveedores ?? [],
-  id_proveedor_minero: nueva.id_proveedor_minero,
-  proveedor_razon_social: nueva.proveedor_razon_social,
-  tipo_ingreso: nueva.tipo_ingreso,
-  guia_remitente: nueva.guia_remitente,
-  guia_transportista: nueva.guia_transportista,
-  documentos_programacion: nueva.documentos_programacion,
+  clientes: nueva.clientes ?? [],
   fecha_estimada_llegada: nueva.fecha_estimada_llegada,
   observacion: nueva.observacion,
   es_programacion: nueva.es_programacion,
@@ -56,7 +58,7 @@ const toListItem = (nueva: ProgramacionDetail): ProgramacionListItem => ({
 });
 
 export const ProgramarRecepcionPage = () => {
-  useTitlePage("Programar Recepción", true);
+  useTitlePage("Programar Ingreso", true);
 
   const {
     programaciones,
@@ -81,15 +83,19 @@ export const ProgramarRecepcionPage = () => {
     useState<ProgramacionDetail | null>(null);
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [viendoTicketId, setViendoTicketId] = useState<number | null>(null);
-  const [modalSeleccionTicketOpen, setModalSeleccionTicketOpen] = useState(false);
-  const [ticketsDisponibles, setTicketsDisponibles] = useState<RES_TicketIngresoDisponible[]>([]);
+  const [modalSeleccionTicketOpen, setModalSeleccionTicketOpen] =
+    useState(false);
+  const [ticketsDisponibles, setTicketsDisponibles] = useState<
+    RES_TicketIngresoDisponible[]
+  >([]);
   const [programacionTicket, setProgramacionTicket] =
     useState<ProgramacionListItem | null>(null);
-  const [idProveedorImprimiendo, setIdProveedorImprimiendo] = useState<number | null>(
-    null,
-  );
+  const [idProveedorImprimiendo, setIdProveedorImprimiendo] = useState<
+    number | null
+  >(null);
 
-  const { printTicketIngreso, imprimirTicketPorProveedor } = useTicketIngresoVehiculo();
+  const { printTicketIngreso, imprimirTicketPorProveedor } =
+    useTicketIngresoVehiculo();
 
   const defaultInicio = defaultFechaInicio();
   const defaultFin = defaultFechaFin();
@@ -134,13 +140,6 @@ export const ProgramarRecepcionPage = () => {
     }
   };
 
-  /**
-   * El ticket de ingreso vehicular se muestra como PDF en otra pestaña
-   * (mismo flujo que el botón de impresión de Recepción de Unidades).
-   *
-   * Si la unidad trae la carga de varios proveedores, primero se pregunta
-   * cuál corresponde al ticket a imprimir; con uno solo se imprime directo.
-   */
   const abrirTicket = async (programacion: ProgramacionListItem) => {
     setViendoTicketId(programacion.id);
     try {
@@ -156,8 +155,8 @@ export const ProgramarRecepcionPage = () => {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col 2xl:flex-row gap-4 2xl:items-end justify-between w-full">
-        <div className="flex-1 min-w-0">
+      <div className="flex flex-row items-center gap-4  w-full">
+        <div className="flex-1">
           <FiltrosProgramaciones
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
@@ -168,11 +167,10 @@ export const ProgramarRecepcionPage = () => {
             fechaFin={fechaFin}
             setFechaFin={setFechaFin}
           />
+          {hasActiveFilters && <LimpiarFiltrosButton onClick={resetFilters} />}
         </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 shrink-0 pb-0.5">
-          {hasActiveFilters && <LimpiarFiltrosButton onClick={resetFilters} />}
-
+        <div className="flex items-center gap-3 mt-5">
           <RefreshButton
             onClick={fetchProgramaciones}
             loading={loading}
@@ -181,10 +179,9 @@ export const ProgramarRecepcionPage = () => {
 
           <Button
             radius="lg"
-            size="sm"
-            leftSection={<IconCalendarPlus size={18} />}
+            size="xs"
+            leftSection={<IconCalendarPlus size={16} />}
             onClick={abrirNuevaProgramacion}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20 shrink-0 h-9.5 px-6 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
           >
             Nueva Programación
           </Button>

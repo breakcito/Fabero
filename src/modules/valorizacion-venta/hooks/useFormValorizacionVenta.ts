@@ -145,8 +145,6 @@ export const useFormValorizacionVenta = ({
   const [evidencias, setEvidencias] = useState<File[]>([]);
   const [evidenciasExistentes, setEvidenciasExistentes] = useState<IArchivo[]>([]);
   const [fechaHoraValorizacion, setFechaHoraValorizacion] = useState<string | null>(nowIsoDateTime());
-  const [montoPenalidad, setMontoPenalidad] = useState<number>(0);
-  const [montoFlete, setMontoFlete] = useState<number>(0);
   /** Motivo u observación de la edición (queda registrado en el log_cambios). */
   const [motivoEdicion, setMotivoEdicion] = useState<string>("");
 
@@ -177,6 +175,8 @@ export const useFormValorizacionVenta = ({
             recuperacion: d.recuperacion,
             maquila: d.maquila,
             consumo: d.consumo,
+            monto_flete: d.monto_flete ?? 0,
+            monto_penalidad: d.monto_penalidad ?? 0,
             factor: d.factor,
           },
           display: d,
@@ -189,8 +189,6 @@ export const useFormValorizacionVenta = ({
       setFechaHoraValorizacion(
         valorizacionEditar.fecha_hora_valorizacion ?? nowIsoDateTime(),
       );
-      setMontoPenalidad(valorizacionEditar.monto_penalidad ?? 0);
-      setMontoFlete(valorizacionEditar.monto_flete ?? 0);
       setMotivoEdicion("");
     } else {
       setIdPlanta(null);
@@ -200,8 +198,6 @@ export const useFormValorizacionVenta = ({
       setEvidencias([]);
       setEvidenciasExistentes([]);
       setFechaHoraValorizacion(nowIsoDateTime());
-      setMontoPenalidad(0);
-      setMontoFlete(0);
       setMotivoEdicion("");
     }
   }, [opened, valorizacionEditar]);
@@ -259,8 +255,6 @@ export const useFormValorizacionVenta = ({
           evidencias,
           evidencias_existentes: evidenciasExistentes,
           fecha_hora_valorizacion: fechaHoraValorizacion,
-          monto_penalidad: montoPenalidad,
-          monto_flete: montoFlete,
           motivo_edicion: motivo?.trim() || null,
         });
       } else {
@@ -271,8 +265,6 @@ export const useFormValorizacionVenta = ({
           codigo: codigo.trim() || null,
           evidencias,
           fecha_hora_valorizacion: fechaHoraValorizacion,
-          monto_penalidad: montoPenalidad,
-          monto_flete: montoFlete,
         });
       }
 
@@ -302,10 +294,6 @@ export const useFormValorizacionVenta = ({
     setEvidenciasExistentes,
     fechaHoraValorizacion,
     setFechaHoraValorizacion,
-    montoPenalidad,
-    setMontoPenalidad,
-    montoFlete,
-    setMontoFlete,
     motivoEdicion,
     setMotivoEdicion,
     modalDetalleOpened,

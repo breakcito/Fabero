@@ -13,6 +13,7 @@ import {
   Paper,
   Box,
   Badge,
+  Alert,
 } from "@mantine/core";
 import {
   IconPlus,
@@ -22,6 +23,7 @@ import {
   IconX,
   IconCheck,
   IconPencil,
+  IconAlertTriangle,
 } from "@tabler/icons-react";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { DateTimePicker } from "@mantine/dates";
@@ -29,18 +31,13 @@ import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifil
 import { useBlendingDisponibles } from "../../hooks/useBlendingDisponibles";
 import { useEditarBlending } from "../../hooks/useEditarBlending";
 import { ModalMejorCombinacion } from "./modal-mejor-combinacion";
-import type { ItemDisponibleResponse } from "../../service/blending.responses";
+import type { BlendingResponse } from "../../service/blending.responses";
 import { formatNumber } from "../../../../shared/functions/formatNumber";
 
-/**
- * La valorizacion comercial estimada y el boton "Mejor Combinacion" estan
- * ocultos a pedido del usuario. Se dejan el codigo y la logica listos: basta
- * poner en `true` esta bandera para volver a mostrarlos.
- */
 const MOSTRAR_VALORIZACION_ESTIMADA = false;
 
 interface ModalEditarBlendingProps {
-  blending: import("../../service/blending.responses").BlendingResponse | null;
+  blending: BlendingResponse | null;
   opened: boolean;
   close: () => void;
   onSuccess: () => void;
@@ -73,28 +70,30 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
     setFechaHora,
     observacion,
     setObservacion,
+    notas,
+    setNotas,
     evidenciasPersistidas,
     evidenciasFiles,
     setEvidenciasFiles,
     quitarEvidenciaPersistida,
-    nuevosPendientes,
+    detallesConLimite,
     precioOro,
     setPrecioOro,
     precioPlata,
     setPrecioPlata,
     valoresEstimados,
+    candidatosOptimizacion,
     hayCambios,
-    actualizarNuevoPendiente,
-    agregarNuevoPendiente,
-    quitarNuevoPendiente,
-    aplicarMejorCombinacion,
+    agregarDetalle,
+    quitarDetalle,
+    actualizarPesoDetalle,
+    aplicarAsignacionesOptimizadas,
     submit,
     loading,
   } = useEditarBlending(blending, disponibles, () => {
     onSuccess();
     close();
   });
-
 
   const fieldClasses = {
     input:
@@ -104,30 +103,10 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
 
   if (!blending) return null;
 
-  // Lotes disponibles para agregar (todos con disponible > 0)
-  const disponiblesParaAgregar = disponibles.filter((d) => d.tmh_disponible > 0);
-
-  // Helper: encontrar info del item disponible a partir de un pendiente
-  const obtenerInfoDisponible = (p: {
-    id_lote_mineral?: number | null;
-    id_reblending?: number | null;
-  }): ItemDisponibleResponse | undefined =>
-    disponibles.find(
-      (d) =>
-        (p.id_lote_mineral != null && d.id_lote_mineral === p.id_lote_mineral) ||
-        (p.id_reblending != null && d.id_reblending === p.id_reblending)
-    );
-
-  // Helper: encontrar info del item disponible a partir de un detalle existente
-  const obtenerInfoDisponibleDeDetalle = (
-    idLoteMineral: number | null,
-    idReblending: number | null
-  ): ItemDisponibleResponse | undefined =>
-    disponibles.find(
-      (d) =>
-        (idLoteMineral != null && d.id_lote_mineral === idLoteMineral) ||
-        (idReblending != null && d.id_reblending === idReblending)
-    );
+  const bloqueado = blending.esta_confirmado || blending.usado_en_despacho;
+  const disponiblesParaAgregar = disponibles.filter(
+    (d) => d.tmh_disponible > 0 && !(d.tipo_origen === "blending" && d.id_reblending === blending.id)
+  );
 
   return (
     <>
@@ -150,6 +129,7 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                 value={fechaHora}
                 onChange={(val) => setFechaHora(val as Date | null)}
                 valueFormat="DD/MM/YYYY HH:mm"
+                disabled={bloqueado}
                 size="xs"
                 radius="lg"
                 classNames={fieldClasses}
@@ -157,7 +137,7 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
             </Box>
             <Select
               placeholder={loadingEmpresas ? "Cargando..." : "Seleccionar Empresa"}
-              disabled={loadingEmpresas || nuevosPendientes.length > 0}
+              disabled={loadingEmpresas || bloqueado || detallesConLimite.length > 0}
               rightSection={loadingEmpresas ? <Loader size={14} /> : undefined}
               allowDeselect={false}
               searchable
@@ -172,15 +152,10 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
               radius="lg"
               w={200}
               classNames={fieldClasses}
-              description={
-                nuevosPendientes.length > 0
-                  ? "Fija mientras haya lotes pendientes. Vacíe la lista para cambiar."
-                  : undefined
-              }
             />
             <Select
               placeholder={loadingProveedores ? "Cargando..." : "Filtrar por Proveedor (Opcional)"}
-              disabled={loadingProveedores}
+              disabled={loadingProveedores || bloqueado}
               rightSection={loadingProveedores ? <Loader size={14} /> : undefined}
               clearable
               searchable
@@ -200,6 +175,7 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
               color="blue"
               size="xs"
               radius="lg"
+              disabled={bloqueado}
               onClick={refetchDisponibles}
               loading={loadingDisponibles}
               leftSection={<IconSearch size={14} />}
@@ -209,7 +185,7 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
           </Group>
         }
         size="75rem"
-        validateClose={hayCambios}
+        validateClose={hayCambios && !bloqueado}
         closeConfirmationTitle="¿Descartar cambios en blending?"
         closeConfirmationMessage="Tienes modificaciones pendientes. Si cierras, se perderán los cambios no guardados."
       >
@@ -220,7 +196,16 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
             tabIndex={-1}
             aria-hidden="true"
           />
-          {/* Sección Lotes Disponibles (sólo los que NO están ya en el blending) */}
+
+          {bloqueado && (
+            <Alert color="orange" variant="light" radius="lg" icon={<IconAlertTriangle size={16} />}>
+              {blending.esta_confirmado
+                ? "Este blending ya está confirmado y no puede editarse."
+                : "Este blending está siendo utilizado en un despacho activo y no puede editarse."}
+            </Alert>
+          )}
+
+          {/* Lotes Disponibles */}
           <Stack gap="xs">
             <Text fw={700} fz="sm" c="zinc.2">
               Lotes Disponibles:
@@ -237,6 +222,7 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                     <Table.Th className="text-right">TMS (Peso Seco)</Table.Th>
                     <Table.Th className="text-right">Ley Au</Table.Th>
                     <Table.Th className="text-right">Ley Ag</Table.Th>
+                    <Table.Th className="text-right">Recup. %</Table.Th>
                     <Table.Th className="text-center" w={60}>
                       Acción
                     </Table.Th>
@@ -245,7 +231,7 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                 <Table.Tbody>
                   {loadingDisponibles ? (
                     <Table.Tr>
-                      <Table.Td colSpan={9} className="text-center py-6 text-zinc-400">
+                      <Table.Td colSpan={10} className="text-center py-6 text-zinc-400">
                         <Group justify="center" gap="xs">
                           <Loader size={18} />
                           <Text fz="xs">Cargando lotes disponibles...</Text>
@@ -254,16 +240,16 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                     </Table.Tr>
                   ) : disponiblesParaAgregar.length === 0 ? (
                     <Table.Tr>
-                      <Table.Td colSpan={9} className="text-center py-6 text-zinc-500">
+                      <Table.Td colSpan={10} className="text-center py-6 text-zinc-500">
                         No hay lotes ni blendings disponibles con stock actual.
                       </Table.Td>
                     </Table.Tr>
                   ) : (
                     disponiblesParaAgregar.map((item, idx) => {
-                      const yaEnPendientes = nuevosPendientes.some(
-                        (p) =>
-                          (item.tipo_origen === "lote" && p.id_lote_mineral === item.id_lote_mineral) ||
-                          (item.tipo_origen === "blending" && p.id_reblending === item.id_reblending)
+                      const yaSeleccionado = detallesConLimite.some(
+                        (d) =>
+                          (item.tipo_origen === "lote" && d.id_lote_mineral === item.id_lote_mineral) ||
+                          (item.tipo_origen === "blending" && d.id_reblending === item.id_reblending)
                       );
 
                       return (
@@ -292,14 +278,17 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                           <Table.Td className="text-right text-zinc-300">
                             {formatNumber(item.ley_plata, 2)}
                           </Table.Td>
+                          <Table.Td className="text-right text-teal-400">
+                            {formatNumber(item.ley_recuperacion, 2)}%
+                          </Table.Td>
                           <Table.Td className="text-center">
                             <ActionIcon
                               color="teal"
                               variant="filled"
                               size="sm"
                               radius="md"
-                              disabled={yaEnPendientes}
-                              onClick={() => agregarNuevoPendiente(item, item.tmh_disponible)}
+                              disabled={yaSeleccionado || bloqueado}
+                              onClick={() => agregarDetalle(item)}
                             >
                               <IconPlus size={16} />
                             </ActionIcon>
@@ -313,10 +302,10 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
             </Paper>
           </Stack>
 
-          {/* Sección Lotes Seleccionados: existentes (pre-poblados) + nuevos pendientes */}
+          {/* Lotes Seleccionados (editables: peso, agregar y quitar) */}
           <Stack gap="xs">
             <Text fw={700} fz="sm" c="zinc.2">
-              Lotes Seleccionados:
+              Composición del Blending:
             </Text>
             <Paper className="bg-zinc-900/60 border border-zinc-800 rounded-xl overflow-hidden">
               <Table striped highlightOnHover verticalSpacing="xs" horizontalSpacing="sm">
@@ -324,131 +313,89 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                   <Table.Tr>
                     <Table.Th className="text-left">Proveedor</Table.Th>
                     <Table.Th className="text-center">Código</Table.Th>
-                    <Table.Th className="text-right">TMH (Disponible)</Table.Th>
+                    <Table.Th className="text-right">Máx. Disponible</Table.Th>
                     <Table.Th className="text-right">H2O (Humedad)</Table.Th>
-                    <Table.Th className="text-right">TMS (Disponible)</Table.Th>
                     <Table.Th className="text-right">Ley Au</Table.Th>
                     <Table.Th className="text-right">Ley Ag</Table.Th>
+                    <Table.Th className="text-right">Recup. %</Table.Th>
                     <Table.Th className="text-right" w={160}>
                       Peso a Tomar (kg)
                     </Table.Th>
-                    <Table.Th className="text-center" w={60}>
+                    <Table.Th className="text-center" w={80}>
                       Acción
                     </Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
-                  {blending.detalles.length === 0 && nuevosPendientes.length === 0 ? (
+                  {detallesConLimite.length === 0 ? (
                     <Table.Tr>
                       <Table.Td colSpan={9} className="text-center py-6 text-zinc-500">
-                        Haga clic en (+) en la tabla superior para agregar lotes a la mezcla.
+                        Debe incluir al menos un lote o blending en la composición.
                       </Table.Td>
                     </Table.Tr>
                   ) : (
-                    <>
-                      {/* Filas de detalles EXISTENTES (pre-poblados) */}
-                      {blending.detalles.map((d) => {
-                        const info = obtenerInfoDisponibleDeDetalle(d.id_lote_mineral, d.id_reblending);
-                        const tmhDisponible = info?.tmh_disponible ?? 0;
-                        const humedad = info?.ley_humedad ?? d.ley_humedad;
-                        const tms = info?.tms_disponible ?? d.tms_tomado;
-                        const leyAu = info?.ley_oro ?? d.ley_oro;
-                        const leyAg = info?.ley_plata ?? d.ley_plata;
-                        const nombreProv = info?.proveedor_nombre ?? d.proveedor_nombre;
-                        return (
-                          <Table.Tr key={`det-${d.id}`}>
-                            <Table.Td className="font-medium text-zinc-200">
-                              {d.id_reblending ? "Blending" : nombreProv}
-                            </Table.Td>
-                            <Table.Td className="text-center font-bold text-zinc-100">
-                              {d.codigo}
-                            </Table.Td>
-                            <Table.Td className="text-right text-zinc-300">
-                              {formatNumber(tmhDisponible, 2)}
-                            </Table.Td>
-                            <Table.Td className="text-right text-zinc-300">
-                              {formatNumber(humedad, 3)}
-                            </Table.Td>
-                            <Table.Td className="text-right font-bold text-emerald-400">
-                              {formatNumber(tms, 2)}
-                            </Table.Td>
-                            <Table.Td className="text-right text-zinc-300">
-                              {formatNumber(leyAu, 2)}
-                            </Table.Td>
-                            <Table.Td className="text-right text-zinc-300">
-                              {formatNumber(leyAg, 2)}
-                            </Table.Td>
-                            <Table.Td className="text-right font-bold text-zinc-100">
-                              {formatNumber(d.peso_tomado, 2)}
-                            </Table.Td>
-                            <Table.Td className="text-center">
+                    detallesConLimite.map((d) => (
+                      <Table.Tr key={d.key}>
+                        <Table.Td className="font-medium text-zinc-200">
+                          <Group gap={6}>
+                            <Text fz="xs" fw={500}>{d.proveedor_nombre}</Text>
+                            {d.es_existente && (
                               <Badge color="gray" variant="light" size="xs">
-                                Existente
+                                Actual
                               </Badge>
-                            </Table.Td>
-                          </Table.Tr>
-                        );
-                      })}
-
-                      {/* Filas de detalles NUEVOS pendientes */}
-                      {nuevosPendientes.map((p, idx) => {
-                        const info = obtenerInfoDisponible(p);
-                        if (!info) return null;
-                        return (
-                          <Table.Tr key={`nue-${info.tipo_origen}-${info.codigo}-${idx}`}>
-                            <Table.Td className="font-medium text-zinc-200">
-                              {info.tipo_origen === "blending" ? "Blending" : info.proveedor_nombre}
-                            </Table.Td>
-                            <Table.Td className="text-center font-bold text-zinc-100">
-                              {info.codigo}
-                            </Table.Td>
-                            <Table.Td className="text-right text-zinc-300">
-                              {formatNumber(info.tmh_disponible, 2)}
-                            </Table.Td>
-                            <Table.Td className="text-right text-zinc-300">
-                              {formatNumber(info.ley_humedad, 3)}
-                            </Table.Td>
-                            <Table.Td className="text-right font-bold text-emerald-400">
-                              {formatNumber(info.tms_disponible, 2)}
-                            </Table.Td>
-                            <Table.Td className="text-right text-zinc-300">
-                              {formatNumber(info.ley_oro, 2)}
-                            </Table.Td>
-                            <Table.Td className="text-right text-zinc-300">
-                              {formatNumber(info.ley_plata, 2)}
-                            </Table.Td>
-                            <Table.Td className="text-right">
-                              <NumberInput
-                                value={p.peso_adicional}
-                                onChange={(val) => {
-                                  const pesoNuevo =
-                                    typeof val === "number" ? val : parseFloat(String(val)) || 0;
-                                  actualizarNuevoPendiente(idx, pesoNuevo);
-                                }}
-                                min={0.01}
-                                max={info.tmh_disponible}
-                                decimalScale={2}
-                                hideControls
-                                size="xs"
-                                radius="md"
-                                classNames={fieldClasses}
-                              />
-                            </Table.Td>
-                            <Table.Td className="text-center">
-                              <ActionIcon
-                                color="red"
-                                variant="filled"
-                                size="sm"
-                                radius="md"
-                                onClick={() => quitarNuevoPendiente(idx)}
-                              >
-                                <IconMinus size={16} />
-                              </ActionIcon>
-                            </Table.Td>
-                          </Table.Tr>
-                        );
-                      })}
-                    </>
+                            )}
+                          </Group>
+                        </Table.Td>
+                        <Table.Td className="text-center font-bold text-zinc-100">
+                          {d.codigo}
+                        </Table.Td>
+                        <Table.Td className="text-right text-zinc-300">
+                          {formatNumber(d.peso_maximo, 2)}
+                        </Table.Td>
+                        <Table.Td className="text-right text-zinc-300">
+                          {formatNumber(d.ley_humedad, 3)}
+                        </Table.Td>
+                        <Table.Td className="text-right text-zinc-300">
+                          {formatNumber(d.ley_oro, 2)}
+                        </Table.Td>
+                        <Table.Td className="text-right text-zinc-300">
+                          {formatNumber(d.ley_plata, 2)}
+                        </Table.Td>
+                        <Table.Td className="text-right text-teal-400">
+                          {formatNumber(d.ley_recuperacion, 2)}%
+                        </Table.Td>
+                        <Table.Td className="text-right">
+                          <NumberInput
+                            value={d.peso_tomado}
+                            onChange={(val) => {
+                              const pesoNuevo =
+                                typeof val === "number" ? val : parseFloat(String(val)) || 0;
+                              actualizarPesoDetalle(d.key, pesoNuevo);
+                            }}
+                            disabled={bloqueado}
+                            min={0.01}
+                            max={d.peso_maximo > 0 ? d.peso_maximo : undefined}
+                            decimalScale={2}
+                            hideControls
+                            size="xs"
+                            radius="md"
+                            classNames={fieldClasses}
+                          />
+                        </Table.Td>
+                        <Table.Td className="text-center">
+                          <ActionIcon
+                            color="red"
+                            variant="filled"
+                            size="sm"
+                            radius="md"
+                            disabled={bloqueado}
+                            onClick={() => quitarDetalle(d.key)}
+                          >
+                            <IconMinus size={16} />
+                          </ActionIcon>
+                        </Table.Td>
+                      </Table.Tr>
+                    ))
                   )}
                 </Table.Tbody>
               </Table>
@@ -462,23 +409,20 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                 <Text fw={700} fz="xs" c="zinc.4" className="uppercase tracking-wider">
                   PROMEDIOS FÍSICOS Y LEYES DE MEZCLA
                 </Text>
-                {MOSTRAR_VALORIZACION_ESTIMADA && (
-                  <Button
-                    color="amber"
-                    variant="light"
-                    size="xs"
-                    radius="lg"
-                    leftSection={<IconSparkles size={16} />}
-                    onClick={() => setModalOptimizacionAbierto(true)}
-                    disabled={nuevosPendientes.length === 0}
-                  >
-                    Mejor Combinación
-                  </Button>
-                )}
+                <Button
+                  color="amber"
+                  variant="light"
+                  size="xs"
+                  radius="lg"
+                  leftSection={<IconSparkles size={16} />}
+                  onClick={() => setModalOptimizacionAbierto(true)}
+                  disabled={bloqueado || detallesConLimite.length === 0}
+                >
+                  Mejor Combinación
+                </Button>
               </Group>
 
               <Group justify="space-around" align="center" className="py-1">
-                {/* PESO HUMEDO */}
                 <Stack gap={2} align="center">
                   <Text fw={800} fz="1.4rem" className="text-blue-400">
                     {formatNumber(valoresEstimados.pesoHumedoTotal, 2)}
@@ -488,7 +432,6 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                   </Text>
                 </Stack>
 
-                {/* HUMEDAD % */}
                 <Stack gap={2} align="center">
                   <Text fw={800} fz="1.4rem" className="text-cyan-400">
                     {formatNumber(valoresEstimados.leyHumedad, 3)}%
@@ -498,7 +441,6 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                   </Text>
                 </Stack>
 
-                {/* PESO SECO */}
                 <Stack gap={2} align="center">
                   <Text fw={800} fz="1.4rem" className="text-emerald-400">
                     {formatNumber(valoresEstimados.pesoSecoTotal, 2)}
@@ -508,7 +450,6 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                   </Text>
                 </Stack>
 
-                {/* LEY AU */}
                 <Stack gap={2} align="center">
                   <Text fw={800} fz="1.4rem" className="text-amber-400">
                     {formatNumber(valoresEstimados.leyOro, 4)}
@@ -518,7 +459,6 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                   </Text>
                 </Stack>
 
-                {/* LEY AG */}
                 <Stack gap={2} align="center">
                   <Text fw={800} fz="1.4rem" className="text-zinc-300">
                     {formatNumber(valoresEstimados.leyPlata, 4)}
@@ -527,112 +467,74 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                     LEY AG (Plata)
                   </Text>
                 </Stack>
+
+                <Stack gap={2} align="center">
+                  <Text fw={800} fz="1.4rem" className="text-teal-400">
+                    {formatNumber(valoresEstimados.leyRecuperacion, 2)}%
+                  </Text>
+                  <Text fz="xs" fw={700} c="zinc.4" className="uppercase">
+                    RECUPERACIÓN %
+                  </Text>
+                </Stack>
               </Group>
             </Stack>
           </Paper>
 
-          {/* VALORIZACIÓN COMERCIAL ESTIMADA */}
           {MOSTRAR_VALORIZACION_ESTIMADA && (
             <Paper className="bg-zinc-900/80 border border-zinc-800 p-4 rounded-xl">
-              <Stack gap="sm">
-                <Text fw={700} fz="xs" c="zinc.4" className="uppercase tracking-wider">
-                  VALORIZACIÓN COMERCIAL ESTIMADA (OPCIONAL)
-                </Text>
-
-                <Group justify="space-between" align="center" gap="md" wrap="nowrap">
-                  {/* ORO */}
-                  <Paper className="bg-zinc-950/60 border border-amber-900/30 p-3 rounded-lg flex-1">
-                    <Stack gap="xs">
-                      <Text fw={700} fz="xs" c="amber.4" className="uppercase">
-                        Oro (Au)
-                      </Text>
-                      <Group justify="space-between" align="flex-end">
-                        <Box className="w-40">
-                          <NumberInput
-                            label="Precio Oro ($/oz)"
-                            placeholder="0.00"
-                            value={precioOro}
-                            onChange={(val) => setPrecioOro(typeof val === "number" ? val : 0)}
-                            decimalScale={2}
-                            min={0}
-                            size="xs"
-                            radius="md"
-                            classNames={fieldClasses}
-                          />
-                        </Box>
-                        <Stack gap={0} align="flex-end">
-                          <Text fz={10} c="zinc.5" fw={600} className="uppercase">
-                            Subtotal Oro:
-                          </Text>
-                          <Text fw={800} fz="sm" className="text-amber-400">
-                            $ {formatNumber(valoresEstimados.valorAuEstimado, 2)} USD
-                          </Text>
-                        </Stack>
-                      </Group>
-                    </Stack>
-                  </Paper>
-
-                  {/* PLATA */}
-                  <Paper className="bg-zinc-950/60 border border-zinc-800 p-3 rounded-lg flex-1">
-                    <Stack gap="xs">
-                      <Text fw={700} fz="xs" c="zinc.3" className="uppercase">
-                        Plata (Ag)
-                      </Text>
-                      <Group justify="space-between" align="flex-end">
-                        <Box className="w-40">
-                          <NumberInput
-                            label="Precio Plata ($/oz)"
-                            placeholder="0.00"
-                            value={precioPlata}
-                            onChange={(val) => setPrecioPlata(typeof val === "number" ? val : 0)}
-                            decimalScale={2}
-                            min={0}
-                            size="xs"
-                            radius="md"
-                            classNames={fieldClasses}
-                          />
-                        </Box>
-                        <Stack gap={0} align="flex-end">
-                          <Text fz={10} c="zinc.5" fw={600} className="uppercase">
-                            Subtotal Plata:
-                          </Text>
-                          <Text fw={800} fz="sm" className="text-zinc-200">
-                            $ {formatNumber(valoresEstimados.valorAgEstimado, 2)} USD
-                          </Text>
-                        </Stack>
-                      </Group>
-                    </Stack>
-                  </Paper>
-
-                  {/* TOTAL COMERCIAL */}
-                  <Paper className="bg-emerald-950/30 border border-emerald-800/40 p-3.5 rounded-lg w-64 text-right">
-                    <Stack gap={2} align="flex-end" justify="center">
-                      <Text fz={10} c="emerald.4" fw={700} className="uppercase tracking-wider">
-                        VALOR COMERCIAL TOTAL ESTIMADO:
-                      </Text>
-                      <Text fw={800} fz="1.25rem" className="text-emerald-400">
-                        $ {formatNumber(valoresEstimados.valorTotalEstimado, 2)} USD
-                      </Text>
-                    </Stack>
-                  </Paper>
-                </Group>
-              </Stack>
+              <Group justify="space-between" gap="md">
+                <NumberInput
+                  label="Precio Oro ($/oz)"
+                  value={precioOro}
+                  onChange={(val) => setPrecioOro(typeof val === "number" ? val : 0)}
+                  decimalScale={2}
+                  min={0}
+                  size="xs"
+                  radius="lg"
+                  classNames={fieldClasses}
+                />
+                <NumberInput
+                  label="Precio Plata ($/oz)"
+                  value={precioPlata}
+                  onChange={(val) => setPrecioPlata(typeof val === "number" ? val : 0)}
+                  decimalScale={2}
+                  min={0}
+                  size="xs"
+                  radius="lg"
+                  classNames={fieldClasses}
+                />
+              </Group>
             </Paper>
           )}
 
-          {/* Observación */}
-          <Textarea
-            label="Observación / Anotación"
-            placeholder="Ingrese comentarios u observaciones del blending (opcional)"
-            value={observacion}
-            onChange={(e) => setObservacion(e.currentTarget.value)}
-            rows={2}
-            size="xs"
-            radius="lg"
-            classNames={fieldClasses}
-          />
+          {/* Observación y Notas */}
+          <Group grow align="start">
+            <Textarea
+              label="Observación / Anotación"
+              placeholder="Ingrese comentarios u observaciones del blending (opcional)"
+              value={observacion}
+              onChange={(e) => setObservacion(e.currentTarget.value)}
+              disabled={bloqueado}
+              rows={2}
+              size="xs"
+              radius="lg"
+              classNames={fieldClasses}
+            />
+            <Textarea
+              label="Notas internas"
+              placeholder="Notas adicionales del blending (máx. 512 caracteres, opcional)"
+              value={notas}
+              onChange={(e) => setNotas(e.currentTarget.value)}
+              disabled={bloqueado}
+              maxLength={512}
+              rows={2}
+              size="xs"
+              radius="lg"
+              classNames={fieldClasses}
+            />
+          </Group>
 
-          {/* Evidencias / Adjuntos */}
+          {/* Evidencias */}
           <MultiFilePicker
             label="Evidencias / Adjuntos del Blending"
             description="Imágenes o documentos adjuntos (PDF, JPG, PNG, etc.)"
@@ -658,9 +560,9 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
               color="amber"
               size="xs"
               radius="lg"
-              onClick={submit}
+              onClick={() => void submit()}
               loading={loading}
-              disabled={!hayCambios}
+              disabled={!hayCambios || bloqueado}
               leftSection={<IconCheck size={14} />}
             >
               Guardar Cambios
@@ -669,21 +571,11 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
         </Stack>
       </ModalEstandar>
 
-      {/* Modal Mejor Combinación — sólo aplica sobre nuevos pendientes */}
       <ModalMejorCombinacion
         opened={modalOptimizacionAbierto}
         close={() => setModalOptimizacionAbierto(false)}
-        onAplicar={(leyMinOro, leyMinPlata, pesoMax, capMaxPorLote, precioOro, precioPlata) =>
-          aplicarMejorCombinacion(
-            disponibles,
-            leyMinOro,
-            leyMinPlata,
-            pesoMax,
-            capMaxPorLote,
-            precioOro,
-            precioPlata,
-          )
-        }
+        candidatos={candidatosOptimizacion}
+        onAplicar={aplicarAsignacionesOptimizadas}
       />
     </>
   );

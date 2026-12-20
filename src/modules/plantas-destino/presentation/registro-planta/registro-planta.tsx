@@ -1,5 +1,5 @@
 import { IconDeviceFloppy, IconExclamationCircle } from "@tabler/icons-react";
-import { Button, Grid, TextInput, Alert } from "@mantine/core";
+import { Button, Grid, TextInput, Alert, Switch } from "@mantine/core";
 import { useRegistroPlanta } from "../../hooks/useRegistroPlanta";
 import type { PlantaDestinoResponse } from "../../service/plantas-destino.responses";
 
@@ -10,10 +10,12 @@ interface Props {
 }
 
 export const RegistroPlanta = ({ planta, onCancel, onSuccess }: Props) => {
-  const { payload, handleChange, submit, loading, error } =
-    useRegistroPlanta((p) => {
+  const { payload, handleChange, submit, loading, error } = useRegistroPlanta(
+    (p) => {
       onSuccess(p);
-    }, planta);
+    },
+    planta,
+  );
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
@@ -34,7 +36,8 @@ export const RegistroPlanta = ({ planta, onCancel, onSuccess }: Props) => {
             withAsterisk
             label="RUC"
             placeholder="20345678901"
-            radius="xl"
+            size="xs"
+            radius="lg"
             maxLength={11}
             value={payload.ruc || ""}
             onChange={(e) => {
@@ -52,7 +55,8 @@ export const RegistroPlanta = ({ planta, onCancel, onSuccess }: Props) => {
           <TextInput
             label="Razón Social"
             placeholder="Ej. Planta de Beneficio Metalúrgica SAC"
-            radius="xl"
+            size="xs"
+            radius="lg"
             withAsterisk
             value={payload.razon_social || ""}
             onChange={(e) => handleChange("razon_social", e.target.value)}
@@ -67,7 +71,8 @@ export const RegistroPlanta = ({ planta, onCancel, onSuccess }: Props) => {
           <TextInput
             label="Dirección Principal"
             placeholder="Av. Las Plantas 456, Distrito Industrial"
-            radius="xl"
+            size="xs"
+            radius="lg"
             value={payload.direccion || ""}
             onChange={(e) => handleChange("direccion", e.target.value)}
             classNames={{
@@ -81,7 +86,8 @@ export const RegistroPlanta = ({ planta, onCancel, onSuccess }: Props) => {
           <TextInput
             label="Teléfono"
             placeholder="Opcional"
-            radius="xl"
+            size="xs"
+            radius="lg"
             type="tel"
             inputMode="tel"
             maxLength={20}
@@ -92,7 +98,9 @@ export const RegistroPlanta = ({ planta, onCancel, onSuccess }: Props) => {
             }}
             onKeyDown={(e) => {
               if (
-                !/[0-9+\-\s()\bBackspace\bDelete\bArrowLeft\bArrowRight\bTab\bEnter]/.test(e.key)
+                !/[0-9+\-\s()\bBackspace\bDelete\bArrowLeft\bArrowRight\bTab\bEnter]/.test(
+                  e.key,
+                )
               ) {
                 e.preventDefault();
               }
@@ -114,7 +122,8 @@ export const RegistroPlanta = ({ planta, onCancel, onSuccess }: Props) => {
           <TextInput
             label="Correo Electrónico"
             placeholder="Opcional"
-            radius="xl"
+            size="xs"
+            radius="lg"
             value={payload.correo || ""}
             onChange={(e) => handleChange("correo", e.target.value)}
             classNames={{
@@ -124,13 +133,28 @@ export const RegistroPlanta = ({ planta, onCancel, onSuccess }: Props) => {
             }}
           />
         </Grid.Col>
+        <Grid.Col span={{ base: 12 }}>
+          <Switch
+            label="¿Se le vende mineral?"
+            description="Si se activa, este cliente también se sugerirá en Programación de Despachos, Valorización Venta, Contabilidad Venta, etc."
+            checked={payload.para_venta_mineral}
+            onChange={(e) =>
+              handleChange("para_venta_mineral", e.currentTarget.checked)
+            }
+            color="indigo"
+            size="sm"
+            disabled={loading}
+          />
+        </Grid.Col>
       </Grid>
 
       <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-zinc-800">
         <Button
           variant="subtle"
           color="gray"
-          radius="xl"
+          size="xs"
+          radius="lg"
+          disabled={loading}
           onClick={onCancel}
           classNames={{ root: "text-zinc-400 hover:bg-zinc-800" }}
         >
@@ -139,11 +163,12 @@ export const RegistroPlanta = ({ planta, onCancel, onSuccess }: Props) => {
         <Button
           type="submit"
           loading={loading}
-          radius="xl"
-          leftSection={<IconDeviceFloppy size={18} />}
+          size="xs"
+          radius="lg"
+          leftSection={<IconDeviceFloppy size={16} />}
           className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20"
         >
-          {planta ? "Actualizar Planta" : "Guardar Planta"}
+          {planta ? "Actualizar Cliente" : "Guardar Cliente"}
         </Button>
       </div>
     </form>

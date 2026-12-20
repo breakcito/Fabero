@@ -4,10 +4,67 @@ import type { ElementoQuimicoValorizacion } from "../../../shared/enums/_generic
 import type { EstadoTransaccionAnticipo } from "../../../shared/enums/valorizacion-compra/estado-transaccion-anticipo";
 import type { IArchivo } from "../../../shared/interfaces/archivo";
 
+export interface RES_GrupoAnalisisLote {
+  id: number;
+  nombre: string;
+  numero_correlativo: number;
+  ley_oro_cierre: number;
+  ley_plata_cierre: number;
+  ley_humedad_cierre: number;
+  ley_recuperacion_cierre: number;
+  estado_valorizacion_oro?: string | null;
+  estado_valorizacion_plata?: string | null;
+  tiene_propuesta_oro?: boolean;
+  tiene_propuesta_plata?: boolean;
+}
+
+export interface RES_CondicionComercialLote {
+  id: number;
+  elemento_quimico: string;
+  ley_inicio: number;
+  ley_fin: number;
+  recuperacion: number;
+  maquila: number;
+  consumo: number;
+  riesgo_comercial?: number;
+}
+
+export interface RES_CondicionResumen {
+  id_condicion_comercial: number;
+  recuperacion: number;
+  maquila: number;
+  consumo: number;
+}
+
+export interface RES_LoteDisponibleValorizacion {
+  id_lote_mineral: number;
+  numero_correlativo: number | null;
+  correlativo_lote: string;
+  tiene_particion: boolean;
+  grr: string;
+  grt: string;
+  fecha_en_planta: string | null;
+  created_at: string | null;
+  fecha_muestreo: string | null;
+  tmh: number;
+  ley_humedad: number;
+  tms: number;
+  ley_oro: number;
+  ley_plata: number;
+  ley_recuperacion?: number;
+  id_grupo_analisis?: number | null;
+  grupos_analisis?: RES_GrupoAnalisisLote[];
+  condiciones_comerciales?: RES_CondicionComercialLote[];
+  esta_valorizado: boolean;
+  con_valor_comercial: boolean | null;
+  condicion_oro: RES_CondicionResumen | null;
+  condicion_plata: RES_CondicionResumen | null;
+}
+
 export interface RES_ValorizacionCompraDetalle {
   id: number;
   id_valorizacion_compra: number;
-  id_lote_guia: number;
+  id_lote_mineral: number;
   id_grupo_analisis?: number | null;
   grupo_analisis_nombre?: string | null;
   id_condicion_comercial: number | null;
@@ -15,15 +72,17 @@ export interface RES_ValorizacionCompraDetalle {
   elemento_quimico: ElementoQuimicoValorizacion;
   numero_correlativo: number | null;
   lote_correlativo: string | null;
+  con_valor_comercial?: boolean | null;
   grr: string | null;
   grt: string | null;
   fecha_ingreso: string | null;
+  lote_created_at?: string | null;
+  lote_fecha_muestreo?: string | null;
+  fecha_documento?: string | null;
   tmh: number;
   peso_neto_lote?: number;
   peso_neto_guia?: number;
   peso_contabilizado?: number;
-  id_lote_mineral?: number | null;
-  id_particion_lote_mineral?: number | null;
   ley_humedad: number;
   tms: number;
   ley: number;
@@ -76,6 +135,11 @@ export interface RES_ValorizacionCompra {
   proveedor_nombre: string | null;
   proveedor_ruc: string | null;
   proveedor_documento?: string | null;
+  id_contacto_proveedor?: number | null;
+  contacto_proveedor_nombre?: string | null;
+  contacto_proveedor_telefono?: string | null;
+  contacto_proveedor_correo?: string | null;
+  contacto_proveedor_dni?: string | null;
   porcentaje_igv?: number;
   porcentaje_detraccion?: number;
   id_concesion: number;
@@ -125,7 +189,6 @@ export interface RES_ValorizacionCompra {
   con_dirimencia?: boolean;
   correlativo_dirimencia?: string | null;
   numero_correlativo_dirimencia?: number | null;
-  fecha_hora_dirimencia?: string | null;
   comprobante_id?: number | null;
   notas_comprobante?: RES_NotaComprobanteValorizacion[];
   tiene_notas?: boolean;

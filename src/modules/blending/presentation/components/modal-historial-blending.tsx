@@ -21,8 +21,14 @@ const CAMPOS_LEGIBLES_BLENDING: Record<string, string> = {
   ley_oro: "Ley Au (Oro)",
   ley_plata: "Ley Ag (Plata)",
   ley_humedad: "Humedad %",
+  ley_recuperacion: "Recuperación %",
   fecha_hora_blending: "Fecha y Hora",
+  fecha_hora_confirmacion: "Fecha Confirmación",
+  esta_confirmado: "Estado Confirmación",
+  id_empleado_confirma: "Empleado Confirma",
   observacion: "Observación",
+  notas: "Notas",
+  detalles: "Composición de Lotes",
   evidencias: "Evidencias",
 };
 

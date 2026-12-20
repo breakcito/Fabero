@@ -210,6 +210,19 @@ export const CierreLeyesService = {
     });
   },
 
+  actualizarFechaMuestreo: async (
+    idLote: number,
+    fechaMuestreo: string | null,
+  ): Promise<{ id: number; fecha_muestreo: string | null }> => {
+    const { data } = await api.put(`/cierre-leyes/lotes/${idLote}/fecha-muestreo`, {
+      fecha_muestreo: fechaMuestreo || null,
+    });
+    if (data?.success === false) {
+      throw new Error(data.message || "No se pudo actualizar la fecha de muestreo.");
+    }
+    return data.data;
+  },
+
   getMuestrasExternas: async (): Promise<MuestraExternaResponse[]> => {
     const { data } = await api.get("/cierre-leyes/muestras-externas");
     return data.data;

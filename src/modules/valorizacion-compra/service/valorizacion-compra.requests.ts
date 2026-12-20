@@ -4,19 +4,23 @@ import { ElementoQuimicoValorizacion } from "../../../shared/enums/_generic/elem
 import type { IArchivo } from "../../../shared/interfaces/archivo";
 
 export const Schema_ValorizacionDetalleItem = z.object({
-  id_lote_guia: z.number().int().positive("Debe seleccionar un lote válido"),
+  id_lote_mineral: z.number().int().positive("Debe seleccionar un lote válido"),
   elemento_quimico: z.nativeEnum(ElementoQuimicoValorizacion),
   id_grupo_analisis: z.number().int().positive().nullable().optional(),
   id_condicion_comercial: z.number().int().positive().nullable().optional(),
   id_valor_elemento_quimico: z.number().int().positive().nullable().optional(),
   inter: z.number().min(0, "El valor internacional debe ser mayor o igual a 0"),
   des_inter: z.number().min(0, "El descuento debe ser mayor o igual a 0"),
-  recuperacion: z.number().min(0, "La recuperación debe ser mayor o igual a 0"),
+  recuperacion: z
+    .number()
+    .min(0, "La recuperación debe ser mayor o igual a 0")
+    .max(100, "La recuperación no puede superar el 100%"),
   maquila: z.number().min(0, "La maquila debe ser mayor o igual a 0"),
   consumo: z.number().min(0, "El consumo debe ser mayor o igual a 0"),
-  factor: z.number().optional(),
+  factor: z.number().min(0).optional(),
   monto_penalidad: z.number().min(0).optional(),
   monto_flete: z.number().min(0).optional(),
+  fecha_documento: z.string().nullable().optional(),
   ley_oro_manual: z.number().min(0).optional(),
   ley_plata_manual: z.number().min(0).optional(),
   ley_humedad_manual: z.number().min(0).optional(),
@@ -29,15 +33,23 @@ export const Schema_ValorizacionAnticipoItem = z.object({
   factura: z.string().optional(),
 });
 
+const validarMaxLotes = (items: Array<{ id_lote_mineral: number }>): boolean =>
+  new Set(items.map((d) => d.id_lote_mineral)).size <= 10;
+
 export const Schema_CrearValorizacion = z.object({
   id_proveedor_minero: z.number().int().positive("Seleccione un proveedor"),
+  id_contacto_proveedor: z.number().int().positive().nullable().optional(),
   id_concesion: z.number().int().positive("Seleccione una concesión"),
   id_cuenta_bancaria: z.number().int().positive().nullable().optional(),
   id_cuenta_detraccion: z.number().int().positive().nullable().optional(),
   tipo_pago: z.nativeEnum(TipoPagoValorizacionCompra).optional(),
   porcentaje_igv: z.number().min(0).max(100).optional(),
   porcentaje_detraccion: z.number().min(0).max(100).optional(),
-  detalles: z.array(Schema_ValorizacionDetalleItem).min(1, "Debe agregar al menos un lote"),
+  detalles: z
+    .array(Schema_ValorizacionDetalleItem)
+    .min(1, "Debe agregar al menos un lote")
+    .max(20, "Máximo 20 ítems (10 lotes con Oro y Plata)")
+    .refine(validarMaxLotes, "Solo se permite un máximo de 10 lotes distintos"),
   anticipos: z.array(Schema_ValorizacionAnticipoItem).optional(),
   evidencias: z.array(z.instanceof(File)).optional(),
   fecha_hora_valorizacion: z.string().nullable().optional(),
@@ -46,13 +58,18 @@ export const Schema_CrearValorizacion = z.object({
 });
 
 export const Schema_EditarValorizacion = z.object({
+  id_contacto_proveedor: z.number().int().positive().nullable().optional(),
   id_concesion: z.number().int().positive("Seleccione una concesión"),
   id_cuenta_bancaria: z.number().int().positive().nullable().optional(),
   id_cuenta_detraccion: z.number().int().positive().nullable().optional(),
   tipo_pago: z.nativeEnum(TipoPagoValorizacionCompra).optional(),
   porcentaje_igv: z.number().min(0).max(100).optional(),
   porcentaje_detraccion: z.number().min(0).max(100).optional(),
-  detalles: z.array(Schema_ValorizacionDetalleItem).min(1, "Debe agregar al menos un lote"),
+  detalles: z
+    .array(Schema_ValorizacionDetalleItem)
+    .min(1, "Debe agregar al menos un lote")
+    .max(20, "Máximo 20 ítems (10 lotes con Oro y Plata)")
+    .refine(validarMaxLotes, "Solo se permite un máximo de 10 lotes distintos"),
   anticipos: z.array(Schema_ValorizacionAnticipoItem).optional(),
   evidencias: z.array(z.instanceof(File)).optional(),
   evidencias_existentes: z.array(z.unknown()).optional(),
@@ -81,7 +98,7 @@ export interface REQ_FiltroValorizaciones {
 }
 
 export interface REQ_ValorizacionDetalleItem {
-  id_lote_guia: number;
+  id_lote_mineral: number;
   elemento_quimico: ElementoQuimicoValorizacion;
   id_grupo_analisis?: number | null;
   id_condicion_comercial?: number | null;
@@ -94,6 +111,7 @@ export interface REQ_ValorizacionDetalleItem {
   factor?: number;
   monto_penalidad?: number;
   monto_flete?: number;
+  fecha_documento?: string | null;
   ley_oro_manual?: number;
   ley_plata_manual?: number;
   ley_humedad_manual?: number;
@@ -108,6 +126,7 @@ export interface REQ_ValorizacionAnticipoItem {
 
 export interface REQ_CrearValorizacion {
   id_proveedor_minero: number;
+  id_contacto_proveedor?: number | null;
   id_concesion: number;
   id_cuenta_bancaria?: number | null;
   id_cuenta_detraccion?: number | null;
@@ -123,6 +142,7 @@ export interface REQ_CrearValorizacion {
 }
 
 export interface REQ_EditarValorizacion {
+  id_contacto_proveedor?: number | null;
   id_concesion: number;
   id_cuenta_bancaria?: number | null;
   id_cuenta_detraccion?: number | null;

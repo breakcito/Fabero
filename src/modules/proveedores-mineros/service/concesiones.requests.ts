@@ -4,8 +4,9 @@ export const Schema_CrearConcesion = z.object({
   id_departamento: z.number().min(1, "El departamento es requerido"),
   id_provincia: z.number().min(1, "La provincia es requerida"),
   id_distrito: z.number().min(1, "El distrito es requerido"),
-  nombre: z.string().min(1, "El nombre es requerido"),
+  nombre: z.string().min(1, "El nombre es requerido").max(64, "Máximo 64 caracteres"),
   codigo_reinfo: z.string().optional().nullable(),
+  id_proveedor: z.number().int().positive().optional().nullable(),
 });
 
 export type DTO_CrearConcesion = z.infer<typeof Schema_CrearConcesion>;

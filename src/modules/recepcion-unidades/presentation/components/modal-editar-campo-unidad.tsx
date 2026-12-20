@@ -16,6 +16,7 @@ import type { RES_EmpresaTransporte } from "../../../../service/responses/empres
 import type { RES_TipoVehiculo } from "../../../../service/responses/tipo-vehiculo";
 import type { RES_Proveedor } from "../../../../service/responses/proveedor";
 import { useNotify } from "../../../../hooks/useNotify";
+import { EstadoPesaje } from "../../../../shared/enums/_generic/estado-pesaje";
 import { RegistroVehiculoSimple } from "../../../../presentation/utils/registro-vehiculo-simple";
 import { RegistroConductor } from "../../../../presentation/utils/registro-conductor";
 import { RegistroEmpresaTransporte } from "../../../../presentation/utils/registro-empresa-transporte";
@@ -145,8 +146,11 @@ export const ModalEditarCampoUnidad = ({
 
   if (!recepcion) return null;
 
-  const bloqueado = (campo: string) =>
-    (recepcion.campos_bloqueados ?? []).includes(campo);
+  const estaPesada = Boolean(
+    recepcion.estado_pesaje &&
+      recepcion.estado_pesaje !== EstadoPesaje.SinPesar,
+  );
+  const bloqueado = (_campo: string) => estaPesada;
 
   const handleGuardar = async () => {
     setSubmitting(true);
@@ -277,7 +281,7 @@ export const ModalEditarCampoUnidad = ({
     return (
       <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
         <IconLock size={16} className="shrink-0 text-amber-400" />
-        Registrado en la programación: no se puede editar.
+        La unidad ya inició o completó pesaje en balanza: no se puede editar.
       </div>
     );
   };

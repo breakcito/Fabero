@@ -20,7 +20,7 @@ import { LogCambiosModal } from "./components/log-cambios-modal";
 import { ModalDetalleDespacho } from "./components/modal-detalle-despacho";
 import { useDespachoDetalleStore } from "../stores/despacho-detalle.store";
 
-interface PlantaItem {
+interface ClienteItem {
   id: number;
   ruc: string;
   razon_social: string;
@@ -46,7 +46,7 @@ export const ProgramacionDespachosPage = () => {
   } = useDespachos();
 
   const [openRegistroDespacho, setOpenRegistroDespacho] = useState(false);
-  const [plantas, setPlantas] = useState<PlantaItem[]>([]);
+  const [plantas, setPlantas] = useState<ClienteItem[]>([]);
   const [loadingPlantas, setLoadingPlantas] = useState(false);
   const [modalDetalleAbierto, setModalDetalleAbierto] = useState(false);
   const [idDespachoDetalle, setIdDespachoDetalle] = useState<number | null>(null);
@@ -55,9 +55,8 @@ export const ProgramacionDespachosPage = () => {
     distribucion: null,
   });
   const [anulandoIds, setAnulandoIds] = useState<Record<number, boolean>>({});
+  const [finalizandoIds, setFinalizandoIds] = useState<Record<number, boolean>>({});
 
-  // Carga inicial de plantas destino (no necesita ser async en este componente,
-  // se carga una sola vez).
   const [plantasCargadas, setPlantasCargadas] = useState(false);
   if (!plantasCargadas) {
     setPlantasCargadas(true);
@@ -66,10 +65,16 @@ export const ProgramacionDespachosPage = () => {
       .then((data) => setPlantas(Array.isArray(data) ? data : []))
       .catch((e) => {
         console.error(e);
-        notifyError("Error al cargar las plantas destino");
+        notifyError("Error al cargar los clientes");
       })
       .finally(() => setLoadingPlantas(false));
   }
+
+  const onClienteCreado = (nuevo: ClienteItem) => {
+    setPlantas((prev) =>
+      prev.some((c) => c.id === nuevo.id) ? prev : [...prev, nuevo],
+    );
+  };
 
   const onDespachoCreado = (nuevo: DespachoDetalle) => {
     reemplazarDespacho(nuevo);
@@ -88,10 +93,10 @@ export const ProgramacionDespachosPage = () => {
   };
 
   const onDistribucionCreada = (result: CrearDistribucionResult) => {
-    notifySuccess("Distribución registrada correctamente");
+    notifySuccess("Programación registrada correctamente");
     useDespachoDetalleStore.getState().setDetalle(
       result.despacho.cabecera.id,
-      result.despacho
+      result.despacho,
     );
     recargar();
   };
@@ -110,6 +115,28 @@ export const ProgramacionDespachosPage = () => {
       })
       .finally(() => {
         setAnulandoIds((prev) => {
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+      });
+  };
+
+  const finalizarDespacho = (id: number) => {
+    setFinalizandoIds((prev) => ({ ...prev, [id]: true }));
+    ProgramacionDespachosService.finalizarDespacho(id)
+      .then((actualizado) => {
+        notifySuccess("Despacho finalizado correctamente");
+        useDespachoDetalleStore.getState().setDetalle(actualizado.cabecera.id, actualizado);
+        reemplazarDespacho(actualizado);
+        recargar();
+      })
+      .catch((e) => {
+        console.error(e);
+        notifyError("Error al finalizar el despacho");
+      })
+      .finally(() => {
+        setFinalizandoIds((prev) => {
           const next = { ...prev };
           delete next[id];
           return next;
@@ -155,7 +182,9 @@ export const ProgramacionDespachosPage = () => {
           loading={loading}
           onVerDetalle={abrirModalDetalle}
           onAnularDespacho={anularDespacho}
+          onFinalizarDespacho={finalizarDespacho}
           togglingIds={anulandoIds}
+          finalizandoIds={finalizandoIds}
         />
       </Stack>
 
@@ -164,6 +193,7 @@ export const ProgramacionDespachosPage = () => {
         onClose={() => setOpenRegistroDespacho(false)}
         plantas={plantas}
         loadingPlantas={loadingPlantas}
+        onClienteCreado={onClienteCreado}
         onSuccess={onDespachoCreado}
       />
 
@@ -172,13 +202,17 @@ export const ProgramacionDespachosPage = () => {
         idDespacho={idDespachoDetalle}
         onClose={cerrarModalDetalle}
         onDistribucionCreada={onDistribucionCreada}
+        onDespachoActualizado={(actualizado) => {
+          reemplazarDespacho(actualizado);
+          recargar();
+        }}
         onVerLog={(dist) => setLogModal({ abierto: true, distribucion: dist })}
       />
 
       <LogCambiosModal
         opened={logModal.abierto}
         onClose={() => setLogModal({ abierto: false, distribucion: null })}
-        titulo={`Historial — Distribución #${logModal.distribucion?.id ?? ""}`}
+        titulo={`Historial — Unidad #${logModal.distribucion?.id ?? ""}`}
         cambios={logModal.distribucion?.log_cambios ?? null}
       />
     </div>

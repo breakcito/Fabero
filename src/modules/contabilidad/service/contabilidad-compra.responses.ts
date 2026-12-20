@@ -2,6 +2,7 @@ import type { EstadoComprobanteCompra } from "../../../shared/enums/contabilidad
 import type { TipoAprobacionComprobante } from "../../../shared/enums/contabilidad-compra/tipo-aprobacion-comprobante";
 import type { TipoNotaComprobante } from "../../../shared/enums/contabilidad-compra/tipo-nota-comprobante";
 import type { IArchivo } from "../../../shared/interfaces/archivo";
+import type { RES_CambiosLog } from "../../../service/responses/_generic/cambios-log";
 
 export interface RES_AprobacionComprobante {
   tipo: TipoAprobacionComprobante;
@@ -14,7 +15,7 @@ export interface RES_AprobacionComprobante {
 export interface RES_LoteValorizadoComprobante {
   id: number;
   id_valorizacion_compra: number;
-  id_lote_guia: number;
+  id_lote_mineral: number | null;
   elemento_quimico: string;
   subtotal: number;
   precio_por_tonelada: number;
@@ -67,6 +68,8 @@ export interface RES_ComprobanteNota {
   codigo_nota: string | null;
   motivo: string | null;
   motivo_descripcion: string | null;
+  signo?: -1 | 0 | 1;
+  afecta_monto?: boolean;
   monto: number;
   es_anulado: boolean;
   fecha_hora_anulacion: string | null;
@@ -146,6 +149,7 @@ export interface RES_ComprobanteCompra {
   total_pagado_detraccion: number;
   ultima_fecha_pago_neto?: string | null;
   evidencias?: IArchivo[];
+  cambios_log?: RES_CambiosLog[] | null;
   lotes_valorizados?: RES_LoteValorizadoComprobante[];
   pagos?: RES_PagoComprobante[];
   notas?: RES_ComprobanteNota[];

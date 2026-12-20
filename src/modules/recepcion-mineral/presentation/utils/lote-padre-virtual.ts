@@ -37,7 +37,8 @@ export const buildLotePadreVirtual = (
   // Proveedores de la carga de la unidad: el modal de pesaje los sugiere
   // PRIMERO en el selector de proveedor.
   proveedores_recepcion: unidad?.proveedores ?? [],
-  id_zona_origen: p.id_zona_origen ?? null,
+  id_punto_origen: p.id_punto_origen ?? null,
+  punto_origen_direccion: p.punto_origen_direccion ?? null,
   numero_contacto: p.numero_contacto ?? null,
   tipo_producto: p.tipo_producto ?? null,
   tipo_mineral: p.tipo_mineral ?? null,

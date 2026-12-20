@@ -12,17 +12,20 @@ import {
   IconAlertCircle,
   IconBuildingBank,
   IconFileText,
-  IconFlask,
   IconInfoCircle,
   IconMapPin,
+  IconPhone,
   IconScale,
   IconShoppingCart,
-  IconTruckDelivery,
   IconUser,
 } from "@tabler/icons-react";
 import { EstadoValorizacionCompra } from "../../../../shared/enums/valorizacion-compra/estado-valorizacion-compra";
 import type { RES_ValorizacionCompra } from "../../service/valorizacion-compra.responses";
 import { BadgeEstadoValorizacion } from "./badge-estado-valorizacion";
+import {
+  LoteDesgloseCard,
+  agruparDetallesPorLote,
+} from "./lote-desglose-card";
 import {
   fmtMonedaUsd,
   obtenerCorrelativoDisplay,
@@ -34,40 +37,26 @@ interface Props {
 }
 
 export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
+  const gruposLote = useMemo(
+    () => agruparDetallesPorLote(valorizacion?.detalles || []),
+    [valorizacion],
+  );
+
   const metricasFisicas = useMemo(() => {
-    if (!valorizacion) {
-      return {
-        lotesUnicos: 0,
-        tmhTotalTon: 0,
-        tmsTotalTon: 0,
-        descuentoTotal: 0,
-      };
-    }
-    const vistos = new Set<string>();
     let tmhKg = 0;
     let tmsKg = 0;
-    let descuentoTotal = 0;
 
-    for (const d of valorizacion.detalles || []) {
-      const keyLote = String(d.id_lote_mineral ?? d.id_lote_guia);
-      if (!vistos.has(keyLote)) {
-        vistos.add(keyLote);
-        tmhKg += Number(d.tmh || 0);
-        tmsKg += Number(d.tms || 0);
-      }
-      descuentoTotal += Number(
-        d.descuento ??
-          Number(d.monto_penalidad || 0) + Number(d.monto_flete || 0),
-      );
+    for (const g of gruposLote) {
+      tmhKg += g.tmhKg;
+      tmsKg += g.tmsKg;
     }
 
     return {
-      lotesUnicos: vistos.size,
+      lotesUnicos: gruposLote.length,
       tmhTotalTon: tmhKg / 1000,
       tmsTotalTon: tmsKg / 1000,
-      descuentoTotal,
     };
-  }, [valorizacion]);
+  }, [gruposLote]);
 
   if (loading && !valorizacion) {
     return (
@@ -98,7 +87,8 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
           Seleccione una propuesta de valorización
         </Text>
         <Text fz="xs" c="zinc.300" maw={360}>
-          Haga clic sobre una propuesta en la columna izquierda para visualizar su resumen económico y el detalle de sus lotes asociados.
+          Haga clic sobre una propuesta en la columna izquierda para visualizar su
+          resumen económico y el detalle de sus lotes asociados.
         </Text>
       </Paper>
     );
@@ -117,8 +107,8 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
     detallesList.length > 0 &&
     detallesList.every(
       (d) =>
-        Number(d.subtotal || 0) === 0 &&
-        Number(d.precio_por_tonelada || 0) === 0,
+        d.con_valor_comercial === false ||
+        (Number(d.subtotal || 0) === 0 && Number(d.precio_por_tonelada || 0) === 0),
     );
 
   return (
@@ -127,25 +117,14 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
       radius="lg"
       className="bg-zinc-950/80 border border-zinc-800/90 shadow-xl space-y-3.5"
     >
-      {/* Barra superior contextual de la propuesta seleccionada */}
+      {/* Barra superior contextual */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 pb-3 border-b border-zinc-800/80">
         <div className="space-y-1 min-w-0">
           <Group gap="xs" wrap="wrap">
-            <Text
-              fw={800}
-              fz="md"
-              c="cyan.4"
-              className="font-mono tracking-tight"
-            >
+            <Text fw={800} fz="md" c="cyan.4" className="font-mono tracking-tight">
               {correlativoStr}
             </Text>
-            <Badge
-              color="indigo"
-              variant="filled"
-              size="sm"
-              radius="sm"
-              fw={800}
-            >
+            <Badge color="indigo" variant="filled" size="sm" radius="sm" fw={800}>
               #{numProp}
             </Badge>
             <BadgeEstadoValorizacion estado={valorizacion.estado} size="sm" />
@@ -183,6 +162,18 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
                   : ""}
               </Text>
             </Group>
+
+            {valorizacion.contacto_proveedor_nombre && (
+              <Group gap={5} wrap="nowrap">
+                <IconPhone size={14} className="text-emerald-400 shrink-0" />
+                <Text fz="xs" c="zinc.200">
+                  {valorizacion.contacto_proveedor_nombre}
+                  {valorizacion.contacto_proveedor_telefono
+                    ? ` (${valorizacion.contacto_proveedor_telefono})`
+                    : ""}
+                </Text>
+              </Group>
+            )}
           </Group>
         </div>
 
@@ -196,17 +187,13 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
           {valorizacion.empleado_registro && (
             <Text fz="xs" c="zinc.300">
               Por:{" "}
-              <span className="text-zinc-300">
-                {valorizacion.empleado_registro}
-              </span>
+              <span className="text-zinc-300">{valorizacion.empleado_registro}</span>
             </Text>
           )}
           {valorizacion.fecha_hora_aprobacion && (
             <Text fz="xs" c="teal.4">
               Aprobado:{" "}
-              <span className="font-mono">
-                {valorizacion.fecha_hora_aprobacion}
-              </span>
+              <span className="font-mono">{valorizacion.fecha_hora_aprobacion}</span>
               {valorizacion.empleado_aprobacion
                 ? ` (${valorizacion.empleado_aprobacion})`
                 : ""}
@@ -215,7 +202,7 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
         </div>
       </div>
 
-      {/* Banners informativos contextuales */}
+      {/* Banners contextuales */}
       {valorizacion.estado === EstadoValorizacionCompra.Desestimada && (
         <Box
           p="xs"
@@ -223,9 +210,8 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
         >
           <IconInfoCircle size={16} className="text-zinc-400 shrink-0" />
           <Text fz="xs" c="zinc.300">
-            Esta propuesta quedó{" "}
-            <strong className="text-zinc-200">Desestimada</strong> porque otra
-            propuesta del mismo grupo fue aprobada. Se mantiene visible para
+            Esta propuesta quedó <strong className="text-zinc-200">Desestimada</strong>{" "}
+            porque otra propuesta del mismo grupo fue aprobada. Se mantiene visible para
             consulta e historial.
           </Text>
         </Box>
@@ -264,9 +250,7 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
           <Group gap="xs">
             <IconShoppingCart size={15} className="text-indigo-400" />
             <Text fz="xs" c="indigo.2">
-              <strong className="font-semibold">
-                Orden de Compra solicitada por:
-              </strong>{" "}
+              <strong className="font-semibold">Orden de Compra solicitada por:</strong>{" "}
               {valorizacion.empleado_solicita_oc || "Empleado"}
             </Text>
           </Group>
@@ -276,16 +260,12 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
         </Box>
       )}
 
-      {/* Franja compacta de Resumen Económico (1 sola fila en escritorio) */}
+      {/* Franja compacta de Resumen Económico */}
       <SimpleGrid
         cols={{ base: 2, sm: 3, md: mostrarAnticiposKpi ? 6 : 5 }}
         spacing="xs"
       >
-        <Box
-          px="sm"
-          py={8}
-          className="rounded-xl bg-zinc-900/70 border border-zinc-800/80"
-        >
+        <Box px="sm" py={8} className="rounded-xl bg-zinc-900/70 border border-zinc-800/80">
           <Text fz={11} tt="uppercase" fw={700} c="zinc.300">
             Subtotal Lotes
           </Text>
@@ -295,11 +275,7 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
         </Box>
 
         {mostrarAnticiposKpi && (
-          <Box
-            px="sm"
-            py={8}
-            className="rounded-xl bg-zinc-900/70 border border-zinc-800/80"
-          >
+          <Box px="sm" py={8} className="rounded-xl bg-zinc-900/70 border border-zinc-800/80">
             <Text fz={11} tt="uppercase" fw={700} c="zinc.300">
               Anticipos
             </Text>
@@ -316,11 +292,7 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
           </Box>
         )}
 
-        <Box
-          px="sm"
-          py={8}
-          className="rounded-xl bg-zinc-900/70 border border-zinc-800/80"
-        >
+        <Box px="sm" py={8} className="rounded-xl bg-zinc-900/70 border border-zinc-800/80">
           <Text fz={11} tt="uppercase" fw={700} c="zinc.300">
             IGV ({Number(valorizacion.porcentaje_igv ?? 18).toFixed(0)}%)
           </Text>
@@ -329,11 +301,7 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
           </Text>
         </Box>
 
-        <Box
-          px="sm"
-          py={8}
-          className="rounded-xl bg-zinc-900/70 border border-zinc-800/80"
-        >
+        <Box px="sm" py={8} className="rounded-xl bg-zinc-900/70 border border-zinc-800/80">
           <Text fz={11} tt="uppercase" fw={700} c="zinc.300">
             Total c/ IGV
           </Text>
@@ -342,14 +310,9 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
           </Text>
         </Box>
 
-        <Box
-          px="sm"
-          py={8}
-          className="rounded-xl bg-zinc-900/70 border border-zinc-800/80"
-        >
+        <Box px="sm" py={8} className="rounded-xl bg-zinc-900/70 border border-zinc-800/80">
           <Text fz={11} tt="uppercase" fw={700} c="zinc.300">
-            Detracción (
-            {Number(valorizacion.porcentaje_detraccion ?? 10).toFixed(0)}%)
+            Detracción ({Number(valorizacion.porcentaje_detraccion ?? 10).toFixed(0)}%)
           </Text>
           <Text fz="sm" fw={700} c="yellow.4" className="font-mono mt-0.5">
             - {fmtMonedaUsd(valorizacion.monto_detraccion)}
@@ -370,7 +333,7 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
         </Box>
       </SimpleGrid>
 
-      {/* Datos bancarios, forma de pago y anticipos: SOLO visibles cuando la propuesta ya fue aprobada */}
+      {/* Datos bancarios, forma de pago y anticipos (solo aprobada) */}
       {fueAprobada && (
         <Box
           p="xs"
@@ -469,7 +432,7 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
         <Group gap="xs">
           <IconScale size={16} className="text-yellow-400" />
           <Text fw={700} fz="sm" c="white">
-            Lotes Asociados
+            Desglose por Lote
           </Text>
           <Badge color="indigo" variant="light" size="sm">
             {metricasFisicas.lotesUnicos}{" "}
@@ -489,16 +452,11 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
           <Badge color="teal" variant="light" size="sm">
             TMS Total: {metricasFisicas.tmsTotalTon.toFixed(3)} t
           </Badge>
-          {metricasFisicas.descuentoTotal > 0 && (
-            <Badge color="orange" variant="light" size="sm">
-              Ajustes: -{fmtMonedaUsd(metricasFisicas.descuentoTotal)}
-            </Badge>
-          )}
         </Group>
       </div>
 
-      {/* Lista de Lotes optimizada para múltiples ítems con scroll dedicado */}
-      {detallesList.length === 0 ? (
+      {/* Lista agrupada por lote estilo imprimible (Au + Ag -> Total/TMS y Total Lote) */}
+      {gruposLote.length === 0 ? (
         <Box
           p="xl"
           className="rounded-xl bg-zinc-900/40 border border-dashed border-zinc-800 text-center"
@@ -508,249 +466,14 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
           </Text>
         </Box>
       ) : (
-        <div className="max-h-[calc(100vh-310px)] overflow-y-auto pr-1 space-y-2">
-          {detallesList.map((d, idx) => {
-            const esOro = d.elemento_quimico === "Oro";
-            const sinValorLote =
-              Number(d.subtotal || 0) === 0 &&
-              Number(d.precio_por_tonelada || 0) === 0;
-            const montoPenalidad = Number(d.monto_penalidad || 0);
-            const montoFlete = Number(d.monto_flete || 0);
-
-            return (
-              <Paper
-                key={d.id ?? `${d.id_lote_guia}-${d.elemento_quimico}-${idx}`}
-                p="xs"
-                radius="md"
-                className={`bg-zinc-900/60 border border-zinc-800/90 border-l-4 ${
-                  esOro ? "border-l-yellow-500" : "border-l-cyan-400"
-                } hover:border-zinc-700 transition-colors space-y-2`}
-              >
-                {/* Fila superior compacta del lote: Identificación + Guías + Precio/TN y Subtotal en línea */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <Group gap={6} wrap="wrap">
-                    <Text fz="xs" fw={700} c="zinc.300" className="font-mono">
-                      #{idx + 1}
-                    </Text>
-
-                    <Badge
-                      color={esOro ? "yellow" : "cyan"}
-                      variant="filled"
-                      size="xs"
-                      fw={800}
-                    >
-                      {d.elemento_quimico.toUpperCase()}
-                    </Badge>
-
-                    <Text fw={800} fz="xs" c="white" className="font-mono">
-                      {d.lote_correlativo || `Lote #${d.id_lote_guia}`}
-                    </Text>
-
-                    {d.grupo_analisis_nombre && (
-                      <Badge
-                        color="violet"
-                        variant="light"
-                        size="xs"
-                        leftSection={<IconFlask size={10} />}
-                      >
-                        {d.grupo_analisis_nombre}
-                      </Badge>
-                    )}
-
-                    {d.grr && (
-                      <Badge
-                        color="blue"
-                        variant="outline"
-                        size="xs"
-                        leftSection={<IconTruckDelivery size={10} />}
-                      >
-                        GRR: {d.grr}
-                      </Badge>
-                    )}
-
-                    {d.grt && (
-                      <Badge color="indigo" variant="outline" size="xs">
-                        GRT: {d.grt}
-                      </Badge>
-                    )}
-
-                    {d.fecha_ingreso && (
-                      <Text fz="xs" c="zinc.300" className="font-mono">
-                        Ingreso: {d.fecha_ingreso}
-                      </Text>
-                    )}
-
-                    {montoPenalidad > 0 && (
-                      <Badge color="orange" variant="light" size="xs">
-                        Penalidad: -{fmtMonedaUsd(montoPenalidad)}
-                      </Badge>
-                    )}
-
-                    {montoFlete > 0 && (
-                      <Badge color="cyan" variant="light" size="xs">
-                        Flete: -{fmtMonedaUsd(montoFlete)}
-                      </Badge>
-                    )}
-
-                    {sinValorLote && (
-                      <Badge color="red" variant="light" size="xs">
-                        Sin Valor Comercial
-                      </Badge>
-                    )}
-                  </Group>
-
-                  <Group
-                    gap="sm"
-                    wrap="nowrap"
-                    className="shrink-0 self-end sm:self-center"
-                  >
-                    <Group gap={5} wrap="nowrap">
-                      <Text fz={11} tt="uppercase" c="zinc.300" fw={700}>
-                        Precio/TN:
-                      </Text>
-                      <Text fz="xs" fw={700} c="zinc.200" className="font-mono">
-                        {fmtMonedaUsd(d.precio_por_tonelada)}
-                      </Text>
-                    </Group>
-
-                    <Group
-                      gap={5}
-                      wrap="nowrap"
-                      className="pl-2.5 border-l border-zinc-800"
-                    >
-                      <Text
-                        fz={11}
-                        tt="uppercase"
-                        c={sinValorLote ? "zinc.300" : "teal.4"}
-                        fw={700}
-                      >
-                        Subtotal:
-                      </Text>
-                      <Text
-                        fz="sm"
-                        fw={800}
-                        c={sinValorLote ? "zinc.300" : "teal.3"}
-                        className="font-mono"
-                      >
-                        {fmtMonedaUsd(d.subtotal)}
-                      </Text>
-                    </Group>
-                  </Group>
-                </div>
-
-                {/* Grilla densa en 3 bloques: Pesos | Leyes | Condiciones Comerciales */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5">
-                  {/* Bloque 1: Pesos y Humedad */}
-                  <div className="md:col-span-4 rounded-lg bg-zinc-950/80 border border-zinc-800/80 px-2.5 py-1.5">
-                    <div className="grid grid-cols-3 gap-2">
-                      <div>
-                        <Text fz={11} c="zinc.300">
-                          TMH (t)
-                        </Text>
-                        <Text fz="xs" fw={700} c="white" className="font-mono">
-                          {(Number(d.tmh || 0) / 1000).toFixed(3)}
-                        </Text>
-                      </div>
-                      <div>
-                        <Text fz={11} c="zinc.300">
-                          % H2O
-                        </Text>
-                        <Text fz="xs" fw={700} c="cyan.3" className="font-mono">
-                          {Number(d.ley_humedad || 0).toFixed(2)}%
-                        </Text>
-                      </div>
-                      <div>
-                        <Text fz={11} c="zinc.300">
-                          TMS (t)
-                        </Text>
-                        <Text fz="xs" fw={700} c="teal.3" className="font-mono">
-                          {(Number(d.tms || 0) / 1000).toFixed(3)}
-                        </Text>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Bloque 2: Leyes y Factor */}
-                  <div className="md:col-span-3 rounded-lg bg-zinc-950/80 border border-zinc-800/80 px-2.5 py-1.5">
-                    <div className="grid grid-cols-3 gap-2">
-                      <div>
-                        <Text fz={11} c="zinc.300">
-                          Ley ({esOro ? "Au" : "Ag"})
-                        </Text>
-                        <Text
-                          fz="xs"
-                          fw={800}
-                          c={esOro ? "yellow.3" : "cyan.3"}
-                          className="font-mono"
-                        >
-                          {Number(d.ley || 0).toFixed(3)}
-                        </Text>
-                      </div>
-                      <div>
-                        <Text fz={11} c="zinc.300">
-                          Recup.
-                        </Text>
-                        <Text
-                          fz="xs"
-                          fw={700}
-                          c="orange.3"
-                          className="font-mono"
-                        >
-                          {Number(d.recuperacion || 0).toFixed(2)}%
-                        </Text>
-                      </div>
-                      <div>
-                        <Text fz={11} c="zinc.300">
-                          Factor
-                        </Text>
-                        <Text fz="xs" fw={700} c="zinc.200" className="font-mono">
-                          {Number(d.factor || 0).toFixed(4)}
-                        </Text>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Bloque 3: Parámetros Comerciales */}
-                  <div className="md:col-span-5 rounded-lg bg-zinc-950/80 border border-zinc-800/80 px-2.5 py-1.5">
-                    <div className="grid grid-cols-4 gap-2">
-                      <div>
-                        <Text fz={11} c="zinc.300">
-                          Inter
-                        </Text>
-                        <Text fz="xs" fw={700} c="white" className="font-mono">
-                          ${Number(d.inter || 0).toFixed(2)}
-                        </Text>
-                      </div>
-                      <div>
-                        <Text fz={11} c="zinc.300">
-                          Des. Inter
-                        </Text>
-                        <Text fz="xs" fw={700} c="zinc.200" className="font-mono">
-                          ${Number(d.des_inter || 0).toFixed(2)}
-                        </Text>
-                      </div>
-                      <div>
-                        <Text fz={11} c="zinc.300">
-                          Maquila
-                        </Text>
-                        <Text fz="xs" fw={700} c="zinc.200" className="font-mono">
-                          ${Number(d.maquila || 0).toFixed(2)}
-                        </Text>
-                      </div>
-                      <div>
-                        <Text fz={11} c="zinc.300">
-                          Reactivo
-                        </Text>
-                        <Text fz="xs" fw={700} c="zinc.200" className="font-mono">
-                          ${Number(d.consumo || 0).toFixed(2)}
-                        </Text>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Paper>
-            );
-          })}
+        <div className="max-h-[calc(100vh-310px)] overflow-y-auto pr-1 space-y-2.5">
+          {gruposLote.map((grupo, idx) => (
+            <LoteDesgloseCard
+              key={grupo.idLoteMineral}
+              grupo={grupo}
+              numeroOrden={idx + 1}
+            />
+          ))}
         </div>
       )}
     </Paper>

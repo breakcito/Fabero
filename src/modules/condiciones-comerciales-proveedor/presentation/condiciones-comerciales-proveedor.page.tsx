@@ -1,6 +1,20 @@
 import { useState, useMemo } from "react";
-import { Button, Badge, ActionIcon, Group, Tooltip, TextInput } from "@mantine/core";
-import { PlusIcon, PencilSquareIcon, CheckCircleIcon, XCircleIcon, MagnifyingGlassIcon, BuildingOffice2Icon } from "@heroicons/react/24/outline";
+import {
+  Button,
+  Badge,
+  ActionIcon,
+  Group,
+  Tooltip,
+  TextInput,
+} from "@mantine/core";
+import {
+  PlusIcon,
+  PencilSquareIcon,
+  CheckCircleIcon,
+  XCircleIcon,
+  MagnifyingGlassIcon,
+  BuildingOffice2Icon,
+} from "@heroicons/react/24/outline";
 
 import { useTitlePage } from "../../../hooks/useTitlePage";
 import { useCondicionesComercialesProveedor } from "../hooks/useCondicionesComercialesProveedor";
@@ -9,10 +23,13 @@ import { ModalCondicionComercial } from "./components/modal-condicion-comercial"
 import { EstadoBase } from "../../../shared/enums/_generic/estado-base";
 import type { RES_Proveedor } from "../../../service/responses/proveedor";
 import type { RES_CondicionComercialProveedor } from "../service/condiciones-comerciales-proveedor.responses";
-import type { DTO_CrearCondicionComercial, DTO_ActualizarCondicionComercial } from "../service/condiciones-comerciales-proveedor.requests";
+import type {
+  DTO_CrearCondicionComercial,
+  DTO_ActualizarCondicionComercial,
+} from "../service/condiciones-comerciales-proveedor.requests";
 
 export const CondicionesComercialesProveedorPage = () => {
-  useTitlePage("Condiciones Comerciales Proveedor");
+  useTitlePage("Condiciones Comerciales de Proveedores");
 
   const {
     proveedores,
@@ -29,7 +46,8 @@ export const CondicionesComercialesProveedorPage = () => {
   } = useCondicionesComercialesProveedor();
 
   const [modalAbierto, setModalAbierto] = useState(false);
-  const [condicionEditar, setCondicionEditar] = useState<RES_CondicionComercialProveedor | null>(null);
+  const [condicionEditar, setCondicionEditar] =
+    useState<RES_CondicionComercialProveedor | null>(null);
   const [searchProveedor, setSearchProveedor] = useState("");
 
   const handleAbrirCrear = () => {
@@ -46,7 +64,10 @@ export const CondicionesComercialesProveedorPage = () => {
     data: DTO_CrearCondicionComercial | DTO_ActualizarCondicionComercial,
   ): Promise<boolean> => {
     if (condicionEditar) {
-      return await actualizarCondicion(condicionEditar.id, data as DTO_ActualizarCondicionComercial);
+      return await actualizarCondicion(
+        condicionEditar.id,
+        data as DTO_ActualizarCondicionComercial,
+      );
     }
     const crearPayload = data as DTO_CrearCondicionComercial;
     const ok = await crearCondicion(crearPayload);
@@ -84,7 +105,9 @@ export const CondicionesComercialesProveedorPage = () => {
         title: "RUC",
         width: 105,
         render: (p: RES_Proveedor) => (
-          <span className="font-mono text-zinc-300 text-[11px]">{p.documento || "—"}</span>
+          <span className="font-mono text-zinc-300 text-[11px]">
+            {p.documento || "—"}
+          </span>
         ),
       },
       {
@@ -125,18 +148,22 @@ export const CondicionesComercialesProveedorPage = () => {
       },
       {
         accessor: "ley_inicio",
-        title: "Ley Inicio",
+        title: "Ley Inicio (oz/tc)",
         textAlign: "center" as const,
         render: (r: RES_CondicionComercialProveedor) => (
-          <span className="font-mono text-zinc-300">{r.ley_inicio.toFixed(3)}</span>
+          <span className="font-mono text-zinc-300">
+            {r.ley_inicio.toFixed(3)}
+          </span>
         ),
       },
       {
         accessor: "ley_fin",
-        title: "Ley Final",
+        title: "Ley Final (oz/tc)",
         textAlign: "center" as const,
         render: (r: RES_CondicionComercialProveedor) => (
-          <span className="font-mono text-zinc-300">{r.ley_fin.toFixed(3)}</span>
+          <span className="font-mono text-zinc-300">
+            {r.ley_fin.toFixed(3)}
+          </span>
         ),
       },
       {
@@ -144,15 +171,19 @@ export const CondicionesComercialesProveedorPage = () => {
         title: "Maquila",
         textAlign: "center" as const,
         render: (r: RES_CondicionComercialProveedor) => (
-          <span className="font-mono font-semibold text-emerald-400">${r.maquila.toFixed(3)}</span>
+          <span className="font-mono font-semibold text-emerald-400">
+            ${r.maquila.toFixed(3)}
+          </span>
         ),
       },
       {
         accessor: "recuperacion",
-        title: "Recuperación",
+        title: "Recuperación (%)",
         textAlign: "center" as const,
         render: (r: RES_CondicionComercialProveedor) => (
-          <span className="font-mono text-indigo-300">{r.recuperacion.toFixed(3)}%</span>
+          <span className="font-mono text-indigo-300">
+            {r.recuperacion.toFixed(3)}%
+          </span>
         ),
       },
       {
@@ -160,7 +191,9 @@ export const CondicionesComercialesProveedorPage = () => {
         title: "Consumo",
         textAlign: "center" as const,
         render: (r: RES_CondicionComercialProveedor) => (
-          <span className="font-mono text-zinc-300">${r.consumo.toFixed(3)}</span>
+          <span className="font-mono text-zinc-300">
+            ${r.consumo.toFixed(3)}
+          </span>
         ),
       },
       {
@@ -168,7 +201,9 @@ export const CondicionesComercialesProveedorPage = () => {
         title: "Riesgo Comercial",
         textAlign: "center" as const,
         render: (r: RES_CondicionComercialProveedor) => (
-          <span className="font-mono text-amber-400">${r.riesgo_comercial.toFixed(3)}</span>
+          <span className="font-mono text-amber-400">
+            ${r.riesgo_comercial.toFixed(3)}
+          </span>
         ),
       },
       {
@@ -177,7 +212,7 @@ export const CondicionesComercialesProveedorPage = () => {
         render: (r: RES_CondicionComercialProveedor) =>
           r.observacion ? (
             <Tooltip label={r.observacion} multiline w={320} withArrow>
-              <span className="truncate block max-w-[220px] text-[11px] text-zinc-400">
+              <span className="truncate block max-w-55 text-[11px] text-zinc-400">
                 {r.observacion}
               </span>
             </Tooltip>
@@ -221,7 +256,11 @@ export const CondicionesComercialesProveedorPage = () => {
               </Tooltip>
 
               <Tooltip
-                label={r.estado === EstadoBase.Activo ? "Inactivar condición" : "Activar condición"}
+                label={
+                  r.estado === EstadoBase.Activo
+                    ? "Inactivar condición"
+                    : "Activar condición"
+                }
                 withArrow
                 position="top"
               >
@@ -267,11 +306,14 @@ export const CondicionesComercialesProveedorPage = () => {
             placeholder="Buscar por RUC o Razón Social..."
             value={searchProveedor}
             onChange={(e) => setSearchProveedor(e.target.value)}
-            leftSection={<MagnifyingGlassIcon className="w-4 h-4 text-zinc-500" />}
+            leftSection={
+              <MagnifyingGlassIcon className="w-4 h-4 text-zinc-500" />
+            }
             size="xs"
             radius="lg"
             classNames={{
-              input: "bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-300 transition-all h-8.5 rounded-xl text-xs",
+              input:
+                "bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-300 transition-all h-8.5 rounded-xl text-xs",
             }}
           />
 
@@ -282,7 +324,9 @@ export const CondicionesComercialesProveedorPage = () => {
             loading={loadingProveedores}
             initialPageSize={10}
             noRecordsText="No se encontraron proveedores."
-            onRowClick={({ record }: { record: RES_Proveedor }) => setIdProveedorSeleccionado(record.id_proveedor)}
+            onRowClick={({ record }: { record: RES_Proveedor }) =>
+              setIdProveedorSeleccionado(record.id_proveedor)
+            }
             rowClassName={({ id_proveedor }: RES_Proveedor) =>
               id_proveedor === idProveedorSeleccionado
                 ? "!bg-indigo-600/30 !text-indigo-200 font-semibold border-l-4 border-indigo-500 cursor-pointer"
@@ -296,8 +340,10 @@ export const CondicionesComercialesProveedorPage = () => {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-zinc-800/80 pb-3">
             <h2 className="text-xs font-bold text-zinc-200 uppercase tracking-wider">
               Condiciones Comerciales de:{" "}
-              <span className="text-indigo-400 font-semibold">
-                {proveedorSeleccionado ? proveedorSeleccionado.razon_social : "Ningún proveedor seleccionado"}
+              <span className="text-teal-400 font-semibold">
+                {proveedorSeleccionado
+                  ? proveedorSeleccionado.razon_social
+                  : "Ningún proveedor seleccionado"}
               </span>
             </h2>
 

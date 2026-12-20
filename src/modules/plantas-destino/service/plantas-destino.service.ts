@@ -14,8 +14,15 @@ import type {
 } from "./plantas-destino.responses";
 
 export const PlantasDestinoService = {
-  getPlantas: async (): Promise<PlantaDestinoResponse[]> => {
-    const { data } = await api.get("/plantas-destino");
+  getPlantas: async (
+    paraVentaMineral?: boolean,
+  ): Promise<PlantaDestinoResponse[]> => {
+    const { data } = await api.get("/plantas-destino", {
+      params:
+        paraVentaMineral !== undefined
+          ? { para_venta_mineral: paraVentaMineral ? 1 : 0 }
+          : undefined,
+    });
     return data.data;
   },
   crearPlanta: async (

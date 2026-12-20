@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isAxiosError } from "axios";
 import { PlantasDestinoService } from "../service/plantas-destino.service";
 import { useNotify } from "../../../hooks/useNotify";
 import {
@@ -21,9 +22,13 @@ export const useRegistroPlanta = (
     direccion: planta?.direccion || "",
     telefono: planta?.telefono || "",
     correo: planta?.correo || "",
+    para_venta_mineral: Boolean(planta?.para_venta_mineral),
   });
 
-  const handleChange = (field: keyof CrearPlantaDestinoRequest, value: string) => {
+  const handleChange = <K extends keyof CrearPlantaDestinoRequest>(
+    field: K,
+    value: CrearPlantaDestinoRequest[K],
+  ) => {
     setPayload((prev) => ({ ...prev, [field]: value }));
     if (error) setError(null);
   };
@@ -42,23 +47,31 @@ export const useRegistroPlanta = (
     try {
       if (planta) {
         const updated = await PlantasDestinoService.editarPlanta(planta.id, validation.data);
-        notifySuccess("Planta de destino actualizada exitosamente");
+        notifySuccess("Cliente actualizado exitosamente");
         onSuccess(updated);
       } else {
         const created = await PlantasDestinoService.crearPlanta(validation.data);
-        notifySuccess("Planta de destino registrada exitosamente");
+        notifySuccess("Cliente registrado exitosamente");
         setPayload({
           ruc: "",
           razon_social: "",
           direccion: "",
           telefono: "",
           correo: "",
+          para_venta_mineral: false,
         });
         onSuccess(created);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      const msg = err.response?.data?.message || (planta ? "Ocurrió un error al actualizar la planta" : "Ocurrió un error al registrar la planta");
+      const apiMsg = isAxiosError<{ message?: string }>(err)
+        ? err.response?.data?.message
+        : undefined;
+      const msg =
+        apiMsg ||
+        (planta
+          ? "Ocurrió un error al actualizar el cliente"
+          : "Ocurrió un error al registrar el cliente");
       notifyError(msg);
       setError(msg);
     } finally {

@@ -9,6 +9,7 @@ import {
 } from "@mantine/core";
 import {
   IconHistory,
+  IconMail,
   IconPlus,
   IconPencil,
   IconTrash,
@@ -20,6 +21,7 @@ import { useUIStore } from "../../../stores/ui.store";
 import { useGuiasPrimerTramo } from "../hooks/useGuiasPrimerTramo";
 import { ModalGuiaPrimerTramo } from "./components/modal-guia-primer-tramo";
 import { HistorialModal } from "./components/historial-modal";
+import { ModalEnviarCorreoGuia } from "./components/modal-enviar-correo-guia";
 import { DataTableEstandar } from "../../../presentation/utils/datatable-estandar";
 import {
   DateRangeFilter,
@@ -59,6 +61,9 @@ export const GuiasPrimerTramoPage = () => {
 
   const [historialModalOpen, setHistorialModalOpen] = useState(false);
   const [guiaHistorial, setGuiaHistorial] = useState<RES_GuiaPrimerTramo | null>(null);
+
+  const [correoModalOpen, setCorreoModalOpen] = useState(false);
+  const [guiaCorreo, setGuiaCorreo] = useState<RES_GuiaPrimerTramo | null>(null);
 
   useEffect(() => {
     if (idSucursal) {
@@ -139,12 +144,12 @@ export const GuiasPrimerTramoPage = () => {
 
   const motivoColor = (m: string | null): string => {
     switch (m) {
-      case MotivoTraslado.Venta:
+      case MotivoTraslado.VentaSujetaConfirmacion:
         return "indigo";
-      case MotivoTraslado.Chancado:
+      case MotivoTraslado.TrasladoMismaEmpresa:
         return "orange";
       default:
-        return "zinc";
+        return "gray";
     }
   };
 
@@ -443,11 +448,25 @@ export const GuiasPrimerTramoPage = () => {
             accessor: "acciones",
             title: "Acciones",
             textAlign: "center",
-            width: 120,
+            width: 150,
             render: (g: RES_GuiaPrimerTramo) => {
               const isActivo = g.estado === EstadoBase.Activo;
               return (
                 <div className="flex gap-2 justify-center">
+                  <Tooltip label="Enviar por correo" withArrow>
+                    <ActionIcon
+                      size="sm"
+                      variant="subtle"
+                      color="indigo"
+                      onClick={() => {
+                        setGuiaCorreo(g);
+                        setCorreoModalOpen(true);
+                      }}
+                      className="text-zinc-400 hover:text-indigo-400"
+                    >
+                      <IconMail size={14} />
+                    </ActionIcon>
+                  </Tooltip>
                   <Tooltip label="Editar Guía" withArrow disabled={!isActivo}>
                     <ActionIcon
                       size="sm"
@@ -592,6 +611,15 @@ export const GuiasPrimerTramoPage = () => {
         onClose={() => {
           setHistorialModalOpen(false);
           setGuiaHistorial(null);
+        }}
+      />
+
+      <ModalEnviarCorreoGuia
+        guia={guiaCorreo}
+        opened={correoModalOpen}
+        onClose={() => {
+          setCorreoModalOpen(false);
+          setGuiaCorreo(null);
         }}
       />
     </div>

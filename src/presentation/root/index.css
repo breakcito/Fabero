@@ -159,3 +159,13 @@ textarea:disabled,
   color: #adb5bd !important;
   -webkit-text-fill-color: #adb5bd !important;
 }
+
+.mantine-InputWrapper-description,
+.mantine-Input-description {
+  font-size: 0.8rem;
+  color: #979797;
+}
+
+:root[data-mantine-color-scheme='light'] {
+  --mantine-color-dimmed: #979797; /* Por defecto es gray-6 (#868e96) */
+}

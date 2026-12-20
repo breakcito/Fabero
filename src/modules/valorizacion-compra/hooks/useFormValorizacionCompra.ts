@@ -1,9 +1,12 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { TipoPagoValorizacionCompra } from "../../../shared/enums/valorizacion-compra/tipo-pago-valorizacion-compra";
 import { AuxService } from "../../../service/auxiliar.service";
+import { ProveedoresService } from "../../proveedores-mineros/service/proveedores.service";
+import type { RES_ContactoProveedor } from "../../proveedores-mineros/service/proveedores.responses";
 import { ValorizacionCompraService } from "../service/valorizacion-compra.service";
 import { useNotify } from "../../../hooks/useNotify";
 import {
+  MAX_ELEMENTOS_POR_PROPUESTA,
   MAX_LOTES_POR_PROPUESTA,
   MENSAJE_MAX_LOTES,
 } from "../presentation/utils/valorizacion-limites.utils";
@@ -104,13 +107,18 @@ const mapEvidenciasToArchivos = (evidencias: unknown): IArchivo[] => {
       let url = String(obj.url || "");
       if (!url && pathRelativo) {
         url = `${baseUrl}/storage/${pathRelativo}`;
-      } else if (url && !url.startsWith("http://") && !url.startsWith("https://") && !url.startsWith("blob:")) {
+      } else if (
+        url &&
+        !url.startsWith("http://") &&
+        !url.startsWith("https://") &&
+        !url.startsWith("blob:")
+      ) {
         url = `${baseUrl}/storage/${url}`;
       }
       if (pathRelativo || url) {
         result.push({
           nombre_original: nombreOriginal,
-          extension: extension,
+          extension,
           path_relativo: pathRelativo || url,
           url: url || pathRelativo,
         });
@@ -130,7 +138,7 @@ const mapEvidenciasToArchivos = (evidencias: unknown): IArchivo[] => {
         nombre_original: name,
         extension: extractExtension(name) || "",
         path_relativo: pathStr,
-        url: url,
+        url,
       });
     }
   }
@@ -160,9 +168,11 @@ export const useFormValorizacionCompra = ({
 
   const [loadingSubmit, setLoadingSubmit] = useState(false);
   const [loadingCatalogo, setLoadingCatalogo] = useState(false);
+  const [loadingContactos, setLoadingContactos] = useState(false);
 
   // Form Fields
   const [idProveedor, setIdProveedor] = useState<number | null>(null);
+  const [idContactoProveedor, setIdContactoProveedor] = useState<number | null>(null);
   const [idConcesion, setIdConcesion] = useState<number | null>(null);
   const [idCuentaBancaria, setIdCuentaBancaria] = useState<number | null>(null);
   const [idCuentaDetraccion, setIdCuentaDetraccion] = useState<number | null>(null);
@@ -172,14 +182,15 @@ export const useFormValorizacionCompra = ({
   const [anticipos, setAnticipos] = useState<REQ_ValorizacionAnticipoItem[]>([]);
   const [evidencias, setEvidencias] = useState<File[]>([]);
   const [evidenciasExistentes, setEvidenciasExistentes] = useState<IArchivo[]>([]);
-  const [fechaHoraValorizacion, setFechaHoraValorizacion] = useState<string | null>(nowIsoDateTime());
+  const [fechaHoraValorizacion, setFechaHoraValorizacion] = useState<string | null>(
+    nowIsoDateTime(),
+  );
   const [porcentajeIgv, setPorcentajeIgv] = useState<number>(18.0);
   const [porcentajeDetraccion, setPorcentajeDetraccion] = useState<number>(10.0);
-  const [montoPenalidad, setMontoPenalidad] = useState<number>(0);
-  const [montoFlete, setMontoFlete] = useState<number>(0);
 
   // Catalogs
   const [concesiones, setConcesiones] = useState<ConcesionItem[]>([]);
+  const [contactosProveedor, setContactosProveedor] = useState<RES_ContactoProveedor[]>([]);
   const [cuentasBancarias, setCuentasBancarias] = useState<CuentaItem[]>([]);
   const [cuentasDetraccion, setCuentasDetraccion] = useState<CuentaItem[]>([]);
   const [anticiposCatalog, setAnticiposCatalog] = useState<AnticipoDisponibleItem[]>([]);
@@ -196,11 +207,10 @@ export const useFormValorizacionCompra = ({
     if (!valorizacionEditar) {
       setDetalles([]);
       setAnticipos([]);
+      setIdContactoProveedor(null);
       setIdConcesion(null);
       setIdCuentaBancaria(null);
       setIdCuentaDetraccion(null);
-      setMontoPenalidad(0);
-      setMontoFlete(0);
     }
   };
 
@@ -221,11 +231,10 @@ export const useFormValorizacionCompra = ({
     ) {
       setDetalles([]);
       setAnticipos([]);
+      setIdContactoProveedor(null);
       setIdConcesion(null);
       setIdCuentaBancaria(null);
       setIdCuentaDetraccion(null);
-      setMontoPenalidad(0);
-      setMontoFlete(0);
     }
     prevIdProveedorRef.current = idProveedor;
   }, [idProveedor, opened, valorizacionEditar]);
@@ -236,6 +245,7 @@ export const useFormValorizacionCompra = ({
 
     if (valorizacionEditar) {
       setIdProveedor(valorizacionEditar.id_proveedor_minero);
+      setIdContactoProveedor(valorizacionEditar.id_contacto_proveedor ?? null);
       setIdConcesion(valorizacionEditar.id_concesion);
       setIdCuentaBancaria(valorizacionEditar.id_cuenta_bancaria);
       setIdCuentaDetraccion(valorizacionEditar.id_cuenta_detraccion);
@@ -243,7 +253,7 @@ export const useFormValorizacionCompra = ({
       setDetalles(
         valorizacionEditar.detalles.map((d) => ({
           req: {
-            id_lote_guia: d.id_lote_guia,
+            id_lote_mineral: d.id_lote_mineral,
             elemento_quimico: d.elemento_quimico,
             id_grupo_analisis: d.id_grupo_analisis ?? null,
             id_condicion_comercial: d.id_condicion_comercial,
@@ -256,6 +266,7 @@ export const useFormValorizacionCompra = ({
             factor: d.factor,
             monto_penalidad: d.monto_penalidad ?? 0,
             monto_flete: d.monto_flete ?? 0,
+            fecha_documento: d.fecha_documento ?? null,
           },
           display: d,
         })),
@@ -275,19 +286,18 @@ export const useFormValorizacionCompra = ({
         valorizacionEditar.fecha_hora_valorizacion ?? nowIsoDateTime(),
       );
       setPorcentajeIgv(
-        (valorizacionEditar as { porcentaje_igv?: number | null }).porcentaje_igv != null
-          ? Number((valorizacionEditar as { porcentaje_igv?: number | null }).porcentaje_igv)
+        valorizacionEditar.porcentaje_igv != null
+          ? Number(valorizacionEditar.porcentaje_igv)
           : 18.0,
       );
       setPorcentajeDetraccion(
-        (valorizacionEditar as { porcentaje_detraccion?: number | null }).porcentaje_detraccion != null
-          ? Number((valorizacionEditar as { porcentaje_detraccion?: number | null }).porcentaje_detraccion)
+        valorizacionEditar.porcentaje_detraccion != null
+          ? Number(valorizacionEditar.porcentaje_detraccion)
           : 10.0,
       );
-      setMontoPenalidad(valorizacionEditar.monto_penalidad ?? 0);
-      setMontoFlete(valorizacionEditar.monto_flete ?? 0);
     } else {
       setIdProveedor(null);
+      setIdContactoProveedor(null);
       setIdConcesion(null);
       setIdCuentaBancaria(null);
       setIdCuentaDetraccion(null);
@@ -296,25 +306,39 @@ export const useFormValorizacionCompra = ({
       setEvidencias([]);
       setEvidenciasExistentes([]);
       setConcesiones([]);
+      setContactosProveedor([]);
       setCuentasBancarias([]);
       setCuentasDetraccion([]);
       setAnticiposCatalog([]);
       setFechaHoraValorizacion(nowIsoDateTime());
       setPorcentajeIgv(18.0);
       setPorcentajeDetraccion(10.0);
-      setMontoPenalidad(0);
-      setMontoFlete(0);
     }
   }, [opened, valorizacionEditar]);
 
-  // Cargar catálogos cuando cambia el proveedor seleccionado
+  const recargarCuentasBancarias = useCallback(async () => {
+    if (!idProveedor) return;
+    try {
+      const ctasRes = await AuxService.get_cuentas_bancarias_proveedor(idProveedor);
+      setCuentasBancarias(ctasRes.filter((c) => !c.es_para_detraccion));
+      setCuentasDetraccion(ctasRes.filter((c) => c.es_para_detraccion));
+    } catch (err) {
+      notifyError(
+        extraerMensajeError(err, "Error al actualizar cuentas bancarias del proveedor"),
+      );
+    }
+  }, [idProveedor, notifyError]);
+
+  // Cargar catálogos y contactos cuando cambia el proveedor seleccionado
   useEffect(() => {
     if (!idProveedor) {
       setConcesiones([]);
+      setContactosProveedor([]);
       setCuentasBancarias([]);
       setCuentasDetraccion([]);
       setAnticiposCatalog([]);
       if (!valorizacionEditar) {
+        setIdContactoProveedor(null);
         setIdConcesion(null);
         setIdCuentaBancaria(null);
         setIdCuentaDetraccion(null);
@@ -322,16 +346,23 @@ export const useFormValorizacionCompra = ({
       return;
     }
 
+    let cancelado = false;
+
     const cargarCatalogos = async () => {
       setLoadingCatalogo(true);
+      setLoadingContactos(true);
       try {
-        const [concRes, ctasRes, antsRes] = await Promise.all([
+        const [concRes, ctasRes, antsRes, contactosRes] = await Promise.all([
           AuxService.get_concesiones_proveedor(idProveedor),
           AuxService.get_cuentas_bancarias_proveedor(idProveedor),
           AuxService.get_anticipos_proveedor(idProveedor).catch(() => []),
+          ProveedoresService.getContactosProveedor(idProveedor).catch(() => []),
         ]);
 
+        if (cancelado) return;
+
         setConcesiones(concRes);
+        setContactosProveedor(Array.isArray(contactosRes) ? contactosRes : []);
 
         const ordinarias = ctasRes.filter((c) => !c.es_para_detraccion);
         const detracciones = ctasRes.filter((c) => c.es_para_detraccion);
@@ -341,87 +372,59 @@ export const useFormValorizacionCompra = ({
         setAnticiposCatalog(antsRes);
 
         if (valorizacionEditar) {
-          // En edición, preservar/restaurar los IDs guardados en la valorización
           setIdConcesion(valorizacionEditar.id_concesion);
+          setIdContactoProveedor(valorizacionEditar.id_contacto_proveedor ?? null);
           setIdCuentaBancaria(valorizacionEditar.id_cuenta_bancaria);
           setIdCuentaDetraccion(valorizacionEditar.id_cuenta_detraccion);
         } else {
-          // En creación, pre-seleccionar automáticamente la primera opción disponible
           if (concRes.length > 0) {
             setIdConcesion(concRes[0].id);
           }
-          if (ordinarias.length > 0) {
-            setIdCuentaBancaria(null);
-          }
-          if (detracciones.length > 0) {
-            setIdCuentaDetraccion(null);
-          }
+          setIdCuentaBancaria(null);
+          setIdCuentaDetraccion(null);
         }
       } catch (err) {
-        notifyError(
-          err instanceof Error
-            ? err.message
-            : "Error al cargar catálogos del proveedor",
-        );
+        if (!cancelado) {
+          notifyError(
+            extraerMensajeError(err, "Error al cargar catálogos del proveedor"),
+          );
+        }
       } finally {
-        setLoadingCatalogo(false);
+        if (!cancelado) {
+          setLoadingCatalogo(false);
+          setLoadingContactos(false);
+        }
       }
     };
 
-    cargarCatalogos();
+    void cargarCatalogos();
+
+    return () => {
+      cancelado = true;
+    };
   }, [idProveedor, notifyError, valorizacionEditar]);
 
-  // Totales
+  // Totales (según fórmula oficial: descuento = 0, penalidad y flete ya están dentro de PTN)
   const totalSubtotal = useMemo(() => {
-    return detalles.reduce((acc, curr) => acc + curr.display.subtotal, 0);
+    return detalles.reduce((acc, curr) => acc + Number(curr.display.subtotal || 0), 0);
   }, [detalles]);
 
   const todosSinValorComercial = useMemo(() => {
     return (
       detalles.length > 0 &&
       detalles.every(
-        (d) => d.display.subtotal === 0 && d.display.precio_por_tonelada === 0,
+        (d) =>
+          d.display.con_valor_comercial === false ||
+          (d.display.subtotal === 0 && d.display.precio_por_tonelada === 0),
       )
     );
   }, [detalles]);
 
   useEffect(() => {
-    if (todosSinValorComercial) {
-      if (anticipos.length > 0) setAnticipos([]);
-      if (montoPenalidad !== 0) setMontoPenalidad(0);
-      if (montoFlete !== 0) setMontoFlete(0);
+    if (todosSinValorComercial && anticipos.length > 0) {
+      setAnticipos([]);
     }
-  }, [todosSinValorComercial, anticipos.length, montoPenalidad, montoFlete]);
-
-  const totalPenalidad = useMemo(() => {
-    return detalles.reduce(
-      (acc, curr) => acc + (curr.display.monto_penalidad || curr.req.monto_penalidad || 0),
-      0,
-    );
-  }, [detalles]);
-
-  const totalFlete = useMemo(() => {
-    return detalles.reduce(
-      (acc, curr) => acc + (curr.display.monto_flete || curr.req.monto_flete || 0),
-      0,
-    );
-  }, [detalles]);
-
-  const totalDescuentos = useMemo(() => {
-    return totalPenalidad + totalFlete;
-  }, [totalPenalidad, totalFlete]);
-
-  const totalSubtotalSinDescuento = useMemo(() => {
-    return detalles.reduce(
-      (acc, curr) =>
-        acc +
-        (curr.display.subtotal_sin_descuento !== undefined
-          ? curr.display.subtotal_sin_descuento
-          : curr.display.subtotal + (curr.display.descuento || 0)),
-      0,
-    );
-  }, [detalles]);
-
+  }, [todosSinValorComercial, anticipos.length]);
 
   const totalAnticipos = useMemo(() => {
     return anticipos.reduce((acc, curr) => acc + curr.monto_retirado, 0);
@@ -431,7 +434,6 @@ export const useFormValorizacionCompra = ({
     return Math.max(0, totalSubtotal - totalAnticipos);
   }, [totalSubtotal, totalAnticipos]);
 
-  // Determinación automática del tipo de pago
   const tipoPago = useMemo(() => {
     if (totalAnticipos === 0) {
       return TipoPagoValorizacionCompra.Transferencia;
@@ -442,10 +444,9 @@ export const useFormValorizacionCompra = ({
     return TipoPagoValorizacionCompra.Mixto;
   }, [totalAnticipos, totalSubtotal]);
 
-  // Mapa de saldos propios de cada transacción registrada en la valorización que se edita
   const anticipoSaldoTransaccionMap = useMemo(() => {
     const map = new Map<number, number>();
-    if (valorizacionEditar && valorizacionEditar.transacciones_anticipo) {
+    if (valorizacionEditar?.transacciones_anticipo) {
       valorizacionEditar.transacciones_anticipo.forEach((t) => {
         map.set(t.id_anticipo_proveedor, t.saldo_actual);
       });
@@ -453,9 +454,6 @@ export const useFormValorizacionCompra = ({
     return map;
   }, [valorizacionEditar]);
 
-  // Mapa de saldo a mostrar/validar en el formulario:
-  // Si la transacción ya existe en esta valorización, muestra transaccion.saldo_actual.
-  // De lo contrario, muestra el saldo_actual del catálogo de anticipos.
   const anticipoSaldoEfectivoMap = useMemo(() => {
     const map = new Map<number, number>();
     anticiposCatalog.forEach((a) => {
@@ -465,7 +463,6 @@ export const useFormValorizacionCompra = ({
     return map;
   }, [anticiposCatalog, anticipoSaldoTransaccionMap]);
 
-  // Handlers para agregar / eliminar / editar detalles
   const handleAgregarDetalle = (
     req: REQ_ValorizacionDetalleItem,
     display: RES_ValorizacionCompraDetalle,
@@ -487,7 +484,6 @@ export const useFormValorizacionCompra = ({
     );
   };
 
-  // Handlers para anticipos
   const handleConfirmarAnticipos = (items: REQ_ValorizacionAnticipoItem[]) => {
     setAnticipos(items);
   };
@@ -500,6 +496,13 @@ export const useFormValorizacionCompra = ({
     if (!idConcesion) return null;
     return concesiones.find((c) => c.id === idConcesion) || null;
   }, [idConcesion, concesiones]);
+
+  const contactoSeleccionado = useMemo(() => {
+    if (!idContactoProveedor) return null;
+    return contactosProveedor.find((c) => c.id === idContactoProveedor) || null;
+  }, [idContactoProveedor, contactosProveedor]);
+
+  const totalCuentasProveedor = cuentasBancarias.length + cuentasDetraccion.length;
 
   const validarFormulario = (): boolean => {
     if (!idProveedor) {
@@ -515,8 +518,11 @@ export const useFormValorizacionCompra = ({
       return false;
     }
 
-    const uniqueLots = new Set(detalles.map((d) => d.req.id_lote_guia));
-    if (uniqueLots.size > MAX_LOTES_POR_PROPUESTA) {
+    const uniqueLots = new Set(detalles.map((d) => d.req.id_lote_mineral));
+    if (
+      uniqueLots.size > MAX_LOTES_POR_PROPUESTA ||
+      detalles.length > MAX_ELEMENTOS_POR_PROPUESTA
+    ) {
       notifyError(MENSAJE_MAX_LOTES);
       return false;
     }
@@ -546,6 +552,7 @@ export const useFormValorizacionCompra = ({
 
       if (valorizacionEditar) {
         await ValorizacionCompraService.editarValorizacion(valorizacionEditar.id, {
+          id_contacto_proveedor: idContactoProveedor,
           id_concesion: idConcesion!,
           id_cuenta_bancaria: idCuentaBancaria,
           id_cuenta_detraccion: idCuentaDetraccion,
@@ -553,10 +560,11 @@ export const useFormValorizacionCompra = ({
           porcentaje_igv: porcentajeIgv,
           porcentaje_detraccion: porcentajeDetraccion,
           detalles: detalles.map((d) => d.req),
-          anticipos: anticipos,
+          anticipos,
           evidencias,
           evidencias_existentes: evidenciasExistentes,
-          motivo_edicion: motivoCustom && motivoCustom.trim() ? motivoCustom.trim() : undefined,
+          motivo_edicion:
+            motivoCustom && motivoCustom.trim() ? motivoCustom.trim() : undefined,
           fecha_hora_valorizacion: fechaHoraValorizacion,
         });
         idGuardado = valorizacionEditar.id;
@@ -564,6 +572,7 @@ export const useFormValorizacionCompra = ({
       } else {
         const res = await ValorizacionCompraService.crearValorizacion({
           id_proveedor_minero: idProveedor!,
+          id_contacto_proveedor: idContactoProveedor,
           id_concesion: idConcesion!,
           id_cuenta_bancaria: idCuentaBancaria,
           id_cuenta_detraccion: idCuentaDetraccion,
@@ -571,17 +580,11 @@ export const useFormValorizacionCompra = ({
           porcentaje_igv: porcentajeIgv,
           porcentaje_detraccion: porcentajeDetraccion,
           detalles: detalles.map((d) => d.req),
-          anticipos: anticipos,
+          anticipos,
           evidencias,
           fecha_hora_valorizacion: fechaHoraValorizacion,
         });
-        const dataResp = res.data as unknown as Record<string, unknown> | undefined;
-        idGuardado =
-          typeof dataResp?.id === "number"
-            ? dataResp.id
-            : typeof dataResp?.id_valorizacion === "number"
-              ? dataResp.id_valorizacion
-              : undefined;
+        idGuardado = res.data?.id;
         notifySuccess("Propuesta de valorización creada correctamente");
       }
 
@@ -589,9 +592,7 @@ export const useFormValorizacionCompra = ({
       onSuccess(idGuardado);
       return true;
     } catch (err) {
-      notifyError(
-        extraerMensajeError(err, "Error al guardar la valorización"),
-      );
+      notifyError(extraerMensajeError(err, "Error al guardar la valorización"));
       setLoadingSubmit(false);
       return false;
     }
@@ -600,8 +601,13 @@ export const useFormValorizacionCompra = ({
   return {
     loadingSubmit,
     loadingCatalogo,
+    loadingContactos,
     idProveedor,
     setIdProveedor: handleProveedorChange,
+    idContactoProveedor,
+    setIdContactoProveedor,
+    contactosProveedor,
+    contactoSeleccionado,
     idConcesion,
     setIdConcesion,
     idCuentaBancaria,
@@ -613,16 +619,14 @@ export const useFormValorizacionCompra = ({
     concesiones,
     cuentasBancarias,
     cuentasDetraccion,
+    totalCuentasProveedor,
+    recargarCuentasBancarias,
     anticiposCatalog,
     anticipoSaldoEfectivoMap,
     anticipoSaldoTransaccionMap,
     concesionSeleccionada,
     totalSubtotal,
-    totalSubtotalSinDescuento,
     todosSinValorComercial,
-    totalPenalidad,
-    totalFlete,
-    totalDescuentos,
     totalAnticipos,
     evidencias,
     setEvidencias,
@@ -634,10 +638,6 @@ export const useFormValorizacionCompra = ({
     setPorcentajeIgv,
     porcentajeDetraccion,
     setPorcentajeDetraccion,
-    montoPenalidad,
-    setMontoPenalidad,
-    montoFlete,
-    setMontoFlete,
     montoTransferencia,
     tipoPago,
     modalLoteOpened,

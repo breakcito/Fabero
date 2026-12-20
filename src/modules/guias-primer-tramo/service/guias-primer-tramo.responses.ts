@@ -28,6 +28,7 @@ export type TipoItem = "LOTE" | "PARTICION";
 
 export interface RES_LoteGuia {
   id: number;
+  id_guia?: number;
   id_guia_primer_tramo: number;
   id_lote_mineral: number | null;
   id_particion_lote_mineral: number | null;
@@ -62,9 +63,23 @@ export interface RES_GuiaPrimerTramo {
   id: number;
   id_sucursal: number;
   sucursal_nombre?: string;
+  momento?: "Entrada" | "Salida" | string;
+  emisor?: "Empresa" | "Proveedor" | "Cliente" | string;
+  id_punto_origen?: number | null;
+  punto_origen_direccion?: string | null;
+  id_punto_destino?: number | null;
+  punto_destino_direccion?: string | null;
+  id_empresa_emisora?: number | null;
+  empresa_emisora_razon_social?: string | null;
+  id_cliente_emisor?: number | null;
+  cliente_razon_social?: string | null;
+  cliente_documento?: string | null;
+  cliente_correo?: string | null;
+  id_proveedor_emisor?: number | null;
   id_proveedor: number;
   proveedor_razon_social?: string;
   proveedor_documento?: string | null;
+  proveedor_correo?: string | null;
   id_concesion: number;
   concesion_nombre?: string | null;
   id_conductor: number;
@@ -211,4 +226,9 @@ export interface RES_ValidarDuplicadoGuia {
     transportista?: string;
   };
   guia?: RES_GuiaPrimerTramo;
+}
+
+export interface RES_EnviarCorreoGuia {
+  destinatario: string;
+  adjuntos_enviados: number;
 }

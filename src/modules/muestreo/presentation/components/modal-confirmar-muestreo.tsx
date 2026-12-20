@@ -12,7 +12,7 @@ import {
   Badge,
   Checkbox,
 } from "@mantine/core";
-import { IconCheck } from "@tabler/icons-react";
+import { IconCalendar, IconCheck } from "@tabler/icons-react";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { TipoProducto } from "../../../../shared/enums/_generic/tipo-producto";
 import { TipoMineral } from "../../../../shared/enums/_generic/tipo-mineral";
@@ -44,6 +44,7 @@ export const ModalConfirmarMuestreo = ({
 }: Props) => {
   const [tipoProducto, setTipoProducto] = useState<string | null>(null);
   const [tipoMineral, setTipoMineral] = useState<string | null>(null);
+  const [fechaMuestreo, setFechaMuestreo] = useState<string>("");
   const [correlativo, setCorrelativo] = useState<string>("");
   const [numeroCorrelativo, setNumeroCorrelativo] = useState<string>("");
   const [numeroCorrelativoInicial, setNumeroCorrelativoInicial] = useState("");
@@ -82,6 +83,9 @@ export const ModalConfirmarMuestreo = ({
     if (opened && lote) {
       setTipoProducto(lote.tipo_producto ?? null);
       setTipoMineral(lote.tipo_mineral ?? null);
+      setFechaMuestreo(
+        lote.fecha_muestreo ? lote.fecha_muestreo.slice(0, 10) : "",
+      );
       // En una PARTICIÓN el correlativo editable es el del LOTE PADRE (el de
       // la partición se deriva: `{correlativo_padre}-{letra}`).
       setCorrelativo(lote.correlativo_padre ?? lote.correlativo ?? "");
@@ -151,6 +155,7 @@ export const ModalConfirmarMuestreo = ({
     onConfirm({
       tipo_producto: tipoProducto,
       tipo_mineral: tipoMineral,
+      fecha_muestreo: fechaMuestreo.trim() ? fechaMuestreo.trim() : null,
       ...payloadCorrelativoMuestreo({
         manual: correlativoManual,
         correlativo,
@@ -218,7 +223,7 @@ export const ModalConfirmarMuestreo = ({
 
         {/* Clasificación y correlativo */}
         <Grid gutter="xs">
-          <Grid.Col span={{ base: 12, sm: 6 }}>
+          <Grid.Col span={{ base: 12, sm: 4 }}>
             <Select
               label="Tipo de Producto"
               placeholder="Seleccionar producto"
@@ -230,10 +235,11 @@ export const ModalConfirmarMuestreo = ({
               allowDeselect={false}
               classNames={fieldClasses}
               comboboxProps={{ withinPortal: true }}
-              radius="md"
+              size="xs"
+              radius="lg"
             />
           </Grid.Col>
-          <Grid.Col span={{ base: 12, sm: 6 }}>
+          <Grid.Col span={{ base: 12, sm: 4 }}>
             <Select
               label="Tipo de Mineral"
               placeholder="Seleccionar mineral"
@@ -245,7 +251,22 @@ export const ModalConfirmarMuestreo = ({
               allowDeselect={false}
               classNames={fieldClasses}
               comboboxProps={{ withinPortal: true }}
-              radius="md"
+              size="xs"
+              radius="lg"
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 4 }}>
+            <TextInput
+              type="date"
+              label="Fecha de muestreo"
+              placeholder="Seleccione fecha"
+              value={fechaMuestreo}
+              onChange={(e) => setFechaMuestreo(e.currentTarget.value)}
+              leftSection={<IconCalendar size={14} />}
+              disabled={submitting}
+              classNames={fieldClasses}
+              size="xs"
+              radius="lg"
             />
           </Grid.Col>
         </Grid>

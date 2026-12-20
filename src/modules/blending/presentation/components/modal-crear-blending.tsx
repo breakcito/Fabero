@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Group,
   Stack,
@@ -58,6 +58,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
     setIdProveedorSeleccionado,
     idEmpresaSeleccionada,
     setIdEmpresaSeleccionada,
+    seleccionarEmpresaFabero,
     loadingDisponibles,
     loadingProveedores,
     loadingEmpresas,
@@ -71,6 +72,8 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
     setFechaHoraBlending,
     observacion,
     setObservacion,
+    notas,
+    setNotas,
     evidenciasFiles,
     setEvidenciasFiles,
     precioOro,
@@ -78,10 +81,11 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
     precioPlata,
     setPrecioPlata,
     valoresEstimados,
+    candidatosOptimizacion,
     agregarItem,
     removerItem,
     setPesoTomado,
-    aplicarMejorCombinacion,
+    aplicarAsignacionesOptimizadas,
     resetForm,
     submit,
     loading,
@@ -90,6 +94,12 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
     limpiarDisponibles();
     close();
   });
+
+  useEffect(() => {
+    if (opened && !idEmpresaSeleccionada && empresas.length > 0) {
+      seleccionarEmpresaFabero();
+    }
+  }, [opened, idEmpresaSeleccionada, empresas.length, seleccionarEmpresaFabero]);
 
   const fieldClasses = {
     input:
@@ -211,6 +221,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                     <Table.Th className="text-right">TMS (Peso Seco)</Table.Th>
                     <Table.Th className="text-right">Ley Au</Table.Th>
                     <Table.Th className="text-right">Ley Ag</Table.Th>
+                    <Table.Th className="text-right">Recup. %</Table.Th>
                     <Table.Th className="text-center" w={60}>
                       Acción
                     </Table.Th>
@@ -219,7 +230,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                 <Table.Tbody>
                   {loadingDisponibles ? (
                     <Table.Tr>
-                      <Table.Td colSpan={9} className="text-center py-6 text-zinc-400">
+                      <Table.Td colSpan={10} className="text-center py-6 text-zinc-400">
                         <Group justify="center" gap="xs">
                           <Loader size={18} />
                           <Text fz="xs">Cargando lotes disponibles...</Text>
@@ -228,7 +239,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                     </Table.Tr>
                   ) : disponibles.length === 0 ? (
                     <Table.Tr>
-                      <Table.Td colSpan={9} className="text-center py-6 text-zinc-500">
+                      <Table.Td colSpan={10} className="text-center py-6 text-zinc-500">
                         No hay lotes ni blendings disponibles con stock actual.
                       </Table.Td>
                     </Table.Tr>
@@ -265,6 +276,9 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                           </Table.Td>
                           <Table.Td className="text-right text-zinc-300">
                             {formatNumber(item.ley_plata, 2)}
+                          </Table.Td>
+                          <Table.Td className="text-right text-teal-400">
+                            {formatNumber(item.ley_recuperacion, 2)}%
                           </Table.Td>
                           <Table.Td className="text-center">
                             <ActionIcon
@@ -303,6 +317,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                     <Table.Th className="text-right">TMS (Disponible)</Table.Th>
                     <Table.Th className="text-right">Ley Au</Table.Th>
                     <Table.Th className="text-right">Ley Ag</Table.Th>
+                    <Table.Th className="text-right">Recup. %</Table.Th>
                     <Table.Th className="text-right" w={160}>
                       Peso a Tomar (kg)
                     </Table.Th>
@@ -314,7 +329,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                 <Table.Tbody>
                   {seleccionados.length === 0 ? (
                     <Table.Tr>
-                      <Table.Td colSpan={9} className="text-center py-6 text-zinc-500">
+                      <Table.Td colSpan={10} className="text-center py-6 text-zinc-500">
                         Haga clic en (+) en la tabla superior para agregar lotes a la mezcla.
                       </Table.Td>
                     </Table.Tr>
@@ -341,6 +356,9 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                         </Table.Td>
                         <Table.Td className="text-right text-zinc-300">
                           {formatNumber(item.ley_plata, 2)}
+                        </Table.Td>
+                        <Table.Td className="text-right text-teal-400">
+                          {formatNumber(item.ley_recuperacion, 2)}%
                         </Table.Td>
                         <Table.Td className="text-right">
                           <NumberInput
@@ -381,18 +399,17 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                 <Text fw={700} fz="xs" c="zinc.4" className="uppercase tracking-wider">
                   PROMEDIOS FÍSICOS Y LEYES DE MEZCLA
                 </Text>
-                {MOSTRAR_VALORIZACION_ESTIMADA && (
-                  <Button
-                    color="amber"
-                    variant="light"
-                    size="xs"
-                    radius="lg"
-                    leftSection={<IconSparkles size={16} />}
-                    onClick={() => setModalOptimizacionAbierto(true)}
-                  >
-                    Mejor Combinación
-                  </Button>
-                )}
+                <Button
+                  color="amber"
+                  variant="light"
+                  size="xs"
+                  radius="lg"
+                  leftSection={<IconSparkles size={16} />}
+                  onClick={() => setModalOptimizacionAbierto(true)}
+                  disabled={seleccionados.length === 0}
+                >
+                  Mejor Combinación
+                </Button>
               </Group>
 
               <Group justify="space-around" align="center" className="py-1">
@@ -443,6 +460,16 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                   </Text>
                   <Text fz="xs" fw={700} c="zinc.4" className="uppercase">
                     LEY AG (Plata)
+                  </Text>
+                </Stack>
+
+                {/* RECUPERACIÓN % */}
+                <Stack gap={2} align="center">
+                  <Text fw={800} fz="1.4rem" className="text-teal-400">
+                    {formatNumber(valoresEstimados.leyRecuperacion, 2)}%
+                  </Text>
+                  <Text fz="xs" fw={700} c="zinc.4" className="uppercase">
+                    RECUPERACIÓN %
                   </Text>
                 </Stack>
               </Group>
@@ -538,17 +565,30 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
             </Paper>
           )}
 
-          {/* Observación opcional */}
-          <Textarea
-            label="Observación / Anotación"
-            placeholder="Ingrese comentarios u observaciones del blending (opcional)"
-            value={observacion}
-            onChange={(e) => setObservacion(e.currentTarget.value)}
-            rows={2}
-            size="xs"
-            radius="lg"
-            classNames={fieldClasses}
-          />
+          {/* Observación y Notas opcionales */}
+          <Group grow align="start">
+            <Textarea
+              label="Observación / Anotación"
+              placeholder="Ingrese comentarios u observaciones del blending (opcional)"
+              value={observacion}
+              onChange={(e) => setObservacion(e.currentTarget.value)}
+              rows={2}
+              size="xs"
+              radius="lg"
+              classNames={fieldClasses}
+            />
+            <Textarea
+              label="Notas internas"
+              placeholder="Notas adicionales del blending (máx. 512 caracteres, opcional)"
+              value={notas}
+              onChange={(e) => setNotas(e.currentTarget.value)}
+              maxLength={512}
+              rows={2}
+              size="xs"
+              radius="lg"
+              classNames={fieldClasses}
+            />
+          </Group>
 
           {/* Evidencias / Adjuntos */}
           <MultiFilePicker
@@ -574,7 +614,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
               color="emerald"
               size="xs"
               radius="lg"
-              onClick={submit}
+              onClick={() => void submit(idEmpresaSeleccionada)}
               loading={loading}
               leftSection={<IconCheck size={14} />}
             >
@@ -588,17 +628,8 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
       <ModalMejorCombinacion
         opened={modalOptimizacionAbierto}
         close={() => setModalOptimizacionAbierto(false)}
-        onAplicar={(leyMinOro, leyMinPlata, pesoMax, capMaxPorLote, precioOro, precioPlata) =>
-          aplicarMejorCombinacion(
-            seleccionados.map((s) => s.item),
-            leyMinOro,
-            leyMinPlata,
-            pesoMax,
-            capMaxPorLote,
-            precioOro,
-            precioPlata,
-          )
-        }
+        candidatos={candidatosOptimizacion}
+        onAplicar={aplicarAsignacionesOptimizadas}
       />
     </>
   );

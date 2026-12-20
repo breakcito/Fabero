@@ -6,17 +6,18 @@ import type {
   RES_ParticionBalanza,
   RES_LotePadreParticionado,
   LoteOParticionEnUnidad,
+  RES_DistribucionDetalleBalanza,
 } from "../service/recepcion-mineral.responses";
 import type {
   DTO_PesoInicial,
   DTO_PesoFinal,
   DTO_UpdateCamposNoPeso,
+  DTO_ActualizarTipoIngreso,
 } from "../service/recepcion-mineral.requests";
 import { useUIStore } from "../../../stores/ui.store";
 import { useNotify } from "../../../hooks/useNotify";
 import { mostrarConfirmacion } from "../../../presentation/utils/modal-confirmacion";
 import { CondicionIngreso } from "../../../shared/enums/_generic/condicion-ingreso";
-import type { DistribucionDetalleItem } from "../../programacion-despachos/service/programacion-despachos.responses";
 
 /**
  * Extrae el mensaje legible del backend a partir de cualquier `Error` capturado.
@@ -260,6 +261,32 @@ export const useRecepcionMineral = () => {
     }
   };
 
+  const actualizarTipoIngreso = async (
+    id: number,
+    tipoIngreso: DTO_ActualizarTipoIngreso["tipo_ingreso"],
+    idDespacho: number | null = null,
+  ): Promise<boolean> => {
+    setValidatingField({ id, field: "tipo_ingreso" });
+    try {
+      const res = await RecepcionMineralService.actualizar_tipo_ingreso(id, {
+        tipo_ingreso: tipoIngreso,
+        id_despacho: idDespacho,
+      });
+      notifySuccess("Tipo de ingreso actualizado correctamente");
+      setEnProcesoList((prev) => prev.map((r) => (r.id === id ? res : r)));
+      if (selectedRecepcion?.id === id) {
+        setSelectedRecepcion(res);
+      }
+      return true;
+    } catch (e: unknown) {
+      console.error(e);
+      notifyError(extractApiErrorMessage(e, "No se pudo actualizar el tipo de ingreso"));
+      return false;
+    } finally {
+      setValidatingField(null);
+    }
+  };
+
   const crearLote = async (
     id: number,
     condicionIngreso: CondicionIngreso,
@@ -282,7 +309,7 @@ export const useRecepcionMineral = () => {
       id_proveedor_minero: null,
       id_proveedor_minero_recepcion: recepcionOrigen?.id_proveedor_minero ?? null,
       proveedores_recepcion: recepcionOrigen?.proveedores ?? [],
-      id_zona_origen: null,
+      id_punto_origen: null,
       correlativo: TEMP_LOTE_CORRELATIVO,
       numero_correlativo: null,
       numero_contacto: null,
@@ -355,8 +382,8 @@ export const useRecepcionMineral = () => {
           evidencias: null,
           id_proveedor_minero: null,
           proveedor_nombre: null,
-          id_zona_origen: null,
-          zona_origen_nombre: null,
+          id_punto_origen: null,
+          punto_origen_direccion: null,
           numero_contacto: null,
           tipo_producto: null,
           tipo_mineral: null,
@@ -474,9 +501,9 @@ export const useRecepcionMineral = () => {
 
   const actualizarDetalleDistribucion = (
     recepcionId: number,
-    detalleActualizado: DistribucionDetalleItem,
+    detalleActualizado: RES_DistribucionDetalleBalanza,
   ) => {
-    const upsertDetalle = (detalles: DistribucionDetalleItem[] | undefined) => {
+    const upsertDetalle = (detalles: RES_DistribucionDetalleBalanza[] | undefined) => {
       const arr = detalles ?? [];
       const idx = arr.findIndex((d) => d.id === detalleActualizado.id);
       if (idx >= 0) {
@@ -941,6 +968,7 @@ export const useRecepcionMineral = () => {
     loadRecepciones,
     iniciarProceso,
     validarCampo,
+    actualizarTipoIngreso,
     crearLote,
     eliminarLote,
     registrarPesoInicial,

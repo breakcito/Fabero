@@ -71,16 +71,16 @@ export const ContabilidadVentaService = {
     if (payload.id_empresa) {
       formData.append("id_empresa", String(payload.id_empresa));
     }
-    formData.append("id_tipo_cambio", String(payload.id_tipo_cambio));
+    if (payload.id_tipo_cambio != null) {
+      formData.append("id_tipo_cambio", String(payload.id_tipo_cambio));
+    }
+    formData.append("tipo_cambio_venta", String(payload.tipo_cambio_venta));
     formData.append("codigo_comprobante", payload.codigo_comprobante);
     formData.append("fecha_emision", payload.fecha_emision);
     formData.append("detalles_ids", JSON.stringify(payload.detalles_ids));
 
-    if (payload.monto_penalidad != null) {
-      formData.append("monto_penalidad", String(payload.monto_penalidad));
-    }
-    if (payload.monto_flete != null) {
-      formData.append("monto_flete", String(payload.monto_flete));
+    if (payload.descuento != null) {
+      formData.append("descuento", String(payload.descuento));
     }
     if (payload.percentaje_igv != null) {
       formData.append("percentaje_igv", String(payload.percentaje_igv));
@@ -125,6 +125,15 @@ export const ContabilidadVentaService = {
     return data;
   },
 
+  marcarPagado: async (
+    id: number,
+  ): Promise<IRespuesta<RES_ComprobanteVenta>> => {
+    const { data } = await api.patch<IRespuesta<RES_ComprobanteVenta>>(
+      `${basePath}/comprobantes/${id}/marcar-pagado`,
+    );
+    return data;
+  },
+
   listarPagos: async (
     idComprobante: number,
   ): Promise<IRespuesta<RES_PagoComprobanteVenta[]>> => {
@@ -142,12 +151,13 @@ export const ContabilidadVentaService = {
     if (payload.id_cuenta_bancaria_planta != null) {
       formData.append("id_cuenta_bancaria_planta", String(payload.id_cuenta_bancaria_planta));
     }
-    if (payload.id_cuenta_bancaria_empresa != null) {
-      formData.append("id_cuenta_bancaria_empresa", String(payload.id_cuenta_bancaria_empresa));
-    }
+    formData.append("id_cuenta_bancaria_empresa", String(payload.id_cuenta_bancaria_empresa));
     formData.append("es_para_detraccion", payload.es_para_detraccion ? "1" : "0");
     formData.append("medio_pago", payload.medio_pago);
     formData.append("monto_pagado", String(payload.monto_pagado));
+    if (payload.marcar_como_pagado != null) {
+      formData.append("marcar_como_pagado", payload.marcar_como_pagado ? "1" : "0");
+    }
     if (payload.fecha_hora_pago) {
       formData.append("fecha_hora_pago", payload.fecha_hora_pago);
     }

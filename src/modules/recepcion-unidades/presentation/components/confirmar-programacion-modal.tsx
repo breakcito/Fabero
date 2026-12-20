@@ -3,7 +3,15 @@ import {
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import { MultiSelect, Loader } from "@mantine/core";
+import {
+  Badge,
+  FileInput,
+  Loader,
+  MultiSelect,
+  Select,
+  Switch,
+  TextInput,
+} from "@mantine/core";
 import {
   IconCheck,
   IconChevronLeft,
@@ -404,7 +412,7 @@ export const ConfirmarProgramacionModal = ({
           ? undefined
           : () => setOpenVehiculoSimpleModal(true)
       }
-      etiquetaNuevo="Registrar Nuevo Vehículo"
+      etiquetaNuevo="Nuevo Vehículo"
     />
   );
 
@@ -516,6 +524,138 @@ export const ConfirmarProgramacionModal = ({
    * En una PROGRAMACIÓN los proveedores vienen fijados por el documento
    * autorizado: se muestran pero no se pueden cambiar.
    */
+  const badgeTipoIngreso =
+    hayProgramacion && ctrl.programacion?.tipo_ingreso ? (
+      <div className="flex items-center gap-2 rounded-lg border border-indigo-500/20 bg-indigo-500/5 px-3 py-2">
+        <span className="text-xs font-semibold text-zinc-400">
+          Tipo asignado por programación:
+        </span>
+        <Badge size="xs" radius="lg" variant="light" color="indigo">
+          {ctrl.programacion.tipo_ingreso}
+        </Badge>
+      </div>
+    ) : null;
+
+  const campoFechaHoraIngreso = !hayProgramacion ? (
+    <TextInput
+      label="Fecha y hora de ingreso"
+      type="datetime-local"
+      size="xs"
+      radius="lg"
+      value={ctrl.fechaHoraIngreso}
+      onChange={(e) => ctrl.setFechaHoraIngreso(e.currentTarget.value)}
+      disabled={confirmando}
+    />
+  ) : null;
+
+  const bloqueYaSalio = !hayProgramacion ? (
+    <div className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-900/30 p-3">
+      <Switch
+        size="xs"
+        label="¿Ya salió?"
+        description="Actívalo si la unidad ya salió de planta al momento de registrar"
+        checked={ctrl.yaSalio}
+        onChange={(e) => ctrl.setYaSalio(e.currentTarget.checked)}
+        disabled={confirmando}
+      />
+      {ctrl.yaSalio ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <TextInput
+            label="Fecha y hora de salida"
+            type="datetime-local"
+            size="xs"
+            radius="lg"
+            value={ctrl.fechaHoraSalida}
+            onChange={(e) => ctrl.setFechaHoraSalida(e.currentTarget.value)}
+            disabled={confirmando}
+          />
+          <Select
+            label="Estado salida"
+            placeholder="Seleccione"
+            size="xs"
+            radius="lg"
+            data={opcionesEstadoIngreso}
+            value={ctrl.estadoSalida}
+            onChange={(val) =>
+              ctrl.setEstadoSalida(val ? (val as EstadoSalida) : null)
+            }
+            disabled={confirmando}
+            required
+          />
+          <TextInput
+            label="Observación de salida"
+            placeholder="Opcional"
+            size="xs"
+            radius="lg"
+            value={ctrl.observacionSalida}
+            onChange={(e) => ctrl.setObservacionSalida(e.currentTarget.value)}
+            disabled={confirmando}
+          />
+        </div>
+      ) : null}
+    </div>
+  ) : null;
+
+  const bloqueGuiaDirectaCompacta =
+    !hayProgramacion && guiasProgramacion.length === 0 ? (
+      <div className="space-y-2.5 rounded-lg border border-zinc-800 bg-zinc-900/30 p-3">
+        <div className="flex items-center gap-2">
+          <IconFileText className="h-4 w-4 text-indigo-400" />
+          <p className="text-xs font-bold text-zinc-200">
+            Guías de ingreso (opcional, sin proveedor asignado)
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <TextInput
+            label="Guía Remitente"
+            placeholder="Ej. T001-000123"
+            size="xs"
+            radius="lg"
+            value={ctrl.guiaDirectaRemitente}
+            onChange={(e) =>
+              ctrl.setGuiaDirectaRemitente(e.currentTarget.value.toUpperCase())
+            }
+            disabled={confirmando}
+          />
+          <TextInput
+            label="Guía Transportista"
+            placeholder="Ej. V001-000123"
+            size="xs"
+            radius="lg"
+            value={ctrl.guiaDirectaTransportista}
+            onChange={(e) =>
+              ctrl.setGuiaDirectaTransportista(
+                e.currentTarget.value.toUpperCase(),
+              )
+            }
+            disabled={confirmando}
+          />
+          <FileInput
+            label="Archivo Guía Remitente"
+            placeholder="Adjuntar PDF o imagen"
+            accept="application/pdf,image/*"
+            size="xs"
+            radius="lg"
+            clearable
+            value={ctrl.guiaDirectaRemitenteArchivo}
+            onChange={ctrl.setGuiaDirectaRemitenteArchivo}
+            disabled={confirmando}
+          />
+          <FileInput
+            label="Archivo Guía Transportista"
+            placeholder="Adjuntar PDF o imagen"
+            accept="application/pdf,image/*"
+            size="xs"
+            radius="lg"
+            clearable
+            value={ctrl.guiaDirectaTransportistaArchivo}
+            onChange={ctrl.setGuiaDirectaTransportistaArchivo}
+            disabled={confirmando}
+          />
+        </div>
+      </div>
+    ) : null;
+
   const bloqueGuias = (
     <div className="space-y-3">
       <div className="flex items-end gap-2">
@@ -565,9 +705,13 @@ export const ConfirmarProgramacionModal = ({
       </div>
 
       {guiasProgramacion.length === 0 ? (
-        <p className="py-4 text-center text-sm italic text-zinc-500">
-          Cada proveedor aporta su propia guía de remisión y de transporte.
-        </p>
+        hayProgramacion ? (
+          <p className="py-4 text-center text-sm italic text-zinc-500">
+            Cada proveedor aporta su propia guía de remisión y de transporte.
+          </p>
+        ) : (
+          bloqueGuiaDirectaCompacta
+        )
       ) : (
         guiasProgramacion.map((guia, indice) => {
           const remitenteBloqueado = ctrl.guiaBloqueadaDe(
@@ -1127,18 +1271,25 @@ export const ConfirmarProgramacionModal = ({
   const contenidoPaso = (
     <>
       {paso === 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {campoEmpresaTransporte}
-          {campoConductor}
+        <div className="space-y-3">
+          {badgeTipoIngreso}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {campoEmpresaTransporte}
+            {campoConductor}
+          </div>
         </div>
       )}
 
       {paso === 1 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {campoVehiculo}
-          {campoTipoVehiculo}
-          {campoVehiculoCarreta}
-          {campoEstadoIngreso}
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {campoVehiculo}
+            {campoTipoVehiculo}
+            {campoVehiculoCarreta}
+            {campoEstadoIngreso}
+            {campoFechaHoraIngreso}
+          </div>
+          {bloqueYaSalio}
         </div>
       )}
 
@@ -1257,6 +1408,8 @@ export const ConfirmarProgramacionModal = ({
         </form>
       ) : (
         <div className="flex flex-col gap-4">
+          {badgeTipoIngreso}
+
           {/* Datos de la unidad y el transporte */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {campoEmpresaTransporte}
@@ -1265,7 +1418,10 @@ export const ConfirmarProgramacionModal = ({
             {campoTipoVehiculo}
             {campoVehiculoCarreta}
             {campoEstadoIngreso}
+            {campoFechaHoraIngreso}
           </div>
+
+          {bloqueYaSalio}
 
           {/* Guías de la carga */}
           {bloqueGuias}
@@ -1368,7 +1524,7 @@ export const ConfirmarProgramacionModal = ({
       <ModalEstandar
         opened={openVehiculoSimpleModal}
         close={() => setOpenVehiculoSimpleModal(false)}
-        title="Registrar Nuevo Vehículo"
+        title="Nuevo Vehículo"
         size="md"
         validateClose
       >

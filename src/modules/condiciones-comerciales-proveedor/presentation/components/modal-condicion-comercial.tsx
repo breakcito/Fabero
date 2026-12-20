@@ -136,7 +136,7 @@ export const ModalCondicionComercial = ({
     <ModalEstandar
       opened={opened}
       close={onClose}
-      title={isEdit ? "Editar condición comercial" : "Registrar condición comercial"}
+      title={isEdit ? "Editar condición comercial" : "Nueva condición comercial"}
       size="md"
       validateClose
     >
@@ -183,7 +183,7 @@ export const ModalCondicionComercial = ({
         {/* Ley Inicio / Ley Final */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <NumberInput
-            label="Ley Inicio"
+            label="Ley Inicio (oz/tc)"
             value={form.ley_inicio}
             onChange={(val) => setForm((prev) => ({ ...prev, ley_inicio: typeof val === "number" ? val : 0 }))}
             min={0}
@@ -198,7 +198,7 @@ export const ModalCondicionComercial = ({
           />
 
           <NumberInput
-            label="Ley Final"
+            label="Ley Final (oz/tc)"
             value={form.ley_fin}
             onChange={(val) => setForm((prev) => ({ ...prev, ley_fin: typeof val === "number" ? val : 0 }))}
             min={0}

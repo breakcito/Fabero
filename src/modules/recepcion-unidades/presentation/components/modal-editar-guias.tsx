@@ -12,7 +12,8 @@ import { AuxService } from "../../../../service/auxiliar.service";
 import type { RES_Proveedor } from "../../../../service/responses/proveedor";
 import { RecepcionUnidadesService } from "../../service/recepcion-unidades.service";
 import type { RecepcionUnidadResponse } from "../../service/recepcion-unidades.responses";
-import type { IGuiaRecepcion } from "../../../../shared/interfaces/guia-recepcion";
+import type { IGuiaUnificada } from "../../service/recepcion-unidades.requests";
+import { EstadoPesaje } from "../../../../shared/enums/_generic/estado-pesaje";
 import { useNotify } from "../../../../hooks/useNotify";
 
 interface Props {
@@ -23,7 +24,7 @@ interface Props {
 }
 
 /** Bloque editable de guías (lleva una clave propia para poder agregarlo/quitarlo). */
-interface BloqueGuia extends IGuiaRecepcion {
+interface BloqueGuia extends IGuiaUnificada {
   clave: string;
 }
 
@@ -77,11 +78,18 @@ export const ModalEditarGuias = ({
       setBloques(
         (recepcion.guias ?? []).map((g) => ({
           clave: nuevaClave(),
+          id: g.id ?? null,
+          momento: "Entrada",
+          emisor: g.emisor ?? (g.es_interno ? "Empresa" : "Proveedor"),
+          id_empresa_emisora: g.id_empresa_emisora ?? null,
+          id_cliente_emisor: g.id_cliente_emisor ?? null,
+          id_proveedor_emisor: g.id_proveedor_emisor ?? (g.id_proveedor > 0 ? g.id_proveedor : null),
           id_proveedor: g.id_proveedor,
           guia_remitente: g.guia_remitente ?? "",
           guia_transportista: g.guia_transportista ?? "",
           guia_remitente_archivo: g.guia_remitente_archivo ?? null,
           guia_transportista_archivo: g.guia_transportista_archivo ?? null,
+          es_interno: g.es_interno ?? g.emisor === "Empresa",
         })),
       );
       setArchivosNuevos({});
@@ -129,9 +137,12 @@ export const ModalEditarGuias = ({
 
   if (!recepcion) return null;
 
-  const bloqueados = recepcion.campos_bloqueados ?? [];
-  const remitenteBloqueado = bloqueados.includes("guia_remitente");
-  const transportistaBloqueado = bloqueados.includes("guia_transportista");
+  const estaPesada = Boolean(
+    recepcion.estado_pesaje &&
+      recepcion.estado_pesaje !== EstadoPesaje.SinPesar,
+  );
+  const remitenteBloqueado = estaPesada;
+  const transportistaBloqueado = estaPesada;
 
   /** Actualiza un bloque por su clave. */
   const actualizarGuia = (clave: string, patch: Partial<BloqueGuia>) => {
@@ -142,16 +153,29 @@ export const ModalEditarGuias = ({
 
   /** Agrega un bloque nuevo (con el primer proveedor disponible). */
   const agregarBloque = () => {
-    const proveedorInicial = catalogoProveedores[0]?.id_proveedor ?? 0;
+    const usados = new Set(
+      bloques
+        .filter((b) => (b.emisor ?? "Proveedor") === "Proveedor" && b.id_proveedor > 0)
+        .map((b) => b.id_proveedor),
+    );
+    const disponible = catalogoProveedores.find((p) => !usados.has(p.id_proveedor));
+    const proveedorInicial = disponible?.id_proveedor ?? 0;
     setBloques((prev) => [
       ...prev,
       {
         clave: nuevaClave(),
+        id: null,
+        momento: "Entrada",
+        emisor: "Proveedor",
+        id_empresa_emisora: null,
+        id_cliente_emisor: null,
+        id_proveedor_emisor: proveedorInicial > 0 ? proveedorInicial : null,
         id_proveedor: proveedorInicial,
         guia_remitente: "",
         guia_transportista: "",
         guia_remitente_archivo: null,
         guia_transportista_archivo: null,
+        es_interno: false,
       },
     ]);
   };
@@ -195,15 +219,40 @@ export const ModalEditarGuias = ({
   };
 
   const handleGuardar = async () => {
+    const proveedoresVistos = new Set<number>();
+    for (const b of bloques) {
+      const emisor = b.emisor ?? (b.es_interno ? "Empresa" : "Proveedor");
+      if (emisor === "Proveedor" && b.id_proveedor > 0) {
+        if (proveedoresVistos.has(b.id_proveedor)) {
+          notifyError(
+            "Solo se permite 1 guía de Entrada por proveedor en la misma recepción (máximo 2 en total: 1 Entrada y 1 Salida).",
+          );
+          return;
+        }
+        proveedoresVistos.add(b.id_proveedor);
+      }
+    }
+
     setSubmitting(true);
     try {
-      const actualizadas = bloques.map((b) => ({
-        id_proveedor: b.id_proveedor,
-        guia_remitente: b.guia_remitente.trim().toUpperCase(),
-        guia_transportista: b.guia_transportista.trim().toUpperCase(),
-        guia_remitente_archivo: b.guia_remitente_archivo,
-        guia_transportista_archivo: b.guia_transportista_archivo,
-      }));
+      const actualizadas: IGuiaUnificada[] = bloques.map((b) => {
+        const emisor = b.emisor ?? (b.es_interno ? "Empresa" : "Proveedor");
+        return {
+          id: b.id ?? null,
+          momento: "Entrada",
+          emisor,
+          id_empresa_emisora: b.id_empresa_emisora ?? null,
+          id_cliente_emisor: emisor === "Cliente" ? (b.id_cliente_emisor ?? null) : null,
+          id_proveedor_emisor:
+            emisor === "Proveedor" && b.id_proveedor > 0 ? b.id_proveedor : null,
+          id_proveedor: emisor === "Proveedor" ? b.id_proveedor : 0,
+          guia_remitente: b.guia_remitente.trim().toUpperCase(),
+          guia_transportista: b.guia_transportista.trim().toUpperCase(),
+          guia_remitente_archivo: b.guia_remitente_archivo,
+          guia_transportista_archivo: b.guia_transportista_archivo,
+          es_interno: emisor === "Empresa",
+        };
+      });
 
       // Los archivos nuevos se indexan por la posición de la guía: es como
       // los empareja el backend (`guias_archivos[<índice>][guia_*]`).
@@ -267,7 +316,7 @@ export const ModalEditarGuias = ({
             variante="primario"
             onClick={() => void handleGuardar()}
             cargando={submitting}
-            disabled={bloques.length === 0}
+            disabled={submitting || estaPesada}
           >
             <IconDeviceFloppy size={16} />
             Guardar Guías
@@ -287,27 +336,42 @@ export const ModalEditarGuias = ({
               className="space-y-3 rounded-lg border border-zinc-800 p-3"
             >
               <div className="flex items-center gap-2">
-                {/* Proveedor del bloque */}
+                {/* Emisor del bloque */}
                 <div className="min-w-0 flex-1">
-                  <CampoSeleccion
-                    label="Proveedor"
-                    placeholder={
-                      loadingProveedores ? "Cargando..." : "Seleccione"
-                    }
-                    opciones={proveedoresOptions}
-                    valor={
-                      bloque.id_proveedor > 0
-                        ? String(bloque.id_proveedor)
-                        : null
-                    }
-                    onChange={(val) =>
-                      actualizarGuia(bloque.clave, {
-                        id_proveedor: val ? Number(val) : 0,
-                      })
-                    }
-                    deshabilitado={loadingProveedores || submitting}
-                    buscable
-                  />
+                  {bloque.emisor === "Empresa" || bloque.es_interno ? (
+                    <p className="text-sm font-semibold text-zinc-300">
+                      Guías internas de la empresa
+                    </p>
+                  ) : bloque.emisor === "Cliente" ? (
+                    <p className="text-sm font-semibold text-zinc-300">
+                      {recepcion.clientes?.find(
+                        (c) => c.id_cliente === bloque.id_cliente_emisor,
+                      )?.razon_social ?? "Guía de Cliente"}
+                    </p>
+                  ) : (
+                    <CampoSeleccion
+                      label="Proveedor"
+                      placeholder={
+                        loadingProveedores ? "Cargando..." : "Seleccione"
+                      }
+                      opciones={proveedoresOptions}
+                      valor={
+                        bloque.id_proveedor > 0
+                          ? String(bloque.id_proveedor)
+                          : null
+                      }
+                      onChange={(val) => {
+                        const nextId = val ? Number(val) : 0;
+                        actualizarGuia(bloque.clave, {
+                          id_proveedor: nextId,
+                          id_proveedor_emisor: nextId > 0 ? nextId : null,
+                          emisor: "Proveedor",
+                        });
+                      }}
+                      deshabilitado={loadingProveedores || submitting || estaPesada}
+                      buscable
+                    />
+                  )}
                 </div>
                 <BotonIcono
                   etiqueta="Quitar bloque de guías"
@@ -401,10 +465,10 @@ export const ModalEditarGuias = ({
                 </div>
               </div>
 
-              {remitenteBloqueado || transportistaBloqueado ? (
+              {estaPesada ? (
                 <div className="flex items-center gap-2 text-xs text-amber-300">
                   <IconLock size={14} />
-                  Registrada en la programación: no se puede modificar.
+                  La unidad ya inició o completó pesaje en balanza: no se puede modificar.
                 </div>
               ) : null}
             </div>

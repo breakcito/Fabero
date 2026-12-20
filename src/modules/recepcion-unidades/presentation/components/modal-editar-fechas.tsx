@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { Select, TextInput } from "@mantine/core";
 import { IconDeviceFloppy } from "@tabler/icons-react";
 import { ModalTsx } from "../../../../presentation/utils/modal-tsx";
 import { Boton } from "../../../../presentation/utils/ui-tsx";
 import { RecepcionUnidadesService } from "../../service/recepcion-unidades.service";
 import type { RecepcionUnidadResponse } from "../../service/recepcion-unidades.responses";
+import { EstadoSalida } from "../../../../shared/enums/_generic/estado-salida";
 import { useNotify } from "../../../../hooks/useNotify";
 
 interface Props {
@@ -46,9 +48,11 @@ export const ModalEditarFechas = ({
   const { notifySuccess, notifyError } = useNotify();
 
   const [valor, setValor] = useState("");
+  const [estadoCarga, setEstadoCarga] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const esIngreso = campo === "fecha_hora_ingreso";
+  const campoEstado = esIngreso ? "estado_ingreso" : "estado_salida";
   const titulo = esIngreso ? "Fecha y hora de ingreso" : "Fecha y hora de salida";
 
   // Precarga al abrir.
@@ -61,6 +65,7 @@ export const ModalEditarFechas = ({
 
     if (opened && recepcion) {
       setValor(aInputDateTime(recepcion[campo] ?? null));
+      setEstadoCarga(recepcion[campoEstado] ?? null);
     }
   }
 
@@ -68,6 +73,7 @@ export const ModalEditarFechas = ({
   useEffect(() => {
     if (opened) return;
     setValor("");
+    setEstadoCarga(null);
   }, [opened]);
 
   if (!recepcion) return null;
@@ -77,7 +83,12 @@ export const ModalEditarFechas = ({
     try {
       const actualizada = await RecepcionUnidadesService.actualizarCampos(
         recepcion.id,
-        { campos: { [campo]: aBackendDateTime(valor) } },
+        {
+          campos: {
+            [campo]: aBackendDateTime(valor),
+            [campoEstado]: estadoCarga,
+          },
+        },
       );
       notifySuccess(
         esIngreso
@@ -127,20 +138,35 @@ export const ModalEditarFechas = ({
         </div>
       }
     >
-      <div className="space-y-2">
-        <label className="block text-sm font-semibold text-zinc-300">
-          {titulo}
-        </label>
-        <input
+      <div className="space-y-3">
+        <TextInput
+          label={titulo}
           type="datetime-local"
+          size="xs"
+          radius="lg"
           value={valor}
           disabled={loading}
           onChange={(e) => setValor(e.currentTarget.value)}
-          className="w-full rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2.5 text-base text-white outline-none transition-colors placeholder:text-zinc-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
         />
-        <p className="text-xs text-zinc-500">
-          Al vaciar la fecha de salida, la unidad vuelve a estado "En Planta".
-        </p>
+        <Select
+          label={esIngreso ? "Estado de ingreso" : "Estado de salida"}
+          placeholder="Seleccione"
+          size="xs"
+          radius="lg"
+          clearable
+          data={[
+            { value: EstadoSalida.ConCarga, label: "Con carga" },
+            { value: EstadoSalida.Vacio, label: "Vacío" },
+          ]}
+          value={estadoCarga}
+          onChange={setEstadoCarga}
+          disabled={loading}
+        />
+        {!esIngreso ? (
+          <p className="text-xs text-zinc-500">
+            Al vaciar la fecha de salida, la unidad vuelve a estado "En Planta".
+          </p>
+        ) : null}
       </div>
     </ModalTsx>
   );

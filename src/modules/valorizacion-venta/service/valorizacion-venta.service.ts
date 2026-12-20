@@ -51,11 +51,8 @@ export const ValorizacionVentaService = {
     if (payload.fecha_hora_valorizacion) {
       formData.append("fecha_hora_valorizacion", payload.fecha_hora_valorizacion);
     }
-    if (payload.monto_penalidad != null) {
-      formData.append("monto_penalidad", String(payload.monto_penalidad));
-    }
-    if (payload.monto_flete != null) {
-      formData.append("monto_flete", String(payload.monto_flete));
+    if (payload.id_empresa != null) {
+      formData.append("id_empresa", String(payload.id_empresa));
     }
     const { data } = await api.post<IRespuesta<RES_ValorizacionVenta>>(
       `${basePath}`,
@@ -88,11 +85,11 @@ export const ValorizacionVentaService = {
     if (payload.fecha_hora_valorizacion) {
       formData.append("fecha_hora_valorizacion", payload.fecha_hora_valorizacion);
     }
-    if (payload.monto_penalidad != null) {
-      formData.append("monto_penalidad", String(payload.monto_penalidad));
+    if (payload.id_empresa != null) {
+      formData.append("id_empresa", String(payload.id_empresa));
     }
-    if (payload.monto_flete != null) {
-      formData.append("monto_flete", String(payload.monto_flete));
+    if (payload.motivo_edicion) {
+      formData.append("motivo_edicion", payload.motivo_edicion);
     }
     const { data } = await api.post<IRespuesta<RES_ValorizacionVenta>>(
       `${basePath}/${id}`,

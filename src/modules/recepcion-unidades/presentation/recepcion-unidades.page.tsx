@@ -95,12 +95,27 @@ export const RecepcionUnidadesPage = () => {
             fecha_hora_final_pesaje: full.fecha_hora_final_pesaje,
             estado: full.estado,
             fecha_hora_ingreso: full.fecha_hora_ingreso,
-            guias: full.guias ?? programacionAConfirmar.guias ?? [],
+            guias: (full.guias ?? programacionAConfirmar.guias ?? []).map(
+              (g) => ({
+                ...g,
+                id_proveedor: g.id_proveedor ?? g.id_proveedor_emisor ?? 0,
+                momento:
+                  g.momento === "Entrada" || g.momento === "Salida"
+                    ? g.momento
+                    : undefined,
+                emisor:
+                  g.emisor === "Empresa" ||
+                  g.emisor === "Proveedor" ||
+                  g.emisor === "Cliente"
+                    ? g.emisor
+                    : undefined,
+              })
+            ),
             guias_salida: full.guias_salida ?? programacionAConfirmar.guias_salida ?? [],
             estado_ingreso: full.estado_ingreso ?? programacionAConfirmar.estado_ingreso ?? null,
             proveedores: full.proveedores ?? programacionAConfirmar.proveedores ?? [],
-            guia_remitente: full.guia_remitente,
-            guia_transportista: full.guia_transportista,
+            guia_remitente: full.guia_remitente ?? null,
+            guia_transportista: full.guia_transportista ?? null,
             documentos_programacion:
               full.documentos_programacion ??
               programacionAConfirmar.documentos_programacion ??

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ProgramacionDespachosService } from "../service/programacion-despachos.service";
 import type { DespachoFiltros } from "../service/programacion-despachos.requests";
-import type { DespachoListItem } from "../service/programacion-despachos.responses";
+import type { DespachoDetalle, DespachoListItem } from "../service/programacion-despachos.responses";
 import { useNotify } from "../../../hooks/useNotify";
 import {
   defaultFechaInicio,
@@ -9,7 +9,7 @@ import {
 } from "../../../presentation/utils/filtro-rango-fechas";
 
 const filtrosIniciales = (): DespachoFiltros => ({
-  id_planta_destino: undefined,
+  id_cliente: undefined,
   fecha_inicio: defaultFechaInicio(),
   fecha_fin: defaultFechaFin(),
 });
@@ -36,7 +36,6 @@ export const useDespachos = () => {
     [notifyError],
   );
 
-  // Auto-fetch cuando cambian los filtros (con debounce de 300ms para no spamear la API).
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchDespachos(filtros);
@@ -59,48 +58,33 @@ export const useDespachos = () => {
   }, []);
 
   const reemplazarDespacho = useCallback(
-    (
-      full:
-        | {
-            cabecera: {
-              id: number;
-              correlativo: string;
-              numero_correlativo: number;
-              id_planta_destino: number;
-              planta_destino_razon_social: string;
-              planta_destino_ruc: string;
-              id_empresa: number | null;
-              empresa_razon_social: string | null;
-              id_empleado_registro: number;
-              empleado_registro_nombre: string | null;
-              id_empleado_anulacion: number | null;
-              fecha_hora_anulacion: string | null;
-              es_anulado: boolean;
-              created_at: string;
-            };
-          }
-        | DespachoListItem,
-    ) => {
+    (full: DespachoDetalle | DespachoListItem) => {
       if ("cabecera" in full) {
         const c = full.cabecera;
         const despachoListo: DespachoListItem = {
           id: c.id,
-          id_planta_destino: c.id_planta_destino,
-          planta_destino_razon_social: c.planta_destino_razon_social,
-          planta_destino_ruc: c.planta_destino_ruc,
+          id_cliente: c.id_cliente,
+          cliente_razon_social: c.cliente_razon_social,
+          cliente_ruc: c.cliente_ruc,
+          id_punto_destino: c.id_punto_destino,
+          punto_destino_direccion: c.punto_destino_direccion,
           id_empresa: c.id_empresa,
           empresa_razon_social: c.empresa_razon_social,
           id_empleado_registro: c.id_empleado_registro,
           empleado_registro_nombre: c.empleado_registro_nombre,
           id_empleado_anulacion: c.id_empleado_anulacion,
           fecha_hora_anulacion: c.fecha_hora_anulacion,
+          id_empleado_fin: c.id_empleado_fin,
+          empleado_fin_nombre: c.empleado_fin_nombre,
+          esta_finalizado: c.esta_finalizado,
+          fecha_hora_fin: c.fecha_hora_fin,
           correlativo: c.correlativo,
           numero_correlativo: c.numero_correlativo,
           es_anulado: c.es_anulado,
           created_at: c.created_at,
-          total_distribuciones: 0,
-          peso_total_tomado: 0,
-          peso_total_pendiente: 0,
+          total_distribuciones: full.distribuciones.length,
+          peso_total_tomado: full.detalles.reduce((acc, d) => acc + (d.peso_tomado ?? 0), 0),
+          peso_total_pendiente: full.detalles.reduce((acc, d) => acc + (d.peso_actual ?? 0), 0),
         };
         upsertDespacho(despachoListo);
       } else {

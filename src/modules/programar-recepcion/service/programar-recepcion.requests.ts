@@ -1,20 +1,40 @@
-import type { IGuiaRecepcion } from "../../../shared/interfaces/guia-recepcion";
-import type { TipoIngreso } from "../../../shared/enums/_generic/tipo-ingreso";
+import type { IArchivo } from "../../../shared/interfaces/archivo";
 
-/**
- * Una guía de la programación tal como se edita en el formulario: el
- * archivo ya guardado (IArchivo) y el archivo nuevo pendiente de subir
- * (File) conviven en la misma entrada.
- */
-export interface GuiaProgramacionInput extends IGuiaRecepcion {
+export type TipoIngresoProgramacion =
+  | "Recepción de Mineral"
+  | "Despacho de Mineral"
+  | "Otros Servicios";
+
+export const TIPO_INGRESO_OPTIONS: Array<{
+  value: TipoIngresoProgramacion;
+  label: string;
+}> = [
+  { value: "Recepción de Mineral", label: "Recepción de Mineral" },
+  { value: "Despacho de Mineral", label: "Despacho de Mineral" },
+  { value: "Otros Servicios", label: "Otros Servicios" },
+];
+
+export interface GuiaProgramacionPayload {
+  id?: number | null;
+  id_proveedor?: number | null;
+  id_proveedor_emisor?: number | null;
+  id_punto_origen?: number | null;
+  id_punto_destino?: number | null;
+  id_concesion?: number | null;
+  peso_guia_remision?: number | string | null;
+  fecha_emision?: string | null;
+  fecha_inicio_traslado?: string | null;
+  guia_remitente: string;
+  guia_transportista: string;
+  guia_remitente_archivo: IArchivo | null;
+  guia_transportista_archivo: IArchivo | null;
+}
+
+export interface GuiaProgramacionInput extends GuiaProgramacionPayload {
   guia_remitente_file: File | null;
   guia_transportista_file: File | null;
 }
 
-/**
- * Archivos nuevos por proveedor, indexados por la posición de la guía
- * dentro del array `guias`.
- */
 export type GuiaProgramacionArchivos = Partial<
   Record<
     number,
@@ -34,12 +54,11 @@ export interface CrearProgramacionRequest {
   fecha_estimada_llegada?: string;
   id_vehiculo_carreta?: number | null;
   observacion?: string;
-  tipo_ingreso?: TipoIngreso | string;
-  /** Proveedores de la carga: una entrada de guía por cada uno. */
+  tipo_ingreso?: TipoIngresoProgramacion | string | null;
+  id_despacho?: number | null;
   proveedores: number[];
-  /** Guías por proveedor (texto + archivos ya guardados). */
-  guias: IGuiaRecepcion[];
-  /** Archivos nuevos que se suben junto con la programación. */
+  clientes: number[];
+  guias: GuiaProgramacionPayload[];
   guias_archivos: GuiaProgramacionArchivos;
 }
 

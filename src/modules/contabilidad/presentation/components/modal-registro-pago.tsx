@@ -18,7 +18,6 @@ import dayjs from "dayjs";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
 import { AuxService } from "../../../../service/auxiliar.service";
-import { PlantasDestinoService } from "../../../plantas-destino/service/plantas-destino.service";
 import { useNotify } from "../../../../hooks/useNotify";
 import { MedioPagoComprobante } from "../../../../shared/enums/contabilidad-compra/medio-pago-comprobante";
 import { MedioPagoComprobanteVenta } from "../../../../shared/enums/contabilidad-venta/medio-pago-comprobante-venta";
@@ -97,6 +96,7 @@ export const ModalRegistroPago = ({
   const [monto, setMonto] = useState<number | string>("");
   const [numeroOperacion, setNumeroOperacion] = useState("");
   const [observacion, setObservacion] = useState("");
+  const [marcarComoPagado, setMarcarComoPagado] = useState(false);
   const [evidencias, setEvidencias] = useState<File[]>([]);
 
   // Cuenta Origen
@@ -158,6 +158,7 @@ export const ModalRegistroPago = ({
         setMonto(calcPorPagar(initDetraccion));
         setNumeroOperacion("");
         setObservacion("");
+        setMarcarComoPagado(false);
         setEvidencias([]);
         setIdBancoOrigen(null);
         setIdCuentaOrigen(null);
@@ -188,50 +189,8 @@ export const ModalRegistroPago = ({
     const moneda = esParaDetraccion ? "Soles" : "Dólares";
 
     if (isVenta) {
-      // VENTA: Origen = Planta Destino, Destino = Empresa Fabero
-      const idPlanta = (comprobante as RES_ComprobanteVenta).id_planta_destino;
-      if (idPlanta) {
-        queueMicrotask(() => {
-          if (!cancelled) setLoadingCuentasOrigen(true);
-        });
-        PlantasDestinoService.getCuentasBancarias(idPlanta)
-          .then((res) => {
-            if (cancelled) return;
-            const lista = Array.isArray(res) ? res : [];
-            const mapped: CuentaOption[] = lista.map((c) => {
-              const item = c as unknown as Record<string, unknown>;
-              const bancoStr =
-                typeof item.banco === "string"
-                  ? item.banco
-                  : typeof (item.banco as Record<string, unknown>)?.nombre === "string"
-                    ? ((item.banco as Record<string, unknown>).nombre as string)
-                    : typeof item.banco_nombre === "string"
-                      ? item.banco_nombre
-                      : "Banco";
-              const bancoAbv =
-                typeof item.banco_abv === "string"
-                  ? item.banco_abv
-                  : typeof (item.banco as Record<string, unknown>)?.abreviatura === "string"
-                    ? ((item.banco as Record<string, unknown>).abreviatura as string)
-                    : "";
-              return {
-                id_cuenta_bancaria: Number(item.id_cuenta_bancaria ?? item.id),
-                banco: bancoStr,
-                banco_abv: bancoAbv,
-                id_banco: Number(item.id_banco),
-                numero_cuenta: String(item.numero_cuenta || ""),
-                moneda: String(item.moneda || ""),
-                es_para_detraccion: Boolean(item.es_para_detraccion),
-              };
-            });
-            setCuentasOrigen(mapped);
-          })
-          .catch((e: unknown) => console.error("Error cuentas planta:", e))
-          .finally(() => {
-            if (!cancelled) setLoadingCuentasOrigen(false);
-          });
-      }
-
+      // VENTA: Solo se selecciona la cuenta de destino (Empresa Fabero)
+      setCuentasOrigen([]);
       queueMicrotask(() => {
         if (!cancelled) setLoadingCuentasDestino(true);
       });
@@ -429,8 +388,12 @@ export const ModalRegistroPago = ({
       notifyError("El monto pagado debe ser mayor a 0.");
       return;
     }
-    if (montoNum > porPagar + 0.0001) {
+    if (!isVenta && montoNum > porPagar + 0.0001) {
       notifyError(`El monto excede el saldo pendiente (${porPagar.toFixed(2)}).`);
+      return;
+    }
+    if (isVenta && !idCuentaDestino) {
+      notifyError("Debe seleccionar la cuenta bancaria de la empresa.");
       return;
     }
     if (medioPago !== MedioPagoComprobante.Efectivo && numeroOperacion.trim().length === 0) {
@@ -442,14 +405,15 @@ export const ModalRegistroPago = ({
 
     if (isVenta) {
       const payload: REQ_RegistrarPagoVenta = {
-        id_cuenta_bancaria_planta: idCuentaOrigen ? Number(idCuentaOrigen) : null,
-        id_cuenta_bancaria_empresa: idCuentaDestino ? Number(idCuentaDestino) : null,
+        id_cuenta_bancaria_planta: null,
+        id_cuenta_bancaria_empresa: Number(idCuentaDestino),
         es_para_detraccion: esParaDetraccion,
         medio_pago: medioPago as unknown as MedioPagoComprobanteVenta,
         monto_pagado: montoNum,
         fecha_hora_pago: fechaHora ?? undefined,
         numero_operacion: numeroOperacion.trim() || null,
         observacion: observacion.trim() || null,
+        marcar_como_pagado: marcarComoPagado,
         evidencias: evidencias.length > 0 ? evidencias : undefined,
       };
       const res = await onSubmit(payload);
@@ -471,8 +435,8 @@ export const ModalRegistroPago = ({
     }
   };
 
-  const labelOrigen = isVenta ? "1. CUENTA ORIGEN (PLANTA DESTINO)" : "1. CUENTA ORIGEN (EMPRESA FABERO)";
-  const labelDestino = isVenta ? "2. CUENTA DESTINO (EMPRESA FABERO)" : "2. CUENTA DESTINO (PROVEEDOR)";
+  const labelOrigen = "1. CUENTA ORIGEN (EMPRESA FABERO)";
+  const labelDestino = isVenta ? "CUENTA DESTINO (EMPRESA FABERO)" : "2. CUENTA DESTINO (PROVEEDOR)";
   const colorTema = esParaDetraccion ? "yellow" : "teal";
   const monedaSimbolo = esParaDetraccion ? "S/" : "$";
 
@@ -534,9 +498,10 @@ export const ModalRegistroPago = ({
           </Group>
         </Paper>
 
-        {/* Fila Cuentas: Origen y Destino */}
+        {/* Fila Cuentas: Origen y Destino (en Venta solo Destino Empresa) */}
         <Group grow align="stretch" gap="md">
-          {/* Origen */}
+          {/* Origen (solo Compra) */}
+          {!isVenta && (
           <Paper p="sm" radius="lg" className="bg-zinc-900/40 border border-zinc-800">
             <Text fz={10} tt="uppercase" fw={700} c="zinc.4" mb="xs">
               {labelOrigen}
@@ -577,6 +542,7 @@ export const ModalRegistroPago = ({
               />
             </Stack>
           </Paper>
+          )}
 
           {/* Destino */}
           <Paper p="sm" radius="lg" className="bg-zinc-900/40 border border-zinc-800">
@@ -684,7 +650,7 @@ export const ModalRegistroPago = ({
               value={monto}
               onChange={setMonto}
               min={0}
-              max={porPagar}
+              max={isVenta ? undefined : porPagar}
               decimalScale={2}
               fixedDecimalScale
               prefix={`${monedaSimbolo} `}
@@ -696,6 +662,18 @@ export const ModalRegistroPago = ({
               }}
             />
           </Group>
+
+          {isVenta && (
+            <Switch
+              mt="sm"
+              size="xs"
+              color="teal"
+              label="¿Marcar comprobante como Pagado?"
+              description="Cierra el comprobante como Pagado aunque el total pagado sea mayor o menor al monto neto/detracción."
+              checked={marcarComoPagado}
+              onChange={(event) => setMarcarComoPagado(event.currentTarget.checked)}
+            />
+          )}
         </Paper>
 
         {/* Evidencias */}

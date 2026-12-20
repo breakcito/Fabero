@@ -6,19 +6,78 @@ export interface RES_LotePendiente {
   lote_peso_inicial: number | null;
   lote_fecha_peso_inicial: string | null;
   lote_fecha_peso_final: string | null;
-  tiene_particion: number;
-  id_recepcion_unidad: number;
-  id_vehiculo: number;
-  vehiculo_placa: string;
-  vehiculo_capacidad: number;
-  excedente: number;
+  tiene_particion: number | boolean;
+  id_recepcion_unidad: number | null;
+  id_vehiculo: number | null;
+  vehiculo_placa: string | null;
+  vehiculo_capacidad: number | null;
+  excedente: number | null;
+  id_ticket_balanza?: number | null;
   ticket_correlativo: string | null;
-  // Cuando vehiculo_capacidad es NULL, el backend retorna excedente = NULL.
+  ticket_numero_correlativo?: number | null;
   lote_fecha_creacion: string;
   // Estado de validación del lote.
   lote_esta_validado?: boolean;
   lote_id_empleado_valida?: number | null;
   lote_fecha_hora_validacion?: string | null;
+  // Estado de valorización del lote.
+  esta_valorizado: boolean;
+  tiene_valorizacion_viva?: boolean;
+  // Datos editables pre-valorización.
+  id_proveedor_minero?: number | null;
+  proveedor_razon_social?: string | null;
+  id_punto_origen?: number | null;
+  punto_origen_direccion?: string | null;
+  tipo_producto?: string | null;
+  tipo_mineral?: string | null;
+  numero_contacto?: string | null;
+  observaciones?: string | null;
+  fecha_muestreo?: string | null;
+  id_empresa_transporte?: number | null;
+  empresa_transporte_nombre?: string | null;
+  id_conductor?: number | null;
+  conductor_nombre?: string | null;
+  id_vehiculo_carreta?: number | null;
+  vehiculo_carreta_placa?: string | null;
+  fecha_hora_ingreso?: string | null;
+}
+
+export interface RES_PuntoOrigen {
+  id: number;
+  id_proveedor: number | null;
+  id_cliente: number | null;
+  tipo: string | null;
+  direccion: string;
+  departamento: string | null;
+  provincia: string | null;
+  distrito: string | null;
+  estado: string | null;
+}
+
+export interface RES_BloqueoTicket {
+  id_ticket_balanza: number;
+  ticket_correlativo: string;
+  tipo: string;
+  codigo: string;
+  motivo: string;
+}
+
+export interface RES_TicketReordenado {
+  id_ticket_balanza: number;
+  correlativo_anterior: string;
+  correlativo_nuevo: string;
+  numero_anterior: number;
+  numero_nuevo: number;
+  es_origen: boolean;
+}
+
+export interface RES_CambioCorrelativoTicket {
+  prefijo: string;
+  correlativo_anterior: string;
+  correlativo_nuevo: string;
+  numero_anterior: number;
+  numero_nuevo: number;
+  reordenados: RES_TicketReordenado[];
 }
 
 export interface RES_ValidarLote {
@@ -49,6 +108,12 @@ export interface RES_Particion {
   estado: string;
   es_bloqueado: boolean;
   ticket_correlativo?: string | null;
+  ticket_numero_correlativo?: number | null;
+  lote_esta_valorizado?: boolean;
+  lote_tiene_valorizacion_viva?: boolean;
+  id_punto_origen?: number | null;
+  punto_origen_direccion?: string | null;
+  fecha_muestreo?: string | null;
   id_vehiculo?: number | null;
   id_conductor?: number | null;
   id_sucursal?: number | null;
@@ -62,9 +127,9 @@ export interface RES_Particion {
   vehiculo_capacidad?: number | null;
   id_vehiculo_carreta?: number | null;
   vehiculo_carreta_placa?: string | null;
-  /** Proveedor minero de la partición (puede venir heredado del lote padre). */
   proveedor_razon_social?: string | null;
   proveedor_ruc?: string | null;
+  observaciones?: string | null;
   // Estado de validación de la partición.
   esta_validado?: boolean;
   id_empleado_valida?: number | null;
@@ -106,21 +171,14 @@ export interface RES_ResultadoValidarParticion {
   esta_validado: boolean;
   id_empleado_valida: number;
   fecha_hora_validacion: string;
-  // Tras la nueva regla: si la particion era B+ sin ticket, el backend
-  // devuelve la particion hidratada con id_ticket_balanza y ticket_correlativo
-  // ya asignados para que la UI muestre el ticket sin un fetch extra.
   id_ticket_balanza?: number | null;
   ticket_correlativo?: string | null;
-  // Bloqueo automatico al validar: si la particion no estaba bloqueada,
-  // el backend la marca como bloqueada para preservar pesos definitivos.
   es_bloqueado?: boolean;
 }
 
 export interface RES_ResultadoValidarLote {
   id_lote_mineral: number;
   evaluacion: RES_EvaluacionLote;
-  // Lista de particiones hidratadas con ticket_correlativo tras la
-  // asignacion automatica de tickets a las B+ que no tenian.
   particiones?: RES_Particion[];
 }
 
@@ -133,7 +191,5 @@ export interface RES_LoteOmitido {
 export interface RES_ResultadoValidarLotes {
   validados: number[];
   omitidos: RES_LoteOmitido[];
-  // Mapa id_particion => ticket_correlativo para los tickets nuevos
-  // generados para particiones B+ dentro de los lotes validados.
   tickets_asignados?: Record<string, string | null>;
 }

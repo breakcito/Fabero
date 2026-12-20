@@ -2,7 +2,7 @@ import type { IArchivo } from "../../../shared/interfaces/archivo";
 import { CondicionIngreso } from "../../../shared/enums/_generic/condicion-ingreso";
 
 export interface DTO_CrearLote {
-  condicion_ingreso: CondicionIngreso;
+  condicion_ingreso?: CondicionIngreso;
   id_empresa: number;
   particionar?: boolean;
   /**
@@ -13,14 +13,38 @@ export interface DTO_CrearLote {
   numero_correlativo?: number;
 }
 
+export interface DTO_ActualizarTipoIngreso {
+  tipo_ingreso: "Recepción de Mineral" | "Despacho de Mineral" | "Otros Servicios";
+  id_despacho?: number | null;
+}
+
+export interface DTO_AgregarCargaDespacho {
+  id_despacho_detalle: number;
+  peso_tomado?: number | null;
+  peso_tara?: number | null;
+  observaciones?: string | null;
+}
+
+export interface DTO_PesoTaraDespacho {
+  peso_tara: number;
+  observaciones?: string | null;
+}
+
+export interface DTO_PesoBrutoDespacho {
+  peso_bruto: number;
+  observaciones?: string | null;
+}
+
 export interface DTO_PesoInicial {
   id_proveedor_minero: number | null;
-  id_zona_origen: number | null;
+  id_punto_origen?: number | null;
   numero_contacto: string;
   tipo_producto?: string | null;
   tipo_mineral?: string | null;
   peso_inicial: number;
   observaciones?: string | null;
+  guia_remitente?: string | null;
+  guia_transportista?: string | null;
   evidencias?: File[];
 }
 
@@ -30,11 +54,13 @@ export interface DTO_PesoFinal {
   evidencias?: File[];
   evidencias_existentes?: IArchivo[];
   id_proveedor_minero?: number | null;
-  id_zona_origen?: number | null;
+  id_punto_origen?: number | null;
   numero_contacto?: string;
   tipo_producto?: string | null;
   tipo_mineral?: string | null;
   peso_inicial?: number;
+  guia_remitente?: string | null;
+  guia_transportista?: string | null;
   id_vehiculo?: number | null;
   id_empresa_transporte?: number | null;
   id_tipo_vehiculo?: number | null;
@@ -51,7 +77,7 @@ export interface DTO_CrearParticion {
 
 export interface DTO_UpdateCamposNoPeso {
   id_proveedor_minero?: number | null;
-  id_zona_origen?: number | null;
+  id_punto_origen?: number | null;
   numero_contacto?: string | null;
   tipo_producto?: string | null;
   tipo_mineral?: string | null;
@@ -68,10 +94,12 @@ export interface DTO_PesoInicialParticion {
   // también en `lote_mineral` para que las demás particiones del mismo lote
   // los hereden vía JOIN (cascada). Todos opcionales.
   id_proveedor_minero?: number | null;
-  id_zona_origen?: number | null;
+  id_punto_origen?: number | null;
   numero_contacto?: string;
   tipo_producto?: string | null;
   tipo_mineral?: string | null;
+  guia_remitente?: string | null;
+  guia_transportista?: string | null;
 }
 
 export interface DTO_PesoFinalParticion {
@@ -83,10 +111,12 @@ export interface DTO_PesoFinalParticion {
   // Ver DTO_PesoInicialParticion: cascada al lote padre para autocompletar
   // las demás particiones.
   id_proveedor_minero?: number | null;
-  id_zona_origen?: number | null;
+  id_punto_origen?: number | null;
   numero_contacto?: string;
   tipo_producto?: string | null;
   tipo_mineral?: string | null;
+  guia_remitente?: string | null;
+  guia_transportista?: string | null;
 }
 
 /**
@@ -100,7 +130,7 @@ export interface DTO_ActualizarParticion {
   evidencias?: File[];
   evidencias_existentes?: IArchivo[];
   id_proveedor_minero?: number | null;
-  id_zona_origen?: number | null;
+  id_punto_origen?: number | null;
   numero_contacto?: string | null;
   tipo_producto?: string | null;
   tipo_mineral?: string | null;

@@ -26,6 +26,16 @@ const formatFecha = (fechaStr: string | null | undefined): string => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
+const formatFechaCorta = (fechaStr: string | null | undefined): string => {
+  if (!fechaStr) return "—";
+  const limpia = fechaStr.trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(limpia)) return limpia.slice(0, 10);
+  const d = new Date(limpia.replace(" ", "T"));
+  if (isNaN(d.getTime())) return limpia;
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
 const formatPeso = (peso: number | null): string => {
   if (peso === null || peso === undefined) return "—";
   return peso.toLocaleString("es-PE", { maximumFractionDigits: 2 });
@@ -154,13 +164,18 @@ export const MuestreoPage = () => {
               ),
             },
             {
-              accessor: "zona_origen_nombre",
-              title: "Zona Origen",
-              width: 160,
+              accessor: "punto_origen_direccion",
+              title: "Punto de Origen",
+              width: 200,
               textAlign: "center",
               render: (r: RES_LoteMuestreo) => (
-                <Text size="sm" className="text-zinc-300">
-                  {r.zona_origen_nombre ?? "—"}
+                <Text
+                  size="sm"
+                  className="text-zinc-300"
+                  truncate
+                  title={r.punto_origen_direccion ?? ""}
+                >
+                  {r.punto_origen_direccion ?? "—"}
                 </Text>
               ),
             },
@@ -210,6 +225,17 @@ export const MuestreoPage = () => {
               render: (r: RES_LoteMuestreo) => (
                 <Text size="sm" className="text-zinc-300 font-mono">
                   {formatFecha(r.created_at)}
+                </Text>
+              ),
+            },
+            {
+              accessor: "fecha_muestreo",
+              title: "Fecha Muestreo",
+              width: 140,
+              textAlign: "center",
+              render: (r: RES_LoteMuestreo) => (
+                <Text size="sm" className="text-zinc-300 font-mono">
+                  {formatFechaCorta(r.fecha_muestreo)}
                 </Text>
               ),
             },

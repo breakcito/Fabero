@@ -9,6 +9,7 @@ export interface PlantaDestinoResponse {
   direccion: string | null;
   telefono: string | null;
   correo: string | null;
+  para_venta_mineral: boolean;
   cantidad_cuentas: number;
   cantidad_puntos_llegada: number;
   estado: EstadoBase;

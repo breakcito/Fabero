@@ -23,7 +23,7 @@ import { AuxService } from "../../../../service/auxiliar.service";
 import type { RES_Proveedor } from "../../../../service/responses/proveedor";
 import { RecepcionUnidadesService } from "../../service/recepcion-unidades.service";
 import type { RecepcionUnidadResponse } from "../../service/recepcion-unidades.responses";
-import type { IGuiaRecepcion } from "../../../../shared/interfaces/guia-recepcion";
+import type { IGuiaUnificada } from "../../service/recepcion-unidades.requests";
 import { EstadoSalida } from "../../../../shared/enums/_generic/estado-salida";
 import { useNotify } from "../../../../hooks/useNotify";
 
@@ -250,7 +250,7 @@ export const ModalRegistrarSalida = ({
       // Las guías vacías no se envían. Los archivos se reindexan por la
       // POSICIÓN dentro del array que viaja, que es como los empareja el
       // backend (`guias_archivos[<posición>][guia_*]`).
-      const guias: IGuiaRecepcion[] = [];
+      const guias: IGuiaUnificada[] = [];
       const archivosPorPosicion: Record<
         number,
         { guia_remitente?: File; guia_transportista?: File }
@@ -262,8 +262,13 @@ export const ModalRegistrarSalida = ({
         if (remitente === "" && transportista === "") return;
 
         const posicion = guias.length;
+        const idProveedor = bloque.es_interno ? 0 : (bloque.id_proveedor ?? 0);
         guias.push({
-          id_proveedor: bloque.es_interno ? 0 : (bloque.id_proveedor ?? 0),
+          momento: "Salida",
+          emisor: bloque.es_interno ? "Empresa" : "Proveedor",
+          id_proveedor: idProveedor,
+          id_proveedor_emisor: idProveedor > 0 ? idProveedor : null,
+          id_cliente_emisor: null,
           guia_remitente: remitente,
           guia_transportista: transportista,
           guia_remitente_archivo: null,

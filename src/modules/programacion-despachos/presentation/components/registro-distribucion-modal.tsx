@@ -349,7 +349,8 @@ export const RegistroDistribucionModal = ({
       }
       validateClose={
         ctrl.form.detalles.some((d) => d.peso_tomado > 0) ||
-        ctrl.form.id_sucursal > 0
+        ctrl.form.id_empresa_transporte > 0 ||
+        ctrl.form.id_vehiculo > 0
       }
       closeConfirmationTitle="¿Cerrar sin guardar?"
     >
@@ -378,18 +379,24 @@ export const RegistroDistribucionModal = ({
         )}
 
         <Grid gutter="sm">
+          <Grid.Col span={12}>
+            <Text size="xs" className="text-zinc-400">
+              Por defecto se selecciona la sucursal <strong className="text-zinc-200">El Milagro</strong>. Los pesos que se asignen durante la programación son aproximados/referenciales; el peso exacto se confirma en balanza.
+            </Text>
+          </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <Select
               label="Sucursal"
               placeholder={loadingSucursales ? "Cargando sucursales..." : "Seleccione la sucursal"}
               data={sucursalesData}
               value={ctrl.form.id_sucursal ? String(ctrl.form.id_sucursal) : null}
-              onChange={(val) => ctrl.setField("id_sucursal", val ? Number(val) : 0)}
+              onChange={(val) => ctrl.setField("id_sucursal", val ? Number(val) : 1)}
               leftSection={<IconBuilding className="w-4 h-4 text-zinc-500" />}
               withAsterisk
               required
               searchable
               radius="lg"
+              size="xs"
               disabled={loadingSucursales || ctrl.loading}
               rightSection={loadingSucursales ? <Loader size={16} /> : undefined}
               classNames={fieldClasses}

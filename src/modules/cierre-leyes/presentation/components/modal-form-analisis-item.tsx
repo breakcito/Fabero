@@ -18,10 +18,6 @@ import { TipoOrigen } from "../../../../shared/enums/_generic/tipo-origen";
 import type { RES_Laboratorio } from "../../../../service/responses/laboratorio";
 import { useNotify } from "../../../../hooks/useNotify";
 import {
-  decimalAPorcentaje,
-  porcentajeADecimal,
-} from "../utils/porcentaje";
-import {
   ASUMIDO_POR_FABERO,
   ASUMIDO_POR_PROVEEDOR,
   type AnalisisDraftItem,
@@ -39,7 +35,7 @@ interface ModalFormAnalisisItemProps {
   onGuardarItem: (item: AnalisisDraftItem) => void;
   /**
    * Ley de humedad/recuperación heredada (cierre del grupo o análisis previo).
-   * Llega en DECIMAL (contrato del API) y se muestra en porcentaje.
+   * Llega y se almacena en PORCENTAJE (`0`–`100`, contrato unificado del API).
    * Si `editable` es false, el grupo impone el valor y el campo se bloquea.
    */
   leyHumedadHeredada?: number | null;
@@ -110,20 +106,20 @@ const FormAnalisisItemBody = ({
     itemEditar?.ley_plata ?? "",
   );
   /**
-   * Humedad y recuperación se capture y muestran en PORCENTAJE.
-   * El borrador y el API trabajan en decimal: la conversión ocurre en los
-   * bordes de este formulario.
+   * Humedad y recuperación se capturan, muestran y envían en PORCENTAJE (`0`–`100`).
    */
   const [leyHumedad, setLeyHumedad] = useState<number | string>(() => {
-    if (typeof itemEditar?.ley_humedad === "number")
-      return decimalAPorcentaje(itemEditar.ley_humedad) ?? "";
-    const heredada = decimalAPorcentaje(leyHumedadHeredada) ?? 0;
+    if (typeof itemEditar?.ley_humedad === "number") {
+      return itemEditar.ley_humedad;
+    }
+    const heredada = leyHumedadHeredada ?? 0;
     return heredada > 0 ? heredada : "";
   });
   const [leyRecuperacion, setLeyRecuperacion] = useState<number | string>(() => {
-    if (typeof itemEditar?.ley_recuperacion === "number")
-      return decimalAPorcentaje(itemEditar.ley_recuperacion) ?? "";
-    const heredada = decimalAPorcentaje(leyRecuperacionHeredada) ?? 0;
+    if (typeof itemEditar?.ley_recuperacion === "number") {
+      return itemEditar.ley_recuperacion;
+    }
+    const heredada = leyRecuperacionHeredada ?? 0;
     return heredada > 0 ? heredada : "";
   });
 
@@ -210,8 +206,8 @@ const FormAnalisisItemBody = ({
       documentos: archivos,
       ley_oro: bloqueadoOro || bloqueadoPorEvidencia ? null : oroValor,
       ley_plata: bloqueadoPlata || bloqueadoPorEvidencia ? null : plataValor,
-      ley_humedad: humedadImpuesta ? null : porcentajeADecimal(humedadValor),
-      ley_recuperacion: recuperacionImpuesta ? null : porcentajeADecimal(recuperacionValor),
+      ley_humedad: humedadImpuesta ? null : humedadValor,
+      ley_recuperacion: recuperacionImpuesta ? null : recuperacionValor,
     });
     onClose();
   };
@@ -316,7 +312,7 @@ const FormAnalisisItemBody = ({
         {/* Leyes del ensayo (opcionales) */}
         <div className="grid grid-cols-4 gap-2.5">
           <NumberInput
-            label="Ley Au"
+            label="Ley Au (oz/tc)"
             placeholder="0.000"
             value={leyOro}
             onChange={setLeyOro}
@@ -333,7 +329,7 @@ const FormAnalisisItemBody = ({
             }}
           />
           <NumberInput
-            label="Ley Ag"
+            label="Ley Ag (oz/tc)"
             placeholder="0.000"
             value={leyPlata}
             onChange={setLeyPlata}

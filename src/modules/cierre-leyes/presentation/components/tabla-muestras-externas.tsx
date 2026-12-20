@@ -21,7 +21,6 @@ import type {
 } from "../../service/cierre-leyes.responses";
 import { CellInput } from "./cell-input";
 import { BotonEvidenciaAnalisis } from "./boton-evidencia-analisis";
-import { decimalAPorcentajeRedondeado } from "../utils/porcentaje";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { CambiosLogViewer } from "../../../../presentation/utils/cambios-log-viewer";
 import { ModalDocumentosAnalisis } from "./modal-documentos-analisis";
@@ -344,8 +343,8 @@ export const TablaMuestrasExternas = ({
               <th className="p-2.5 border-r border-zinc-800 text-center w-[32%] min-w-52">Muestra</th>
               <th className="p-2 border-r border-zinc-800 text-center w-[10%] min-w-22">Certificado y muestras</th>
               <th className="p-2 border-r border-zinc-800 text-center w-[18%] min-w-33">Origen</th>
-              <th className="p-2 border-r border-zinc-800 text-center w-[13%] min-w-22">NWAU (Oro)</th>
-              <th className="p-2 border-r border-zinc-800 text-center w-[13%] min-w-22">NWAG (Plata)</th>
+              <th className="p-2 border-r border-zinc-800 text-center w-[13%] min-w-22">NWAU Oro (oz/tc)</th>
+              <th className="p-2 border-r border-zinc-800 text-center w-[13%] min-w-22">NWAG Plata (oz/tc)</th>
               <th className="p-2 border-r border-zinc-800 text-center w-[8%] min-w-18">Humedad (%)</th>
               <th className="p-2 text-center w-[8%] min-w-21">Recuperación (%)</th>
             </tr>
@@ -597,13 +596,13 @@ export const TablaMuestrasExternas = ({
                               >
                                 <CellInput
                                   initialValue={
-                                    decimalAPorcentajeRedondeado(
-                                      analisisList.find((a) => a.ley_humedad > 0)?.ley_humedad ??
-                                        analisisList[0]?.ley_humedad ??
-                                        0,
-                                    ) ?? 0
+                                    analisisList.find((a) => a.ley_humedad > 0)?.ley_humedad ??
+                                    analisisList[0]?.ley_humedad ??
+                                    0
                                   }
                                   initialChecked={false}
+                                  min={0}
+                                  max={100}
                                   disabled={!analisisList.some((a) => a.documentos && a.documentos.length > 0)}
                                   hideCheckbox
                                   onSave={(val) => {
@@ -623,14 +622,14 @@ export const TablaMuestrasExternas = ({
                               >
                                 <CellInput
                                   initialValue={
-                                    decimalAPorcentajeRedondeado(
-                                      analisisList.find((a) => a.ley_recuperacion > 0)
-                                        ?.ley_recuperacion ??
-                                        analisisList[0]?.ley_recuperacion ??
-                                        0,
-                                    ) ?? 0
+                                    analisisList.find((a) => a.ley_recuperacion > 0)
+                                      ?.ley_recuperacion ??
+                                    analisisList[0]?.ley_recuperacion ??
+                                    0
                                   }
                                   initialChecked={false}
+                                  min={0}
+                                  max={100}
                                   disabled={!analisisList.some((a) => a.documentos && a.documentos.length > 0)}
                                   hideCheckbox
                                   onSave={(val) => {

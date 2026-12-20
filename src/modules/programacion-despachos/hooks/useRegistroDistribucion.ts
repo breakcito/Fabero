@@ -39,6 +39,8 @@ const GUIA_INICIAL: GuiaCampos = {
   documento_guia_transportista: null,
 };
 
+const DEFAULT_ID_SUCURSAL = 1; // El Milagro
+
 export const useRegistroDistribucion = (
   _idDespacho: number,
   _detallesDespacho: DespachoDetalleItem[],
@@ -47,7 +49,7 @@ export const useRegistroDistribucion = (
   const { notifySuccess, notifyError, notifyWarning } = useNotify();
 
   const [form, setForm] = useState<CrearDistribucionRequest>({
-    id_sucursal: 0,
+    id_sucursal: DEFAULT_ID_SUCURSAL,
     id_empresa_transporte: 0,
     id_vehiculo: 0,
     id_empresa_transporte_carreta: null,
@@ -98,7 +100,7 @@ export const useRegistroDistribucion = (
 
   const reset = useCallback(() => {
     setForm({
-      id_sucursal: 0,
+      id_sucursal: DEFAULT_ID_SUCURSAL,
       id_empresa_transporte: 0,
       id_vehiculo: 0,
       id_empresa_transporte_carreta: null,
@@ -182,6 +184,7 @@ export const useRegistroDistribucion = (
 
     const payload: CrearDistribucionRequest = {
       ...form,
+      id_sucursal: form.id_sucursal || DEFAULT_ID_SUCURSAL,
       detalles: [],
       fecha_estimada_llegada: form.fecha_estimada_llegada || null,
     };
@@ -217,7 +220,7 @@ export const useRegistroDistribucion = (
               : null;
 
           await ProgramacionDespachosService.crearGuiaSegundoTramo(
-            result.id_distribucion,
+            result.id_recepcion_unidad,
             {
               motivo_traslado: guia.motivo_traslado,
               fecha_inicio_traslado: guia.fecha_inicio_traslado,

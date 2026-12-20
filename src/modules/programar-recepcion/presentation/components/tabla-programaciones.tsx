@@ -1,4 +1,12 @@
-import { Text, Badge, Group, ActionIcon, Tooltip, Stack } from "@mantine/core";
+import {
+  Text,
+  Badge,
+  Group,
+  ActionIcon,
+  Tooltip,
+  Stack,
+  Divider,
+} from "@mantine/core";
 import { IconEdit, IconEye } from "@tabler/icons-react";
 import { DataTableEstandar } from "../../../../presentation/utils/datatable-estandar";
 import { EstadoUnidad } from "../../../../shared/enums/_generic/estado-unidad";
@@ -9,9 +17,7 @@ interface Props {
   loading: boolean;
   onEditar: (programacion: ProgramacionListItem) => void;
   onVerTicket: (programacion: ProgramacionListItem) => void;
-  /** Id de la programación que se está cargando para editar (botón en carga). */
   editandoId?: number | null;
-  /** Id de la programación cuyo ticket se está generando (botón en carga). */
   viendoTicketId?: number | null;
 }
 
@@ -33,6 +39,13 @@ const formatFecha = (fechaStr: string | null | undefined) => {
   }
 };
 
+const tipoIngresoColor = (tipo: string | null): string => {
+  if (tipo === "Recepción de Mineral") return "grape";
+  if (tipo === "Despacho de Mineral") return "emerald";
+  if (tipo === "Otros Servicios") return "blue  ";
+  return "gray";
+};
+
 export const TablaProgramaciones = ({
   programaciones,
   loading,
@@ -48,37 +61,90 @@ export const TablaProgramaciones = ({
       loading={loading}
       columns={[
         {
-          accessor: "acciones",
-          title: "Acciones",
-          width: 110,
+          accessor: "index",
+          title: "#",
+          textAlign: "center",
+          width: 50,
+        },
+        {
+          accessor: "vehiculo_placa",
+          title: "Vehículo",
+          width: 140,
+          textAlign: "center",
+          render: (r: ProgramacionListItem) => {
+            if (!r.vehiculo_placa) {
+              return (
+                <Text size="xs" className="text-zinc-400 italic">
+                  (sin asignar)
+                </Text>
+              );
+            }
+            return (
+              <div className="inline-flex items-center justify-center bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 px-2 py-0.5 rounded-md font-bold text-xs tracking-wider uppercase font-mono">
+                {r.vehiculo_placa}
+              </div>
+            );
+          },
+        },
+        {
+          accessor: "tipo_ingreso",
+          title: "Tipo",
+          width: 200,
           textAlign: "center",
           render: (r: ProgramacionListItem) => (
-            <Tooltip
-              label={
-                r.id_empleado_recepcion
-                  ? "La programación ya fue confirmada y no admite cambios"
-                  : "Editar programación"
-              }
-              withArrow
-            >
-              <ActionIcon
-                variant="light"
-                color="indigo"
-                radius="lg"
-                size="md"
-                disabled={Boolean(r.id_empleado_recepcion)}
-                loading={editandoId === r.id}
-                onClick={() => onEditar(r)}
-              >
-                <IconEdit size={16} />
-              </ActionIcon>
-            </Tooltip>
+            <Stack gap={2} align="center">
+              {r.tipo_ingreso ? (
+                <Badge
+                  color={tipoIngresoColor(r.tipo_ingreso)}
+                  variant="light"
+                  radius="lg"
+                  size="sm"
+                >
+                  {r.tipo_ingreso}
+                </Badge>
+              ) : (
+                <Text size="xs" fs="italic">
+                  Sin definir
+                </Text>
+              )}
+              {r.despacho_correlativo && (
+                <Text size="xs" className="font-mono text-emerald-300">
+                  Despacho: {r.despacho_correlativo}
+                </Text>
+              )}
+            </Stack>
           ),
+        },
+        {
+          accessor: "estado_unidad",
+          title: "Estado",
+          width: 150,
+          textAlign: "center",
+          render: (r: ProgramacionListItem) => {
+            if (!r.estado) {
+              return (
+                <Text size="xs" className="text-zinc-400 italic">
+                  Esperando llegada...
+                </Text>
+              );
+            }
+            const enPlanta = r.estado === EstadoUnidad.EnPlanta;
+            return (
+              <Badge
+                color={enPlanta ? "teal" : "orange"}
+                variant="light"
+                radius="lg"
+                size="xs"
+              >
+                {r.estado}
+              </Badge>
+            );
+          },
         },
         {
           accessor: "ticket_correlativo",
           title: "Ticket",
-          width: 170,
+          width: 120,
           textAlign: "center",
           render: (r: ProgramacionListItem) => {
             const tieneTicket = Boolean(
@@ -87,7 +153,7 @@ export const TablaProgramaciones = ({
             return (
               <Group gap={6} justify="center" wrap="nowrap">
                 <Text
-                  size="sm"
+                  size="xs"
                   className="font-mono font-bold text-white"
                   title={r.ticket_correlativo ?? undefined}
                 >
@@ -105,12 +171,12 @@ export const TablaProgramaciones = ({
                     variant="light"
                     color="indigo"
                     radius="lg"
-                    size="md"
+                    size="sm"
                     disabled={!tieneTicket}
                     loading={viendoTicketId === r.id}
                     onClick={() => onVerTicket(r)}
                   >
-                    <IconEye size={16} />
+                    <IconEye size={14} />
                   </ActionIcon>
                 </Tooltip>
               </Group>
@@ -118,80 +184,112 @@ export const TablaProgramaciones = ({
           },
         },
         {
-          accessor: "fecha_estimada_llegada",
-          title: "Fecha Estimada",
-          width: 190,
-          textAlign: "center",
-          render: (r: ProgramacionListItem) => (
-            <div className="flex flex-col items-center gap-0.5">
-              <Text size="sm" className="text-white" fw={600}>
-                {formatFecha(r.fecha_estimada_llegada)}
-              </Text>
-              <Text size="xs" className="text-zinc-400">
-                Autorizó: {r.empleado_autoriza_nombre ?? "—"}
-              </Text>
-            </div>
-          ),
-        },
-        {
-          accessor: "vehiculo_placa",
-          title: "Vehículo",
-          width: 160,
-          textAlign: "center",
+          accessor: "terceros",
+          title: "Proveedores / Clientes",
+          width: 200,
+          textAlign: "left",
           render: (r: ProgramacionListItem) => {
-            if (!r.vehiculo_placa) {
+            const proveedores = r.proveedores ?? [];
+            const clientes = r.clientes ?? [];
+
+            if (proveedores.length > 0) {
               return (
-                <Text size="sm" className="text-zinc-400 italic">
-                  (sin asignar)
+                <Stack gap={4}>
+                  {proveedores.map((p, index) => (
+                    <div key={`p-${p.id_proveedor}`}>
+                      <Text size="xs" fw={500}>
+                        {p.razon_social}
+                      </Text>
+                      {index < proveedores.length - 1 && <Divider my={4} />}
+                    </div>
+                  ))}
+                </Stack>
+              );
+            }
+
+            if (clientes.length > 0) {
+              return (
+                <Stack gap={4}>
+                  {clientes.map((c, index) => (
+                    <div key={`c-${c.id_cliente}`}>
+                      <Text size="xs" fw={500}>
+                        {c.razon_social}
+                      </Text>
+                      {index < clientes.length - 1 && <Divider my={4} />}
+                    </div>
+                  ))}
+                </Stack>
+              );
+            }
+
+            if (r.despacho_cliente_razon_social) {
+              return (
+                <Text size="xs" fw={500}>
+                  {r.despacho_cliente_razon_social}
                 </Text>
               );
             }
+
             return (
-              <div className="inline-flex items-center justify-center bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 px-2.5 py-0.5 rounded-md font-bold text-xs tracking-wider uppercase font-mono">
-                {r.vehiculo_placa}
-              </div>
+              <Text size="xs" c={"dimmed"}>
+                —
+              </Text>
             );
           },
         },
         {
-          accessor: "estado_unidad",
-          title: "Estado Unidad",
-          width: 140,
-          textAlign: "center",
+          accessor: "guias",
+          title: "Guías",
+          width: 150,
+          textAlign: "left",
           render: (r: ProgramacionListItem) => {
-            if (!r.estado) {
+            const guias = r.guias ?? [];
+            if (guias.length === 0) {
               return (
-                <Text size="sm" className="text-zinc-400 italic">
+                <Text size="xs" className="text-zinc-400 italic">
                   —
                 </Text>
               );
             }
-            const enPlanta = r.estado === EstadoUnidad.EnPlanta;
             return (
-              <Badge
-                color={enPlanta ? "teal" : "orange"}
-                variant="light"
-                radius="md"
-                size="sm"
-              >
-                {r.estado}
-              </Badge>
+              <Stack gap={4}>
+                {guias.map((g, idx) => (
+                  <div key={g.id || `g-${idx}`} className="flex flex-col">
+                    <Text size="xs">
+                      Emisor:{" "}
+                      <span className="font-semibold text-emerald-400">
+                        {g.cliente_emisor_razon_social ||
+                          g.proveedor_emisor_razon_social ||
+                          g.empresa_emisora_razon_social}
+                      </span>
+                    </Text>
+                    <Text size="xs">
+                      Rem:{" "}
+                      <span className="font-semibold text-indigo-300">
+                        {g.guia_remitente || "—"}
+                      </span>
+                    </Text>
+                    <Text size="xs">
+                      Trans:{" "}
+                      <span className="font-semibold text-blue-400">
+                        {g.guia_transportista || "—"}
+                      </span>
+                    </Text>
+                    {idx < guias.length - 1 && <Divider my={4} />}
+                  </div>
+                ))}
+              </Stack>
             );
           },
         },
+
         {
           accessor: "empresa_transporte_razon_social",
           title: "Transportista",
-          width: 220,
-          textAlign: "center",
+          width: 200,
+          textAlign: "left",
           render: (r: ProgramacionListItem) => (
-            <Text
-              size="sm"
-              className="text-white"
-              fw={600}
-              truncate
-              title={r.empresa_transporte_razon_social ?? ""}
-            >
+            <Text size="xs" fw={600}>
               {r.empresa_transporte_razon_social ?? "—"}
             </Text>
           ),
@@ -200,11 +298,11 @@ export const TablaProgramaciones = ({
           accessor: "conductor_nombre_completo",
           title: "Conductor",
           width: 200,
-          textAlign: "center",
+          textAlign: "left",
           render: (r: ProgramacionListItem) => (
-            <div className="flex flex-col items-center gap-0.5">
+            <div className="flex flex-col gap-0.5">
               <Text
-                size="sm"
+                size="xs"
                 className="text-white"
                 fw={600}
                 truncate
@@ -219,88 +317,54 @@ export const TablaProgramaciones = ({
           ),
         },
         {
-          accessor: "proveedores",
-          title: "Proveedores",
-          width: 220,
-          textAlign: "center",
-          render: (r: ProgramacionListItem) => {
-            const proveedores = r.proveedores ?? [];
-            if (proveedores.length === 0) {
-              return (
-                <Text size="sm" className="text-zinc-400 italic">
-                  —
-                </Text>
-              );
-            }
-            return (
-              <Stack gap={2} align="center">
-                {proveedores.map((p) => (
-                  <Text
-                    key={p.id_proveedor}
-                    size="sm"
-                    className="text-white"
-                    fw={500}
-                    truncate
-                    title={p.razon_social}
-                  >
-                    {p.razon_social}
-                  </Text>
-                ))}
-              </Stack>
-            );
-          },
+          accessor: "fecha_estimada_llegada",
+          title: "Fechas",
+          width: 200,
+          textAlign: "left",
+          render: (r: ProgramacionListItem) => (
+            <div className="flex flex-col gap-2">
+              <Text size="xs" fw={600}>
+                Ingreso:{" "}
+                {formatFecha(r.fecha_hora_ingreso || r.fecha_estimada_llegada)}{" "}
+                {r.fecha_hora_ingreso ? "" : "(Estimado)"}
+              </Text>
+              <Text size="xs" fw={600}>
+                Salida: {formatFecha(r.fecha_hora_salida)}
+              </Text>
+              <Text size="xs">
+                Autorizó: {r.empleado_autoriza_nombre ?? "—"}
+              </Text>
+            </div>
+          ),
         },
+
         {
-          accessor: "guias",
-          title: "Guías",
-          width: 240,
+          accessor: "acciones",
+          title: "Acciones",
+          width: 90,
           textAlign: "center",
-          render: (r: ProgramacionListItem) => {
-            const guias = r.guias ?? [];
-            if (guias.length === 0) {
-              return (
-                <Text size="sm" className="text-zinc-400 italic">
-                  —
-                </Text>
-              );
-            }
-            return (
-              <Stack gap={4} align="center">
-                {guias.map((g) => (
-                  <div key={g.id_proveedor} className="flex flex-col items-center">
-                    <Text size="sm" className="text-white">
-                      Remitente:{" "}
-                      <span className="font-mono font-semibold text-indigo-300">
-                        {g.guia_remitente || "—"}
-                      </span>
-                    </Text>
-                    <Text size="sm" className="text-white">
-                      Transportista:{" "}
-                      <span className="font-mono font-semibold text-indigo-300">
-                        {g.guia_transportista || "—"}
-                      </span>
-                    </Text>
-                  </div>
-                ))}
-              </Stack>
-            );
-          },
-        },
-        {
-          accessor: "estado",
-          title: "Estado",
-          width: 130,
-          textAlign: "center",
-          render: (r: ProgramacionListItem) =>
-            r.id_empleado_recepcion ? (
-              <Badge color="indigo" variant="light" radius="md" size="sm">
-                Confirmada
-              </Badge>
-            ) : (
-              <Badge color="yellow" variant="light" radius="md" size="sm">
-                Pendiente
-              </Badge>
-            ),
+          render: (r: ProgramacionListItem) => (
+            <Tooltip
+              label={
+                r.id_empleado_recepcion
+                  ? "La programación ya fue confirmada y no admite cambios"
+                  : "Editar programación"
+              }
+              withArrow
+            >
+              <ActionIcon
+                variant="light"
+                color="indigo"
+                radius="lg"
+                size="sm"
+                disabled={Boolean(r.id_empleado_recepcion)}
+                loading={editandoId === r.id}
+                onClick={() => onEditar(r)}
+              >
+                <IconEdit size={15} />
+              </ActionIcon>
+            </Tooltip>
+          ),
         },
       ]}
     />

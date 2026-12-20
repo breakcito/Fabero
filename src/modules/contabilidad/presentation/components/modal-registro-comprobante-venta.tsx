@@ -38,8 +38,8 @@ const comprobanteVentaSchema = z.object({
   codigo_comprobante: z.string().trim().min(1, "El código del comprobante es obligatorio."),
   fecha_emision: z.string().min(10, "La fecha de emisión es obligatoria."),
   detalles_ids: z.array(z.number()).min(1, "Debe seleccionar al menos un lote valorizado."),
-  monto_penalidad: z.number().min(0),
-  monto_flete: z.number().min(0),
+  tipo_cambio_venta: z.number().gt(0, "El tipo de cambio debe ser mayor a 0."),
+  descuento: z.number().min(0, "El descuento no puede ser negativo."),
   percentaje_igv: z.number().min(0).max(1),
   porcentaje_detraccion: z.number().min(0).max(1),
 });
@@ -86,8 +86,8 @@ export const ModalRegistroComprobanteVenta = ({
   const [fechaEmision, setFechaEmision] = useState<string | null>(dayjs().format("YYYY-MM-DD"));
   const [porcentajeIgv, setPorcentajeIgv] = useState<number | string>(18);
   const [porcentajeDetraccion, setPorcentajeDetraccion] = useState<number | string>(11);
-  const [montoPenalidad, setMontoPenalidad] = useState<number | string>(0);
-  const [montoFlete, setMontoFlete] = useState<number | string>(0);
+  const [descuento, setDescuento] = useState<number | string>(0);
+  const [tipoCambioValor, setTipoCambioValor] = useState<number | string>("");
   const [evidencias, setEvidencias] = useState<File[]>([]);
 
   // Lotes valorizados disponibles para la planta
@@ -116,8 +116,8 @@ export const ModalRegistroComprobanteVenta = ({
       setFechaEmision(dayjs().format("YYYY-MM-DD"));
       setPorcentajeIgv(18);
       setPorcentajeDetraccion(10);
-      setMontoPenalidad(0);
-      setMontoFlete(0);
+      setDescuento(0);
+      setTipoCambioValor("");
       setEvidencias([]);
       setDetallesDisponibles([]);
       setSelectedDetalleIds([]);
@@ -199,7 +199,9 @@ export const ModalRegistroComprobanteVenta = ({
       .then((res) => {
         if (cancelled) return;
         if (res.success && res.data) {
-          setTipoCambio({ id: res.data.id, valor_venta: Number(res.data.valor_venta) || 0 });
+          const valVenta = Number(res.data.valor_venta) || 0;
+          setTipoCambio({ id: res.data.id, valor_venta: valVenta });
+          setTipoCambioValor(valVenta > 0 ? valVenta : "");
         } else {
           setTipoCambio(null);
         }
@@ -256,13 +258,17 @@ export const ModalRegistroComprobanteVenta = ({
     [detallesElegidos],
   );
 
-  const penalidadNum = typeof montoPenalidad === "number" ? montoPenalidad : Number(montoPenalidad) || 0;
-  const fleteNum = typeof montoFlete === "number" ? montoFlete : Number(montoFlete) || 0;
-  const descuentoTotal = penalidadNum + fleteNum;
+  const descuentoNum = Math.max(
+    typeof descuento === "number" ? descuento : Number(descuento) || 0,
+    0,
+  );
 
-  const totalDolares = Math.max(totalDolaresAntesDescuento - descuentoTotal, 0);
+  const totalDolares = Math.max(totalDolaresAntesDescuento - descuentoNum, 0);
 
-  const tcVenta = tipoCambio ? (Number(tipoCambio.valor_venta) || 0) : 0;
+  const tcVenta = Math.max(
+    typeof tipoCambioValor === "number" ? tipoCambioValor : Number(tipoCambioValor) || 0,
+    0,
+  );
   const totalSolesAntesDescuento = totalDolaresAntesDescuento * tcVenta;
   const totalSoles = totalDolares * tcVenta;
 
@@ -311,8 +317,8 @@ export const ModalRegistroComprobanteVenta = ({
       notifyError("Ingrese el código del comprobante.");
       return;
     }
-    if (!tipoCambio) {
-      notifyError("Debe existir un tipo de cambio registrado para la fecha de emisión.");
+    if (tcVenta <= 0) {
+      notifyError("Ingrese un tipo de cambio válido mayor a 0.");
       return;
     }
     if (totalAnticiposAplicados > totalDolares) {
@@ -333,8 +339,8 @@ export const ModalRegistroComprobanteVenta = ({
       codigo_comprobante: codigoComprobante.trim(),
       fecha_emision: fechaEmisionStr,
       detalles_ids: selectedDetalleIds,
-      monto_penalidad: penalidadNum,
-      monto_flete: fleteNum,
+      tipo_cambio_venta: tcVenta,
+      descuento: descuentoNum,
       percentaje_igv: igvPct,
       porcentaje_detraccion: detraccionPct,
     });
@@ -346,7 +352,7 @@ export const ModalRegistroComprobanteVenta = ({
 
     const ok = await onSubmit({
       ...parsed.data,
-      id_tipo_cambio: tipoCambio.id,
+      id_tipo_cambio: tipoCambio?.id ?? null,
       anticipos: anticiposPayload.length > 0 ? anticiposPayload : undefined,
       evidencias: evidencias.length > 0 ? evidencias : undefined,
     });
@@ -474,7 +480,7 @@ export const ModalRegistroComprobanteVenta = ({
               >
                 <Group justify="space-between">
                   <Text fz="xs">
-                    No existe un tipo de cambio registrado para {fechaEmisionStr || "la fecha"}.
+                    No existe un tipo de cambio registrado para {fechaEmisionStr || "la fecha"}. Puedes ingresarlo manualmente abajo o registrarlo.
                   </Text>
                   <Button
                     size="xs"
@@ -604,17 +610,18 @@ export const ModalRegistroComprobanteVenta = ({
             </Group>
           </Paper>
 
-          {/* Descuentos: Flete y Penalidad */}
+          {/* Tipo de cambio, Descuento independiente e impuestos */}
           <Grid gutter="sm">
             <Grid.Col span={{ base: 12, md: 3 }}>
               <NumberInput
-                label="Penalidad ($)"
-                placeholder="0.00"
-                value={montoPenalidad}
-                onChange={(v) => setMontoPenalidad(v ?? 0)}
+                label="Tipo de cambio"
+                placeholder="Ej: 3.750"
+                value={tipoCambioValor}
+                onChange={(v) => setTipoCambioValor(v ?? "")}
                 min={0}
-                decimalScale={2}
-                fixedDecimalScale
+                decimalScale={4}
+                step={0.001}
+                prefix="S/ "
                 size="xs"
                 radius="lg"
                 classNames={{
@@ -626,13 +633,14 @@ export const ModalRegistroComprobanteVenta = ({
 
             <Grid.Col span={{ base: 12, md: 3 }}>
               <NumberInput
-                label="Flete ($)"
+                label="Descuento (USD)"
                 placeholder="0.00"
-                value={montoFlete}
-                onChange={(v) => setMontoFlete(v ?? 0)}
+                value={descuento}
+                onChange={(v) => setDescuento(v ?? 0)}
                 min={0}
                 decimalScale={2}
                 fixedDecimalScale
+                prefix="$ "
                 size="xs"
                 radius="lg"
                 classNames={{
@@ -783,9 +791,9 @@ export const ModalRegistroComprobanteVenta = ({
                 <Text fz={10} c="dimmed">
                   Equiv: S/ {totalSoles.toFixed(2)} {totalSolesAntesDescuento > totalSoles && `(Orig: S/ ${totalSolesAntesDescuento.toFixed(2)})`} · IGV: S/ {montoIgvSoles.toFixed(2)}
                 </Text>
-                {descuentoTotal > 0 && (
+                {descuentoNum > 0 && (
                   <Text fz={9} c="yellow.4">
-                    Descuento flete/penalidad: –$ {descuentoTotal.toFixed(2)}
+                    Descuento aplicado: –$ {descuentoNum.toFixed(2)}
                   </Text>
                 )}
               </div>
@@ -842,7 +850,7 @@ export const ModalRegistroComprobanteVenta = ({
               radius="lg"
               size="sm"
               loading={submitting}
-              disabled={submitting || !tipoCambio || selectedDetalleIds.length === 0}
+              disabled={submitting || tcVenta <= 0 || selectedDetalleIds.length === 0}
               onClick={handleSubmit}
             >
               Registrar Comprobante

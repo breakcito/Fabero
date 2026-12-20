@@ -5,6 +5,7 @@ import type {
   REQ_AnularComprobante,
   REQ_AprobarComprobante,
   REQ_CrearComprobante,
+  REQ_EditarComprobanteCompra,
   REQ_FiltroComprobantes,
 } from "../service/contabilidad-compra.requests";
 import type { RES_ComprobanteCompra } from "../service/contabilidad-compra.responses";
@@ -26,6 +27,7 @@ export const useComprobantesCompra = () => {
   const [loading, setLoading] = useState(false);
 
   const [aprobandoId, setAprobandoId] = useState<Record<number, TipoAprobacionComprobante | null>>({});
+  const [editandoId, setEditandoId] = useState<number | null>(null);
   const [anulandoId, setAnulandoId] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -81,6 +83,31 @@ export const useComprobantesCompra = () => {
     }
   };
 
+  const editarComprobante = async (
+    id: number,
+    payload: REQ_EditarComprobanteCompra,
+  ): Promise<boolean> => {
+    setEditandoId(id);
+    try {
+      const res = await ContabilidadCompraService.editarComprobante(id, payload);
+      if (res.success && res.data) {
+        notifySuccess(res.message || "Comprobante actualizado correctamente");
+        setComprobantes((prev) =>
+          prev.map((item) => (item.id === id ? res.data : item)),
+        );
+        return true;
+      }
+      notifyError(res.message || "Error al actualizar el comprobante");
+      return false;
+    } catch (err) {
+      console.error("Error al editar comprobante:", err);
+      notifyError("Ocurrió un error al actualizar el comprobante.");
+      return false;
+    } finally {
+      setEditandoId(null);
+    }
+  };
+
   const aprobarComprobante = async (
     id: number,
     payload: REQ_AprobarComprobante,
@@ -114,7 +141,9 @@ export const useComprobantesCompra = () => {
     try {
       const res = await ContabilidadCompraService.anularComprobante(id, payload);
       if (res.success && res.data) {
-        notifySuccess("Comprobante anulado (cascada aplicada a sus pagos)");
+        notifySuccess(
+          res.message || "Comprobante anulado (cascada aplicada a sus pagos)",
+        );
         setComprobantes((prev) =>
           prev.map((item) => (item.id === id ? res.data : item)),
         );
@@ -150,10 +179,12 @@ export const useComprobantesCompra = () => {
     loading,
     comprobantes,
     aprobandoId,
+    editandoId,
     anulandoId,
     submitting,
     cargarComprobantes,
     crearComprobante,
+    editarComprobante,
     aprobarComprobante,
     anularComprobante,
     actualizarComprobanteEnLista,

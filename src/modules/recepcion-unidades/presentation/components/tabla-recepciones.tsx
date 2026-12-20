@@ -16,6 +16,7 @@ import { useDispositivo } from "../../../../hooks/useDispositivo";
 import { useTicketIngresoVehiculo } from "../../../../hooks/useTicketIngresoVehiculo";
 import { EstadoSalida } from "../../../../shared/enums/_generic/estado-salida";
 import { EstadoUnidad } from "../../../../shared/enums/_generic/estado-unidad";
+import { EstadoPesaje } from "../../../../shared/enums/_generic/estado-pesaje";
 import type { GrupoEdicion } from "./modal-editar-campo-unidad";
 import type { CampoObservacion } from "./modal-editar-observacion";
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
@@ -178,28 +179,29 @@ export const TablaRecepciones = ({
     );
   };
 
+  const estaPesada = (r: RecepcionUnidadResponse): boolean =>
+    Boolean(r.estado_pesaje && r.estado_pesaje !== EstadoPesaje.SinPesar);
+
   /**
    * Lápiz de edición por columna.
    *
-   * Queda bloqueado si:
-   *  - la llegada de la unidad todavía no fue confirmada (programación
-   *    pendiente), o
-   *  - el campo se registró en una programación (recepción o despacho).
+   * Queda habilitado mientras `estado_pesaje === 'Sin Pesar'` y la llegada
+   * esté confirmada.
    */
   const pencilCampo = (
     r: RecepcionUnidadResponse,
-    campo: string,
+    _campo: string,
     grupo: GrupoEdicion,
   ) => {
     const llegadaPendiente =
       r.es_programacion && !r.id_empleado_recepcion;
-    const bloqueadoPorProgramacion = (r.campos_bloqueados ?? []).includes(campo);
-    const bloqueado = llegadaPendiente || bloqueadoPorProgramacion;
+    const bloqueadoPorPesaje = estaPesada(r);
+    const bloqueado = llegadaPendiente || bloqueadoPorPesaje;
 
     const motivo = llegadaPendiente
       ? "Confirme la llegada para poder editar"
-      : bloqueadoPorProgramacion
-        ? "Registrado en la programación: no se puede editar"
+      : bloqueadoPorPesaje
+        ? "La unidad ya inició o completó pesaje en balanza"
         : "Editar";
 
     return (
@@ -228,11 +230,14 @@ export const TablaRecepciones = ({
     campo: "fecha_hora_ingreso" | "fecha_hora_salida",
   ) => {
     const llegadaPendiente = r.es_programacion && !r.id_empleado_recepcion;
-    const bloqueado = llegadaPendiente;
+    const bloqueadoPorPesaje = campo === "fecha_hora_ingreso" && estaPesada(r);
+    const bloqueado = llegadaPendiente || bloqueadoPorPesaje;
 
-    const motivo = bloqueado
+    const motivo = llegadaPendiente
       ? "Confirme la llegada para poder editar"
-      : "Editar fecha y hora";
+      : bloqueadoPorPesaje
+        ? "La unidad ya inició o completó pesaje en balanza"
+        : "Editar fecha y hora";
 
     return (
       <button
@@ -496,38 +501,37 @@ export const TablaRecepciones = ({
             textAlign: "center",
             width: 290,
             render: (r: RecepcionUnidadResponse) => {
-              const bloqueados = r.campos_bloqueados ?? [];
-              const algunaBloqueada =
-                bloqueados.includes("guia_remitente") ||
-                bloqueados.includes("guia_transportista");
+              const noConfirmada = r.es_programacion && !r.id_empleado_recepcion;
+              const algunaBloqueada = noConfirmada || estaPesada(r);
 
               const proveedores = r.proveedores ?? [];
               const guias = r.guias ?? [];
 
               return (
                 <div className="flex flex-col items-stretch gap-2">
-                  {/* Encabezado con el pencil de proveedores
-                  <div className="flex items-center justify-center gap-1">
-                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                      Proveedores
-                    </span>
-                    {pencilCampo(r, "id_proveedor_minero", "proveedor")}
-                  </div> */}
-
                   {guias.length === 0 ? (
                     <p className="py-2 text-center text-sm italic text-zinc-500">
                       Sin guías de ingreso
                     </p>
                   ) : (
-                    guias.map((g) => (
+                    guias.map((g, indice) => (
                       <div
-                        key={g.id_proveedor}
+                        key={g.id ?? `${g.emisor ?? "P"}-${g.id_proveedor}-${indice}`}
                         className="space-y-1 rounded-lg border border-zinc-800 bg-zinc-900/40 px-2.5 py-2 text-left"
                       >
                         <p className="truncate text-xs font-bold text-zinc-200">
-                          {proveedores.find(
-                            (p) => p.id_proveedor === g.id_proveedor,
-                          )?.razon_social ?? "Proveedor de la carga"}
+                          {g.es_interno || g.emisor === "Empresa"
+                            ? "Internas de la empresa"
+                            : g.emisor === "Cliente"
+                              ? (r.clientes?.find(
+                                  (c) => c.id_cliente === g.id_cliente_emisor,
+                                )?.razon_social ?? "Cliente")
+                              : (proveedores.find(
+                                  (p) => p.id_proveedor === g.id_proveedor,
+                                )?.razon_social ??
+                                (g.id_proveedor === 0
+                                  ? "Guía de la unidad"
+                                  : "Proveedor de la carga"))}
                         </p>
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-xs text-zinc-400">
@@ -561,9 +565,11 @@ export const TablaRecepciones = ({
                   <button
                     type="button"
                     title={
-                      algunaBloqueada
-                        ? "Las guías se registraron en la programación y no se pueden editar"
-                        : "Editar guías de ingreso"
+                      noConfirmada
+                        ? "Confirme la llegada para editar guías"
+                        : algunaBloqueada
+                          ? "La unidad ya inició o completó pesaje en balanza"
+                          : "Editar guías de ingreso"
                     }
                     aria-label="Editar guías de ingreso"
                     disabled={algunaBloqueada}
@@ -599,15 +605,19 @@ export const TablaRecepciones = ({
                   ) : (
                     guiasSalida.map((g, indice) => (
                       <div
-                        key={`${g.id_proveedor}-${indice}`}
+                        key={g.id ?? `${g.emisor ?? "P"}-${g.id_proveedor}-${indice}`}
                         className="space-y-1 rounded-lg border border-zinc-800 bg-zinc-900/40 px-2.5 py-2 text-left"
                       >
                         <p className="truncate text-xs font-bold text-zinc-200">
-                          {g.es_interno
+                          {g.es_interno || g.emisor === "Empresa"
                             ? "Internas de la empresa"
-                            : (proveedores.find(
-                                (p) => p.id_proveedor === g.id_proveedor,
-                              )?.razon_social ?? "Proveedor de la carga")}
+                            : g.emisor === "Cliente"
+                              ? (r.clientes?.find(
+                                  (c) => c.id_cliente === g.id_cliente_emisor,
+                                )?.razon_social ?? "Cliente")
+                              : (proveedores.find(
+                                  (p) => p.id_proveedor === g.id_proveedor,
+                                )?.razon_social ?? "Proveedor de la carga")}
                         </p>
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-xs text-zinc-400">

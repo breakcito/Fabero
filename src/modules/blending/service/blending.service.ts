@@ -40,8 +40,18 @@ export const BlendingService = {
    */
   crear_blending: async (payload: CrearBlendingPayload): Promise<BlendingResponse> => {
     const formData = new FormData();
-    if (payload.fecha_hora_blending) formData.append("fecha_hora_blending", payload.fecha_hora_blending);
-    if (payload.observacion) formData.append("observacion", payload.observacion);
+    if (payload.id_empresa !== undefined && payload.id_empresa !== null) {
+      formData.append("id_empresa", String(payload.id_empresa));
+    }
+    if (payload.fecha_hora_blending) {
+      formData.append("fecha_hora_blending", payload.fecha_hora_blending);
+    }
+    if (payload.observacion !== undefined && payload.observacion !== null) {
+      formData.append("observacion", payload.observacion);
+    }
+    if (payload.notas !== undefined && payload.notas !== null) {
+      formData.append("notas", payload.notas);
+    }
     formData.append("detalles", JSON.stringify(payload.detalles));
 
     if (payload.evidencias && payload.evidencias.length > 0) {
@@ -57,13 +67,18 @@ export const BlendingService = {
   },
 
   /**
-   * Editar metadata o incrementar pesos/lotes de un blending (multipart con evidencias + adiciones JSON).
+   * Editar metadata y composición (detalles o adiciones) de un blending.
    */
   editar_blending: async (id: number, payload: EditarBlendingPayload): Promise<BlendingResponse> => {
     const formData = new FormData();
-    if (payload.fecha_hora_blending) formData.append("fecha_hora_blending", payload.fecha_hora_blending);
+    if (payload.fecha_hora_blending) {
+      formData.append("fecha_hora_blending", payload.fecha_hora_blending);
+    }
     if (payload.observacion !== undefined && payload.observacion !== null) {
       formData.append("observacion", payload.observacion);
+    }
+    if (payload.notas !== undefined && payload.notas !== null) {
+      formData.append("notas", payload.notas);
     }
     if (payload.evidencias_existentes) {
       formData.append("evidencias_existentes", JSON.stringify(payload.evidencias_existentes));
@@ -73,6 +88,9 @@ export const BlendingService = {
     }
     if (payload.nombres_evidencias_eliminadas) {
       formData.append("nombres_evidencias_eliminadas", JSON.stringify(payload.nombres_evidencias_eliminadas));
+    }
+    if (payload.detalles) {
+      formData.append("detalles", JSON.stringify(payload.detalles));
     }
     if (payload.adiciones) {
       formData.append("adiciones", JSON.stringify(payload.adiciones));
@@ -87,6 +105,14 @@ export const BlendingService = {
     const { data } = await api.post(`${PATH}/${id}/update`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
+    return data.data;
+  },
+
+  /**
+   * Confirmar un blending para fijar su composición y bloquear ediciones.
+   */
+  confirmar_blending: async (id: number): Promise<BlendingResponse> => {
+    const { data } = await api.post(`${PATH}/${id}/confirmar`);
     return data.data;
   },
 };

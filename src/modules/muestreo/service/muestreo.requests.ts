@@ -10,6 +10,7 @@ export interface DTO_ConfirmarMuestreo {
   tipo_mineral: string;
   correlativo: string;
   numero_correlativo?: number | null;
+  fecha_muestreo?: string | null;
   /** Id de la partición a confirmar (null = el propio lote). */
   id_particion?: number | null;
 }

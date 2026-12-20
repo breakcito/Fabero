@@ -5,15 +5,21 @@ import type { TipoRemitente } from "../../../shared/enums/_generic/tipo-remitent
 
 export interface DespachoListItem {
   id: number;
-  id_planta_destino: number;
-  planta_destino_razon_social: string;
-  planta_destino_ruc: string;
+  id_cliente: number;
+  cliente_razon_social: string;
+  cliente_ruc: string;
+  id_punto_destino: number | null;
+  punto_destino_direccion: string | null;
   id_empresa: number | null;
   empresa_razon_social: string | null;
   id_empleado_registro: number;
   empleado_registro_nombre: string | null;
   id_empleado_anulacion: number | null;
   fecha_hora_anulacion: string | null;
+  id_empleado_fin: number | null;
+  empleado_fin_nombre: string | null;
+  esta_finalizado: boolean;
+  fecha_hora_fin: string | null;
   correlativo: string;
   numero_correlativo: number;
   es_anulado: boolean;
@@ -57,6 +63,7 @@ export interface DespachoDetalleItem {
 export interface DistribucionDetalleItem {
   id: number;
   id_distribucion: number;
+  id_recepcion_unidad?: number;
   id_despacho_detalle: number;
   numero_particion: number | null;
   peso_tomado: number;
@@ -82,7 +89,6 @@ export interface DistribucionDetalleItem {
   blending_ley_plata: number | null;
   proveedor_razon_social: string | null;
   despacho_correlativo: string | null;
-  /** Datos reportados por el cliente al recibir la distribución (nullable). */
   peso_neto_cliente: number | null;
   codigo_cliente: string | null;
   ley_oro_cliente: number | null;
@@ -92,25 +98,26 @@ export interface DistribucionDetalleItem {
 
 export interface DistribucionItem {
   id: number;
+  id_recepcion_unidad: number;
   id_despacho: number;
   id_sucursal: number | null;
   sucursal_nombre: string | null;
-  id_empresa_transporte: number;
-  empresa_transporte_razon_social: string;
-  id_vehiculo: number;
-  vehiculo_placa: string;
+  id_empresa_transporte: number | null;
+  empresa_transporte_razon_social: string | null;
+  id_vehiculo: number | null;
+  vehiculo_placa: string | null;
   id_empresa_transporte_carreta: number | null;
   empresa_transporte_carreta_razon_social: string | null;
   id_vehiculo_carreta: number | null;
   vehiculo_carreta_placa: string | null;
-  id_empleado_registro: number;
+  id_empleado_registro: number | null;
   empleado_registro_nombre: string | null;
   fecha_estimada_llegada: string | null;
   fecha_llegada_cliente: string | null;
   log_cambios: RES_CambiosLog[] | null;
   estado: string;
+  estado_despacho?: string;
   created_at: string;
-  id_recepcion_unidad: number | null;
   recepcion_estado: string | null;
   recepcion_estado_pesaje: string | null;
   recepcion_estado_salida: string | null;
@@ -132,9 +139,11 @@ export interface DespachoDetalle {
 
 export interface DespachoCabecera {
   id: number;
-  id_planta_destino: number;
-  planta_destino_razon_social: string;
-  planta_destino_ruc: string;
+  id_cliente: number;
+  cliente_razon_social: string;
+  cliente_ruc: string;
+  id_punto_destino: number | null;
+  punto_destino_direccion: string | null;
   id_empresa: number | null;
   empresa_razon_social: string | null;
   empresa_ruc: string | null;
@@ -143,6 +152,10 @@ export interface DespachoCabecera {
   id_empleado_anulacion: number | null;
   empleado_anulacion_nombre: string | null;
   fecha_hora_anulacion: string | null;
+  id_empleado_fin: number | null;
+  empleado_fin_nombre: string | null;
+  esta_finalizado: boolean;
+  fecha_hora_fin: string | null;
   correlativo: string;
   numero_correlativo: number;
   es_anulado: boolean;
@@ -156,9 +169,7 @@ export interface ItemDisponibleDespacho {
   id_blending: number | null;
   id_empresa: number | null;
   empresa_razon_social: string | null;
-  /** Código del lote (formateado, ej. "26-FB-00001"). Null cuando es BLENDING. */
   lote_correlativo: string | null;
-  /** Código del blending (formateado). Null cuando es LOTE. */
   blending_correlativo: string | null;
   correlativo: string;
   numero_correlativo: number;
@@ -172,8 +183,7 @@ export interface ItemDisponibleDespacho {
 
 export interface CrearDistribucionResult {
   despacho: DespachoDetalle;
-  id_distribucion: number;
-  id_recepcion_unidad: number | null;
+  id_recepcion_unidad: number;
   advertencias: string[];
 }
 
@@ -191,9 +201,15 @@ export interface GuiaSegundoTramoDocumentos {
 
 export interface GuiaSegundoTramo {
   id: number;
-  id_distribucion: number;
+  id_recepcion_unidad?: number | null;
   id_empleado_registro: number | null;
   empleado_registro_nombre: string | null;
+  id_punto_destino?: number | null;
+  punto_destino_direccion?: string | null;
+  id_empresa_emisora?: number | null;
+  id_cliente_emisor?: number | null;
+  momento?: string | null;
+  emisor?: string | null;
   motivo_traslado: MotivoTraslado | string | null;
   fecha_inicio_traslado: string | null;
   fecha_emision: string | null;

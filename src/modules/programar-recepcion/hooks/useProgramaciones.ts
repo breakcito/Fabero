@@ -15,7 +15,9 @@ export const useProgramaciones = () => {
   const [programaciones, setProgramaciones] = useState<ProgramacionListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [estadoConfirmacion, setEstadoConfirmacion] = useState<"todos" | "pendientes" | "confirmadas">("todos");
+  const [estadoConfirmacion, setEstadoConfirmacion] = useState<
+    "todos" | "pendientes" | "confirmadas"
+  >("todos");
   const [fechaInicio, setFechaInicio] = useState<string>(defaultFechaInicio());
   const [fechaFin, setFechaFin] = useState<string>(defaultFechaFin());
   const { notifyError } = useNotify();
@@ -46,7 +48,6 @@ export const useProgramaciones = () => {
     }
   };
 
-  // Re-fetch reactivo al cambiar fechas o estado.
   useEffect(() => {
     void fetchProgramaciones();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -59,18 +60,22 @@ export const useProgramaciones = () => {
       const proveedores = (p.proveedores ?? [])
         .map((prov) => prov.razon_social ?? "")
         .join(" ");
+      const clientes = (p.clientes ?? [])
+        .map((cli) => cli.razon_social ?? "")
+        .join(" ");
       const guias = (p.guias ?? [])
-        .map(
-          (g) =>
-            `${g.guia_remitente ?? ""} ${g.guia_transportista ?? ""}`,
-        )
+        .map((g) => `${g.guia_remitente ?? ""} ${g.guia_transportista ?? ""}`)
         .join(" ");
 
       return (
         p.empresa_transporte_razon_social.toLowerCase().includes(q) ||
         (p.vehiculo_placa ?? "").toLowerCase().includes(q) ||
         (p.conductor_nombre_completo ?? "").toLowerCase().includes(q) ||
+        (p.tipo_ingreso ?? "").toLowerCase().includes(q) ||
+        (p.despacho_correlativo ?? "").toLowerCase().includes(q) ||
+        (p.despacho_cliente_razon_social ?? "").toLowerCase().includes(q) ||
         proveedores.toLowerCase().includes(q) ||
+        clientes.toLowerCase().includes(q) ||
         guias.toLowerCase().includes(q)
       );
     });

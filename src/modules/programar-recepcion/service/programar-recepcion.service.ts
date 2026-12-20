@@ -3,7 +3,14 @@ import type {
   CrearProgramacionRequest,
   ProgramacionFilters,
 } from "./programar-recepcion.requests";
-import type { ProgramacionDetail, ProgramacionListItem } from "./programar-recepcion.responses";
+import type {
+  ClienteCatalogItem,
+  ConcesionProveedorItem,
+  DespachoActivoItem,
+  ProgramacionDetail,
+  ProgramacionListItem,
+  PuntoGuiaItem,
+} from "./programar-recepcion.responses";
 
 export interface ConfirmarProgramacionPayload {
   id_vehiculo?: number;
@@ -13,37 +20,28 @@ export interface ConfirmarProgramacionPayload {
   id_empresa_transporte?: number;
   id_vehiculo_carreta?: number | null;
   observacion?: string;
-  /** Estado de la unidad al ingresar: "Con Carga" o "Vacío". */
   estado_ingreso?: string;
   motivo?: string;
   evidencias?: File[];
 }
 
-/**
- * Construye un Error con el message real que devuelve el backend.
- * Los controllers Laravel siempre envuelven en `ApiResponse::success/error`
- * con `success: false` cuando hay conflicto de negocio (HTTP 409) o error
- * controlado (HTTP 4xx). Lanzamos el error para que el `catch` del hook
- * lo reciba y `notifyError` muestre el mensaje exacto al usuario.
- */
-const assertBusinessSuccess = (data: { success?: boolean; message?: string | null }): void => {
+const assertBusinessSuccess = (data: {
+  success?: boolean;
+  message?: string | null;
+}): void => {
   if (data.success === false) {
     throw new Error(data.message || "Operación rechazada por el servidor.");
   }
 };
 
-/**
- * Arma el FormData de la programación.
- *
- * El proveedor de la carga y las guías viajan en el contrato nuevo:
- * `proveedores` (ids) y `guias` (una entrada por proveedor). Los archivos
- * nuevos de cada guía van aparte, indexados por la posición de la guía.
- */
 const buildFormData = (payload: CrearProgramacionRequest): FormData => {
   const fd = new FormData();
   const appendIfDefined = (key: string, value: unknown): void => {
     if (value === null || value === undefined || value === "") return;
-    fd.append(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
+    fd.append(
+      key,
+      typeof value === "boolean" ? (value ? "1" : "0") : String(value),
+    );
   };
 
   appendIfDefined("id_empresa_transporte", payload.id_empresa_transporte);
@@ -52,16 +50,22 @@ const buildFormData = (payload: CrearProgramacionRequest): FormData => {
   appendIfDefined("id_conductor", payload.id_conductor);
   appendIfDefined("id_sucursal", payload.id_sucursal);
   appendIfDefined("id_vehiculo_carreta", payload.id_vehiculo_carreta);
+  appendIfDefined("fecha_estimada_llegada", payload.fecha_estimada_llegada);
   appendIfDefined("observacion", payload.observacion);
   appendIfDefined("tipo_ingreso", payload.tipo_ingreso);
+  appendIfDefined("id_despacho", payload.id_despacho);
 
   fd.append("proveedores", JSON.stringify(payload.proveedores ?? []));
+  fd.append("clientes", JSON.stringify(payload.clientes ?? []));
   fd.append("guias", JSON.stringify(payload.guias ?? []));
 
   Object.entries(payload.guias_archivos ?? {}).forEach(([indice, archivos]) => {
     if (!archivos) return;
     if (archivos.guia_remitente instanceof File) {
-      fd.append(`guias_archivos[${indice}][guia_remitente]`, archivos.guia_remitente);
+      fd.append(
+        `guias_archivos[${indice}][guia_remitente]`,
+        archivos.guia_remitente,
+      );
     }
     if (archivos.guia_transportista instanceof File) {
       fd.append(
@@ -76,16 +80,22 @@ const buildFormData = (payload: CrearProgramacionRequest): FormData => {
 
 export const ProgramarRecepcionService = {
   getProgramaciones: async (
-    filtros: ProgramacionFilters = {}
+    filtros: ProgramacionFilters = {},
   ): Promise<ProgramacionListItem[]> => {
     const { data } = await api.get("/programar-recepcion", {
       params: {
         estado_confirmacion: filtros.estado_confirmacion ?? undefined,
-        solo_pendientes: filtros.solo_pendientes !== undefined ? (filtros.solo_pendientes ? 1 : 0) : undefined,
+        solo_pendientes:
+          filtros.solo_pendientes !== undefined
+            ? filtros.solo_pendientes
+              ? 1
+              : 0
+            : undefined,
         fecha_inicio: filtros.fecha_inicio ?? undefined,
         fecha_fin: filtros.fecha_fin ?? undefined,
       },
     });
+    assertBusinessSuccess(data);
     return data.data;
   },
 
@@ -93,6 +103,48 @@ export const ProgramarRecepcionService = {
     const { data } = await api.get(`/programar-recepcion/${id}`);
     assertBusinessSuccess(data);
     return data.data;
+  },
+
+  getDespachosActivos: async (): Promise<DespachoActivoItem[]> => {
+    const { data } = await api.get("/programar-recepcion/despachos-activos");
+    assertBusinessSuccess(data);
+    return Array.isArray(data.data) ? data.data : [];
+  },
+
+  getClientes: async (): Promise<ClienteCatalogItem[]> => {
+    const { data } = await api.get("/programar-recepcion/clientes");
+    assertBusinessSuccess(data);
+    return Array.isArray(data.data) ? data.data : [];
+  },
+
+  getPuntosOrigenProveedor: async (
+    idProveedor: number,
+  ): Promise<PuntoGuiaItem[]> => {
+    const { data } = await api.get(
+      `/programar-recepcion/proveedores/${idProveedor}/puntos-origen`,
+    );
+    assertBusinessSuccess(data);
+    return Array.isArray(data.data) ? data.data : [];
+  },
+
+  getPuntosDestinoCliente: async (
+    idCliente: number,
+  ): Promise<PuntoGuiaItem[]> => {
+    const { data } = await api.get(
+      `/programar-recepcion/clientes/${idCliente}/puntos-destino`,
+    );
+    assertBusinessSuccess(data);
+    return Array.isArray(data.data) ? data.data : [];
+  },
+
+  getConcesionesProveedor: async (
+    idProveedor: number,
+  ): Promise<ConcesionProveedorItem[]> => {
+    const { data } = await api.get(
+      `/programar-recepcion/proveedores/${idProveedor}/concesiones`,
+    );
+    assertBusinessSuccess(data);
+    return Array.isArray(data.data) ? data.data : [];
   },
 
   crearProgramacion: async (
@@ -129,7 +181,10 @@ export const ProgramarRecepcionService = {
     if (!hayArchivos) {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { evidencias: _evidencias, motivo: _motivo, ...json } = payload;
-      const { data } = await api.post(`/programar-recepcion/${id}/confirmar`, json);
+      const { data } = await api.post(
+        `/programar-recepcion/${id}/confirmar`,
+        json,
+      );
       assertBusinessSuccess(data);
       return data.data;
     }
@@ -148,11 +203,17 @@ export const ProgramarRecepcionService = {
     appendIfDefined("observacion", payload.observacion);
     appendIfDefined("estado_ingreso", payload.estado_ingreso);
     appendIfDefined("motivo", payload.motivo);
-    payload.evidencias?.forEach((file) => formData.append("evidencias[]", file));
+    payload.evidencias?.forEach((file) =>
+      formData.append("evidencias[]", file),
+    );
 
-    const { data } = await api.post(`/programar-recepcion/${id}/confirmar`, formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+    const { data } = await api.post(
+      `/programar-recepcion/${id}/confirmar`,
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+      },
+    );
     assertBusinessSuccess(data);
     return data.data;
   },

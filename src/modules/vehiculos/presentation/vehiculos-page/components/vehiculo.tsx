@@ -1,5 +1,5 @@
-import { Badge, ActionIcon, Tooltip, Group, Text, ThemeIcon } from "@mantine/core";
-import { IconTruck, IconPencil, IconPower } from "@tabler/icons-react";
+import { Badge, ActionIcon, Tooltip, Group, Text } from "@mantine/core";
+import { IconPencil, IconPower } from "@tabler/icons-react";
 import { DataTableEstandar } from "../../../../../presentation/utils/datatable-estandar";
 import type { VehiculoResponse } from "../../../service/vehiculos.responses";
 import { EstadoBase } from "../../../../../shared/enums/_generic/estado-base";
@@ -38,44 +38,50 @@ export const Vehiculo = ({
         },
         {
           accessor: "placa",
-          title: "Vehículo / Placa",
-          width: 180,
+          title: "Placa",
+          width: 100,
+          textAlign: "center",
           render: (r: VehiculoResponse) => (
-            <Group gap="sm">
-              <ThemeIcon variant="light" color="indigo" radius="xl" size="lg">
-                <IconTruck className="w-5 h-5" />
-              </ThemeIcon>
-              <div className="inline-flex items-center justify-center bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-0.5 rounded-md font-bold text-xs tracking-wider uppercase font-mono">
-                {r.placa}
-              </div>
-            </Group>
+            <Badge size="sm" variant="outline" color={"white"}>
+              {r.placa}
+            </Badge>
           ),
         },
         {
           accessor: "tipo_vehiculo_nombre",
           title: "Tipo / Marca",
-          width: 200,
+          width: 120,
           render: (r: VehiculoResponse) => (
             <div>
-              <Text size="sm" className="text-zinc-200" fw={500}>
-                {r.tipo_vehiculo_nombre}
+              <Text size="sm" fw={500}>
+                Tipo: {r.tipo_vehiculo_nombre || "-"}
               </Text>
-              <Text size="xs" className="text-zinc-500">
-                Marca: {r.marca_nombre}
+              <Text size="xs" c={"gray.5"}>
+                Marca: {r.marca_nombre || "-"}
               </Text>
             </div>
           ),
         },
         {
+          accessor: "numero_constancia_mtc",
+          title: "Constancia MTC",
+          width: 120,
+          render: (r: VehiculoResponse) => (
+            <Text size="xs" className="text-zinc-400">
+              {r.numero_constancia_mtc || "—"}
+            </Text>
+          ),
+        },
+        {
           accessor: "empresa_transporte_razon_social",
           title: "Empresa de Transporte",
-          width: 280,
+          width: 250,
           render: (r: VehiculoResponse) => (
             <div>
-              <Text size="sm" className="text-zinc-200 max-w-[240px]" truncate title={r.empresa_transporte_razon_social}>
+              <Text size="sm" title={r.empresa_transporte_razon_social}>
                 {r.empresa_transporte_razon_social}
               </Text>
-              <Text size="xs" className="text-zinc-500">
+              <Text size="xs" c={"teal.5"}>
                 RUC: {r.empresa_transporte_ruc}
               </Text>
             </div>
@@ -84,13 +90,16 @@ export const Vehiculo = ({
         {
           accessor: "pesos",
           title: "Capacidad / Tara",
-          width: 180,
+          width: 150,
           render: (r: VehiculoResponse) => (
             <div>
               <Text size="xs" className="text-zinc-300">
-                Cap.: <strong className="text-indigo-400">{formatNumber(r.capacidad / 1000)} t</strong>
+                Cap.:{" "}
+                <strong className="text-yellow-400">
+                  {formatNumber(r.capacidad / 1000)} t
+                </strong>
               </Text>
-              <Text size="xs" className="text-zinc-500">
+              <Text size="xs" className="text-zinc-300">
                 Tara: {formatNumber(r.tara / 1000)} t
               </Text>
             </div>
@@ -99,11 +108,12 @@ export const Vehiculo = ({
         {
           accessor: "dimensiones",
           title: "Dimensiones (L x An x Al)",
-          width: 200,
+          width: 150,
           render: (r: VehiculoResponse) => {
-            const hasDim = r.largo !== null || r.ancho !== null || r.alto !== null;
+            const hasDim =
+              r.largo !== null || r.ancho !== null || r.alto !== null;
             return (
-              <Text size="xs" className="text-zinc-400">
+              <Text size="xs">
                 {hasDim
                   ? `${r.largo || "—"} x ${r.ancho || "—"} x ${r.alto || "—"} m`
                   : "—"}
@@ -111,16 +121,7 @@ export const Vehiculo = ({
             );
           },
         },
-        {
-          accessor: "numero_constancia_mtc",
-          title: "Constancia MTC",
-          width: 150,
-          render: (r: VehiculoResponse) => (
-            <Text size="xs" className="text-zinc-400">
-              {r.numero_constancia_mtc || "—"}
-            </Text>
-          ),
-        },
+
         {
           accessor: "estado",
           title: "Estado",
@@ -159,7 +160,14 @@ export const Vehiculo = ({
                   </ActionIcon>
                 </Tooltip>
 
-                <Tooltip label={r.estado === EstadoBase.Activo ? "Inactivar Vehículo" : "Activar Vehículo"} withArrow>
+                <Tooltip
+                  label={
+                    r.estado === EstadoBase.Activo
+                      ? "Inactivar Vehículo"
+                      : "Activar Vehículo"
+                  }
+                  withArrow
+                >
                   <ActionIcon
                     variant="subtle"
                     color={r.estado === EstadoBase.Activo ? "orange" : "green"}

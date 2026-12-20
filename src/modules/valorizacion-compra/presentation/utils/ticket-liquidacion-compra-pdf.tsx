@@ -398,14 +398,14 @@ export const TicketLiquidacionCompraPdf = ({
       const n = Number(data.tmh_total_gr);
       if (!Number.isNaN(n) && n > 0) return fmtNum(n, 3);
     }
-    const seenLg = new Set<number>();
+    const seenLotes = new Set<number>();
     let sumGr = 0;
-    let countLg = 0;
+    let countLotes = 0;
     detalles.forEach((d) => {
-      const lgId = d.id_lote_guia;
-      if (lgId && !seenLg.has(lgId)) {
-        seenLg.add(lgId);
-        countLg++;
+      const loteId = d.id_lote_mineral;
+      if (loteId && !seenLotes.has(loteId)) {
+        seenLotes.add(loteId);
+        countLotes++;
         const pNetoGuia =
           d.peso_neto_guia !== undefined && d.peso_neto_guia !== null && Number(d.peso_neto_guia) > 0
             ? Number(d.peso_neto_guia)
@@ -413,7 +413,7 @@ export const TicketLiquidacionCompraPdf = ({
         sumGr += pNetoGuia;
       }
     });
-    if (countLg > 0 && sumGr > 0) return fmtNum(sumGr, 3);
+    if (countLotes > 0 && sumGr > 0) return fmtNum(sumGr, 3);
     return sumTmh > 0 ? fmtNum(sumTmh, 3) : "—";
   })();
 
@@ -612,10 +612,12 @@ export const TicketLiquidacionCompraPdf = ({
           {/* Filas de datos */}
           {detalles.map((d, index) => {
             const fechaFmt = (() => {
-              if (!d.fecha_ingreso) return "—";
-              const parts = d.fecha_ingreso.split("-");
+              const raw = d.fecha_documento || d.fecha_ingreso || d.lote_created_at;
+              if (!raw) return "—";
+              const soloFecha = raw.split(" ")[0];
+              const parts = soloFecha.split("-");
               if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
-              return d.fecha_ingreso;
+              return soloFecha;
             })();
 
             const mineralCode = (() => {

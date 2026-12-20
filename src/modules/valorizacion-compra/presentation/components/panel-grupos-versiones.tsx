@@ -258,9 +258,7 @@ export const PanelGruposVersiones = ({
                 const corrStr = obtenerCorrelativoDisplay(v);
 
                 const lotesFisicos = new Set(
-                  (v.detalles || []).map((d) =>
-                    String(d.id_lote_mineral ?? d.id_lote_guia),
-                  ),
+                  (v.detalles || []).map((d) => String(d.id_lote_mineral)),
                 ).size;
 
                 return (

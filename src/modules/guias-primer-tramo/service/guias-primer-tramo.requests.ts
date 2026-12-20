@@ -22,9 +22,19 @@ export interface DTO_PesosOficialesLote {
   peso_neto_oficial: number;
 }
 
+export type MomentoGuia = "Entrada" | "Salida";
+export type EmisorGuia = "Empresa" | "Proveedor" | "Cliente";
+
 export interface DTO_CrearGuiaPrimerTramo {
   id_sucursal: number;
   id_proveedor: number;
+  id_proveedor_emisor?: number | null;
+  id_empresa_emisora?: number | null;
+  id_cliente_emisor?: number | null;
+  id_punto_origen?: number | null;
+  id_punto_destino?: number | null;
+  momento?: MomentoGuia;
+  emisor?: EmisorGuia;
   id_concesion: number;
   id_conductor: number;
   id_vehiculo: number;
@@ -71,4 +81,9 @@ export interface DTO_ValidarDuplicadoGuia {
   guia_transportista?: string | null;
   sin_guia_transportista: boolean;
   id_excluir?: number | null;
+}
+
+export interface DTO_EnviarCorreoGuia {
+  correo: string;
+  mensaje?: string | null;
 }

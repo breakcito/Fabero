@@ -293,9 +293,9 @@ export const NotaIngresoAlmacenPdf = ({ comprobante, valorizacion }: Props) => {
       itemLote.pesoContabilizado = d.peso_contabilizado;
     }
 
-    if (d.id_lote_guia) {
-      const pesoGuia = d.peso_neto_guia ?? 0;
-      itemLote.guiasMap.set(d.id_lote_guia, pesoGuia);
+    if (d.id_lote_mineral) {
+      const pesoGuia = d.peso_neto_guia ?? d.peso_neto_lote ?? 0;
+      itemLote.guiasMap.set(d.id_lote_mineral, pesoGuia);
     }
     itemLote.fallbackTms = Math.max(itemLote.fallbackTms, d.tms ?? 0);
   }

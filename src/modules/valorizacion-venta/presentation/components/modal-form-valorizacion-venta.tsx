@@ -12,7 +12,6 @@ import {
   Loader,
   Box,
   Tooltip,
-  NumberInput,
   TextInput,
 } from "@mantine/core";
 import {
@@ -94,10 +93,6 @@ export const ModalFormValorizacionVenta = ({
     setEvidenciasExistentes,
     fechaHoraValorizacion,
     setFechaHoraValorizacion,
-    montoPenalidad,
-    setMontoPenalidad,
-    montoFlete,
-    setMontoFlete,
     modalDetalleOpened,
     setModalDetalleOpened,
     handleAgregarDetalle,
@@ -265,8 +260,8 @@ export const ModalFormValorizacionVenta = ({
     </Group>
   );
 
-  // Total final = subtotal + penalidad - flete
-  const totalFinal = totalSubtotal + montoPenalidad - montoFlete;
+  // Total final: suma de subtotales de ítems (flete y penalidad se aplican por detalle)
+  const totalFinal = totalSubtotal;
 
   return (
     <>
@@ -396,7 +391,11 @@ export const ModalFormValorizacionVenta = ({
                     <Stack gap="xs" className="max-h-96 overflow-y-auto pr-1">
                       {detalles.map((d, idx) => {
                         const esOro = d.display.elemento_quimico === "Oro";
-                        const codigosCliente = d.display.codigos_cliente || d.display.codigo_cliente;
+                        const codigoInterno =
+                          d.display.codigo_interno ||
+                          d.display.lote_correlativo ||
+                          d.display.blending_correlativo;
+                        const codigosCliente = d.display.codigo_cliente || d.display.codigos_cliente;
                         return (
                           <Paper
                             key={idx}
@@ -404,7 +403,7 @@ export const ModalFormValorizacionVenta = ({
                             radius="md"
                             className="bg-zinc-900/80 border border-zinc-800 hover:border-indigo-500/60 transition-all duration-200"
                           >
-                            {/* Header: elemento + despacho + lote/blend + cliente + acciones */}
+                            {/* Header: elemento + despacho + codigo interno + codigo cliente + acciones */}
                             <Group justify="space-between" align="center" wrap="nowrap">
                               <Group gap="xs" wrap="nowrap" className="min-w-0">
                                 <Badge color={esOro ? "yellow" : "gray"} variant="filled" size="xs" fw={700}>
@@ -413,19 +412,14 @@ export const ModalFormValorizacionVenta = ({
                                 <Text fw={700} fz="xs" c="white" className="font-mono truncate">
                                   Despacho: {d.display.despacho_correlativo || "-"}
                                 </Text>
-                                {d.display.lote_correlativo && (
-                                  <Badge variant="outline" color="cyan" size="xs">
-                                    Lote: {d.display.lote_correlativo}
-                                  </Badge>
-                                )}
-                                {d.display.blending_correlativo && (
-                                  <Badge variant="outline" color="grape" size="xs">
-                                    Blend: {d.display.blending_correlativo}
+                                {codigoInterno && (
+                                  <Badge variant="light" color="indigo" size="xs">
+                                    Int: {codigoInterno}
                                   </Badge>
                                 )}
                                 {codigosCliente && (
-                                  <Badge variant="outline" color="indigo" size="xs">
-                                    Cliente: {codigosCliente}
+                                  <Badge variant="outline" color="teal" size="xs">
+                                    Cli: {codigosCliente}
                                   </Badge>
                                 )}
                               </Group>
@@ -513,7 +507,7 @@ export const ModalFormValorizacionVenta = ({
                                   <div>
                                     <div className="text-[10px] text-zinc-400 font-semibold uppercase">Factor</div>
                                     <div className="text-xs font-mono font-bold text-zinc-200 mt-0.5">
-                                      {formatNumber(d.display.factor, 4)}
+                                      {formatNumber(d.display.factor, 5)}
                                     </div>
                                   </div>
                                 </div>
@@ -547,6 +541,18 @@ export const ModalFormValorizacionVenta = ({
                                     <span className="text-[10px] text-zinc-400 font-semibold uppercase">Consumo:</span>
                                     <span className="text-xs font-mono font-bold text-zinc-300">
                                       ${formatNumber(d.display.consumo, 2)}
+                                    </span>
+                                  </div>
+                                  <div className="flex justify-between items-center">
+                                    <span className="text-[10px] text-yellow-400/90 font-semibold uppercase">Penalidad:</span>
+                                    <span className="text-xs font-mono font-bold text-yellow-300">
+                                      ${formatNumber(d.display.monto_penalidad ?? 0, 2)}
+                                    </span>
+                                  </div>
+                                  <div className="flex justify-between items-center">
+                                    <span className="text-[10px] text-cyan-400/90 font-semibold uppercase">Flete:</span>
+                                    <span className="text-xs font-mono font-bold text-cyan-300">
+                                      ${formatNumber(d.display.monto_flete ?? 0, 2)}
                                     </span>
                                   </div>
                                 </div>
@@ -595,59 +601,6 @@ export const ModalFormValorizacionVenta = ({
                   </Group>
 
                   <Group gap="lg" wrap="wrap" justify="end">
-                    <Stack gap={2} align="end">
-                      <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                        Subtotal:
-                      </Text>
-                      <Text fz="sm" fw={700} c="white" className="font-mono">
-                        $ {formatNumber(totalSubtotal, 2)}
-                      </Text>
-                    </Stack>
-
-                    <Stack gap={2}>
-                      <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                        Penalidad:
-                      </Text>
-                      <NumberInput
-                        value={montoPenalidad}
-                        onChange={(val) =>
-                          setMontoPenalidad(typeof val === "number" ? val : parseFloat(String(val)) || 0)
-                        }
-                        min={0}
-                        decimalScale={2}
-                        hideControls
-                        size="xs"
-                        radius="lg"
-                        w={120}
-                        classNames={{
-                          input: "bg-zinc-950 border-yellow-700/50 text-yellow-300 font-mono font-bold h-7 text-right text-xs",
-                          label: "text-yellow.5 mb-1 font-medium text-[10px] ml-0 text-right block",
-                        }}
-                      />
-                    </Stack>
-
-                    <Stack gap={2}>
-                      <Text fz={10} c="cyan.4" tt="uppercase" fw={600}>
-                        Flete:
-                      </Text>
-                      <NumberInput
-                        value={montoFlete}
-                        onChange={(val) =>
-                          setMontoFlete(typeof val === "number" ? val : parseFloat(String(val)) || 0)
-                        }
-                        min={0}
-                        decimalScale={2}
-                        hideControls
-                        size="xs"
-                        radius="lg"
-                        w={120}
-                        classNames={{
-                          input: "bg-zinc-950 border-cyan-700/50 text-cyan-300 font-mono font-bold h-7 text-right text-xs",
-                          label: "text-cyan.5 mb-1 font-medium text-[10px] ml-0 text-right block",
-                        }}
-                      />
-                    </Stack>
-
                     <Stack gap={2} align="end">
                       <Text fz={10} c="emerald.4" tt="uppercase" fw={700}>
                         Total Valorización:

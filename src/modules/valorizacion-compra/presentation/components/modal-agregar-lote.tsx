@@ -19,78 +19,34 @@ import {
   IconCheck,
   IconFlask,
   IconInfoCircle,
-  IconAlertTriangle,
+  IconCalendar,
 } from "@tabler/icons-react";
 import { ElementoQuimicoValorizacion } from "../../../../shared/enums/_generic/elemento-quimico-valorizacion";
 import { AuxService } from "../../../../service/auxiliar.service";
+import { ValorizacionCompraService } from "../../service/valorizacion-compra.service";
 import { useNotify } from "../../../../hooks/useNotify";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
+import { CustomDatePicker } from "../../../../presentation/utils/date-picker-input";
 import {
+  MAX_ELEMENTOS_POR_PROPUESTA,
   MAX_LOTES_POR_PROPUESTA,
   MENSAJE_MAX_LOTES,
 } from "../utils/valorizacion-limites.utils";
+import {
+  FACTOR_POR_DEFECTO,
+  calcularEconomiaComercial,
+  fmtFechaCorta,
+  toNumero,
+} from "../utils/valorizacion-calculo.utils";
 import type { REQ_ValorizacionDetalleItem } from "../../service/valorizacion-compra.requests";
-import type { RES_ValorizacionCompraDetalle } from "../../service/valorizacion-compra.responses";
-
-export interface GrupoAnalisisLote {
-  id: number;
-  nombre: string;
-  numero_correlativo: number;
-  ley_oro_cierre: number;
-  ley_plata_cierre: number;
-  ley_humedad_cierre: number;
-  ley_recuperacion_cierre: number;
-  tiene_propuesta_oro?: boolean;
-  tiene_propuesta_plata?: boolean;
-}
-
-export interface CondicionComercialItem {
-  id: number;
-  elemento_quimico: string;
-  ley_inicio: number;
-  ley_fin: number;
-  recuperacion: number;
-  maquila: number;
-  consumo: number;
-  riesgo_comercial?: number;
-}
-
-interface LoteDisponible {
-  id_lote_guia: number;
-  id_lote_mineral: number;
-  numero_correlativo: number | null;
-  correlativo_lote: string;
-  grr: string;
-  grt: string;
-  fecha_en_planta: string;
-  tmh: number;
-  ley_humedad: number;
-  tms: number;
-  ley_oro: number;
-  ley_plata: number;
-  ley_recuperacion?: number;
-  id_grupo_analisis?: number | null;
-  grupos_analisis?: GrupoAnalisisLote[];
-  condiciones_comerciales?: CondicionComercialItem[];
-  es_valorizado_oro?: boolean;
-  es_valorizado_plata?: boolean;
-  con_valor_comercial?: boolean | null;
-  condicion_oro: {
-    id_condicion_comercial: number;
-    recuperacion: number;
-    maquila: number;
-    consumo: number;
-  } | null;
-  condicion_plata: {
-    id_condicion_comercial: number;
-    recuperacion: number;
-    maquila: number;
-    consumo: number;
-  } | null;
-}
+import type {
+  RES_GrupoAnalisisLote,
+  RES_LoteDisponibleValorizacion,
+  RES_ValorizacionCompraDetalle,
+} from "../../service/valorizacion-compra.responses";
 
 interface ExistingDetalleItem {
-  id_lote_guia: number;
+  id_lote_mineral: number;
   elemento_quimico: ElementoQuimicoValorizacion;
 }
 
@@ -107,6 +63,10 @@ interface Props {
   idValorizacionEdicion?: number;
   existingDetalles?: ExistingDetalleItem[];
   detalleEditar?: DetalleEditar | null;
+  presetLote?: {
+    idLoteMineral: number;
+    elemento: ElementoQuimicoValorizacion;
+  } | null;
   fechaHoraValorizacion?: string | null;
   onAgregarLote: (
     det: REQ_ValorizacionDetalleItem,
@@ -126,19 +86,9 @@ const fieldClasses = {
   description: "text-zinc-500 text-[10px] mt-0.5",
 };
 
-/** Factor de conversión por defecto (USD/oz -> PEN/oz). */
-const FACTOR_POR_DEFECTO = 1.1023;
-
-/**
- * Convierte el valor de un NumberInput a número, respetando el 0.
- * `parseFloat(x) || def` convertía un factor 0 en el valor por defecto.
- */
-const toNumero = (valor: number | string, porDefecto: number): number => {
-  if (typeof valor === "number") {
-    return Number.isFinite(valor) ? valor : porDefecto;
-  }
-  const parseado = Number.parseFloat(String(valor).replace(",", "."));
-  return Number.isFinite(parseado) ? parseado : porDefecto;
+const toDateYmd = (date: Date): string => {
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
 export const ModalAgregarLote = ({
@@ -148,6 +98,7 @@ export const ModalAgregarLote = ({
   idValorizacionEdicion,
   existingDetalles = [],
   detalleEditar = null,
+  presetLote = null,
   fechaHoraValorizacion,
   onAgregarLote,
   onEditarLote,
@@ -155,13 +106,14 @@ export const ModalAgregarLote = ({
   const { notifyError, notifyWarning } = useNotify();
 
   const [loadingLotes, setLoadingLotes] = useState(false);
-  const [lotes, setLotes] = useState<LoteDisponible[]>([]);
+  const [lotes, setLotes] = useState<RES_LoteDisponibleValorizacion[]>([]);
 
-  const [selectedLoteGuiaId, setSelectedLoteGuiaId] = useState<string | null>(null);
+  const [selectedLoteId, setSelectedLoteId] = useState<string | null>(null);
   const [selectedGrupoAnalisisId, setSelectedGrupoAnalisisId] = useState<string | null>(null);
   const [elemento, setElemento] = useState<ElementoQuimicoValorizacion | null>(
     ElementoQuimicoValorizacion.Oro,
   );
+  const [fechaDocumento, setFechaDocumento] = useState<string | null>(null);
 
   const [leyOro, setLeyOro] = useState<number | string>(0);
   const [leyPlata, setLeyPlata] = useState<number | string>(0);
@@ -177,113 +129,134 @@ export const ModalAgregarLote = ({
   const [montoPenalidad, setMontoPenalidad] = useState<number | string>(0);
   const [montoFlete, setMontoFlete] = useState<number | string>(0);
 
-  // Lookup INTER (precio_elemento_quimico) por (elemento, fecha de valorización).
   const [precioEncontrado, setPrecioEncontrado] = useState<{
     id: number;
     inter: number;
     fecha: string;
   } | null>(null);
 
-  // La fecha proviene del padre (formato "YYYY-MM-DD HH:MM:SS" o "YYYY-MM-DD").
-  // Si por algún motivo llega null, el lookup del INTER queda deshabilitado.
   const fechaCorta = fechaHoraValorizacion?.split(" ")[0] ?? null;
 
   useEffect(() => {
     if (!opened) {
       setLotes([]);
-      setSelectedLoteGuiaId(null);
+      setSelectedLoteId(null);
       setSelectedGrupoAnalisisId(null);
+      setFechaDocumento(null);
       return;
     }
 
     if (!idProveedor) {
       setLotes([]);
-      setSelectedLoteGuiaId(null);
+      setSelectedLoteId(null);
       setSelectedGrupoAnalisisId(null);
       return;
     }
 
+    let cancelado = false;
+
     const cargar = async () => {
       setLoadingLotes(true);
       try {
-        const data = await AuxService.get_lotes_disponibles_valorizacion(
+        const data = await ValorizacionCompraService.listarLotesDisponibles(
           idProveedor,
           idValorizacionEdicion,
         );
-        // Excluir lotes ya valorizados para ambos elementos.
-        // En EDICIÓN no se excluye nada: hacen falta los grupos de análisis
-        // reales del lote para poder cambiar de grupo.
-        //
-        // Además se descartan los lotes SIN "valor comercial" definido
-        // (con_valor_comercial === null): deben clasificarse primero en el
-        // módulo de Cierre de Leyes ("Definir Valor Comercial").
+        if (cancelado) return;
+
         const disponibles = data.filter(
           (l) => l.con_valor_comercial !== null && l.con_valor_comercial !== undefined,
         );
+
         const disponiblesFinal = detalleEditar
           ? disponibles
           : disponibles.filter((l) => {
-              const tieneOro =
-                l.es_valorizado_oro ||
-                existingDetalles.some(
-                  (d) =>
-                    d.id_lote_guia === l.id_lote_guia &&
-                    d.elemento_quimico === ElementoQuimicoValorizacion.Oro,
-                );
-              const tienePlata =
-                l.es_valorizado_plata ||
-                existingDetalles.some(
-                  (d) =>
-                    d.id_lote_guia === l.id_lote_guia &&
-                    d.elemento_quimico === ElementoQuimicoValorizacion.Plata,
-                );
+              const tieneOro = existingDetalles.some(
+                (d) =>
+                  d.id_lote_mineral === l.id_lote_mineral &&
+                  d.elemento_quimico === ElementoQuimicoValorizacion.Oro,
+              );
+              const tienePlata = existingDetalles.some(
+                (d) =>
+                  d.id_lote_mineral === l.id_lote_mineral &&
+                  d.elemento_quimico === ElementoQuimicoValorizacion.Plata,
+              );
               return !(tieneOro && tienePlata);
             });
+
         setLotes(disponiblesFinal);
+
+        if (!detalleEditar && presetLote) {
+          setSelectedLoteId(String(presetLote.idLoteMineral));
+          setElemento(presetLote.elemento);
+        }
       } catch (err) {
-        notifyError(
-          err instanceof Error ? err.message : "Error al cargar lotes disponibles",
-        );
+        if (!cancelado) {
+          notifyError(
+            err instanceof Error ? err.message : "Error al cargar lotes disponibles",
+          );
+        }
       } finally {
-        setLoadingLotes(false);
+        if (!cancelado) {
+          setLoadingLotes(false);
+        }
       }
     };
 
-    cargar();
-  }, [opened, idProveedor, idValorizacionEdicion, existingDetalles, detalleEditar, notifyError]);
+    void cargar();
+
+    return () => {
+      cancelado = true;
+    };
+  }, [
+    opened,
+    idProveedor,
+    idValorizacionEdicion,
+    existingDetalles,
+    detalleEditar,
+    presetLote,
+    notifyError,
+  ]);
 
   useEffect(() => {
     if (!detalleEditar) return;
     const { req, display } = detalleEditar;
-    setSelectedLoteGuiaId(String(req.id_lote_guia));
+    setSelectedLoteId(String(req.id_lote_mineral));
     setElemento(req.elemento_quimico);
+    setFechaDocumento(req.fecha_documento ?? display.fecha_documento ?? null);
     setInter(req.inter);
     setDesInter(req.des_inter);
     setRecuperacion(req.recuperacion);
     setMaquila(req.maquila);
     setConsumo(req.consumo);
     setFactor(req.factor ?? FACTOR_POR_DEFECTO);
-    setMontoPenalidad(display.monto_penalidad ?? 0);
-    setMontoFlete(display.monto_flete ?? 0);
-    setSelectedGrupoAnalisisId(req.id_grupo_analisis ? String(req.id_grupo_analisis) : null);
-    setLeyOro(req.ley_oro_manual ?? (req.elemento_quimico === ElementoQuimicoValorizacion.Oro ? display.ley : 0));
-    setLeyPlata(req.ley_plata_manual ?? (req.elemento_quimico === ElementoQuimicoValorizacion.Plata ? display.ley : 0));
+    setMontoPenalidad(req.monto_penalidad ?? display.monto_penalidad ?? 0);
+    setMontoFlete(req.monto_flete ?? display.monto_flete ?? 0);
+    setSelectedGrupoAnalisisId(
+      req.id_grupo_analisis ? String(req.id_grupo_analisis) : null,
+    );
+    setLeyOro(
+      req.ley_oro_manual ??
+        (req.elemento_quimico === ElementoQuimicoValorizacion.Oro ? display.ley : 0),
+    );
+    setLeyPlata(
+      req.ley_plata_manual ??
+        (req.elemento_quimico === ElementoQuimicoValorizacion.Plata ? display.ley : 0),
+    );
     setLeyHumedad(req.ley_humedad_manual ?? display.ley_humedad);
     setLeyRecuperacion(req.ley_recuperacion_manual ?? 0);
-    // Preserva el id_valor_elemento_quimico del detalle para no romper el envio
     setPrecioEncontrado(
       display.id_valor_elemento_quimico
         ? {
-          id: display.id_valor_elemento_quimico,
-          inter: req.inter,
-          fecha: fechaHoraValorizacion?.split(" ")[0] ?? "",
-        }
+            id: display.id_valor_elemento_quimico,
+            inter: req.inter,
+            fecha: fechaHoraValorizacion?.split(" ")[0] ?? "",
+          }
         : null,
     );
   }, [detalleEditar, fechaHoraValorizacion]);
 
-  // Lookup del precio INTER por (elemento, fecha). No aplica en edicion.
-  // Se dispara cada vez que el modal se abre o cambian los parametros.
+  // Lookup del precio INTER por (elemento, fecha). No aplica en edición.
   useEffect(() => {
     if (!opened) return;
     if (detalleEditar) return;
@@ -294,14 +267,12 @@ export const ModalAgregarLote = ({
     }
 
     let cancelado = false;
-    console.log("[ModalAgregarLote] Buscar INTER:", { elemento: elemento, fecha: fechaCorta });
     AuxService.buscar_precio_elemento({
       elemento,
       fecha: fechaCorta,
     })
       .then((res) => {
         if (cancelado) return;
-        console.log("[ModalAgregarLote] Respuesta INTER:", res);
         if (res.success && res.data) {
           setPrecioEncontrado({
             id: res.data.id,
@@ -314,9 +285,8 @@ export const ModalAgregarLote = ({
           setInter(0);
         }
       })
-      .catch((err) => {
+      .catch(() => {
         if (cancelado) return;
-        console.error("[ModalAgregarLote] Error al buscar INTER:", err);
         setPrecioEncontrado(null);
         setInter(0);
       });
@@ -326,46 +296,51 @@ export const ModalAgregarLote = ({
     };
   }, [opened, elemento, fechaCorta, detalleEditar]);
 
-  const loteEnEdicion = useMemo<LoteDisponible | null>(() => {
+  const loteEnEdicion = useMemo<RES_LoteDisponibleValorizacion | null>(() => {
     if (!detalleEditar) return null;
     const { display, req } = detalleEditar;
     const esOro = display.elemento_quimico === ElementoQuimicoValorizacion.Oro;
     const condicion = req.id_condicion_comercial
       ? {
-        id_condicion_comercial: req.id_condicion_comercial,
-        recuperacion: display.recuperacion,
-        maquila: display.maquila,
-        consumo: display.consumo,
-      }
+          id_condicion_comercial: req.id_condicion_comercial,
+          recuperacion: display.recuperacion,
+          maquila: display.maquila,
+          consumo: display.consumo,
+        }
       : null;
+
     return {
-      id_lote_guia: display.id_lote_guia,
-      id_lote_mineral: 0,
+      id_lote_mineral: display.id_lote_mineral,
       numero_correlativo: display.numero_correlativo ?? null,
       correlativo_lote: display.lote_correlativo || "",
+      tiene_particion: false,
       grr: display.grr || "",
       grt: display.grt || "",
-      fecha_en_planta: display.fecha_ingreso || "",
+      fecha_en_planta: display.fecha_ingreso || null,
+      created_at: display.lote_created_at || display.fecha_ingreso || null,
+      fecha_muestreo: display.lote_fecha_muestreo || null,
       tmh: display.tmh,
       ley_humedad: display.ley_humedad,
       tms: display.tms,
       ley_oro: esOro ? display.ley : 0,
       ley_plata: !esOro ? display.ley : 0,
+      esta_valorizado: false,
+      con_valor_comercial: display.con_valor_comercial ?? true,
       id_grupo_analisis: req.id_grupo_analisis ?? display.id_grupo_analisis ?? null,
       grupos_analisis: req.id_grupo_analisis
         ? [
-          {
-            id: req.id_grupo_analisis,
-            nombre: display.grupo_analisis_nombre || "Grupo Asignado",
-            numero_correlativo: 1,
-            ley_oro_cierre: req.ley_oro_manual ?? (esOro ? display.ley : 0),
-            ley_plata_cierre: req.ley_plata_manual ?? (!esOro ? display.ley : 0),
-            ley_humedad_cierre: req.ley_humedad_manual ?? display.ley_humedad,
-            ley_recuperacion_cierre: req.ley_recuperacion_manual ?? 0,
-            tiene_propuesta_oro: false,
-            tiene_propuesta_plata: false,
-          },
-        ]
+            {
+              id: req.id_grupo_analisis,
+              nombre: display.grupo_analisis_nombre || "Grupo Asignado",
+              numero_correlativo: 1,
+              ley_oro_cierre: req.ley_oro_manual ?? (esOro ? display.ley : 0),
+              ley_plata_cierre: req.ley_plata_manual ?? (!esOro ? display.ley : 0),
+              ley_humedad_cierre: req.ley_humedad_manual ?? display.ley_humedad,
+              ley_recuperacion_cierre: req.ley_recuperacion_manual ?? 0,
+              tiene_propuesta_oro: false,
+              tiene_propuesta_plata: false,
+            },
+          ]
         : [],
       condicion_oro: esOro ? condicion : null,
       condicion_plata: !esOro ? condicion : null,
@@ -373,12 +348,29 @@ export const ModalAgregarLote = ({
   }, [detalleEditar]);
 
   const loteSeleccionado = useMemo(() => {
-    if (loteEnEdicion) return loteEnEdicion;
-    if (!selectedLoteGuiaId) return null;
-    return lotes.find((l) => String(l.id_lote_guia) === selectedLoteGuiaId) || null;
-  }, [selectedLoteGuiaId, lotes, loteEnEdicion]);
+    if (loteEnEdicion) {
+      const real = lotes.find(
+        (l) => l.id_lote_mineral === loteEnEdicion.id_lote_mineral,
+      );
+      if (real) {
+        return {
+          ...loteEnEdicion,
+          created_at: real.created_at ?? loteEnEdicion.created_at,
+          fecha_muestreo: real.fecha_muestreo ?? loteEnEdicion.fecha_muestreo,
+          condiciones_comerciales: real.condiciones_comerciales,
+          grupos_analisis:
+            real.grupos_analisis && real.grupos_analisis.length > 0
+              ? real.grupos_analisis
+              : loteEnEdicion.grupos_analisis,
+        };
+      }
+      return loteEnEdicion;
+    }
+    if (!selectedLoteId) return null;
+    return lotes.find((l) => String(l.id_lote_mineral) === selectedLoteId) || null;
+  }, [selectedLoteId, lotes, loteEnEdicion]);
 
-  // Precargar grupo de analisis y leyes al seleccionar lote
+  // Precargar grupo de análisis, leyes y fecha_documento sugerida al seleccionar lote
   useEffect(() => {
     if (detalleEditar) return;
     if (!loteSeleccionado) {
@@ -387,6 +379,7 @@ export const ModalAgregarLote = ({
       setLeyPlata(0);
       setLeyHumedad(0);
       setLeyRecuperacion(0);
+      setFechaDocumento(null);
       return;
     }
 
@@ -396,27 +389,28 @@ export const ModalAgregarLote = ({
       setSelectedGrupoAnalisisId(String(g.id));
       setLeyOro(g.ley_oro_cierre);
       setLeyPlata(g.ley_plata_cierre);
-      setLeyHumedad(g.ley_humedad_cierre > 0 ? g.ley_humedad_cierre : loteSeleccionado.ley_humedad);
+      setLeyHumedad(
+        g.ley_humedad_cierre > 0 ? g.ley_humedad_cierre : loteSeleccionado.ley_humedad,
+      );
       setLeyRecuperacion(g.ley_recuperacion_cierre || 0);
     } else {
       setSelectedGrupoAnalisisId(null);
       setLeyOro(loteSeleccionado.ley_oro || 0);
       setLeyPlata(loteSeleccionado.ley_plata || 0);
       setLeyHumedad(loteSeleccionado.ley_humedad || 0);
-      setLeyRecuperacion(0);
+      setLeyRecuperacion(loteSeleccionado.ley_recuperacion || 0);
     }
+
+    // Sugerencia inicial de fecha_documento: fecha de ingreso si existe
+    setFechaDocumento(loteSeleccionado.created_at ?? null);
   }, [loteSeleccionado, detalleEditar]);
 
-  // Grupos de análisis disponibles del lote.
-  // En EDICIÓN el `loteEnEdicion` expone un único grupo sintético (el que
-  // tenía el detalle), así que se recuperan los grupos REALES del lote para
-  // poder cambiar a otro.
-  const gruposDelLote = useMemo<GrupoAnalisisLote[]>(() => {
+  const gruposDelLote = useMemo<RES_GrupoAnalisisLote[]>(() => {
     const actuales = loteSeleccionado?.grupos_analisis ?? [];
     if (!detalleEditar) return actuales;
 
     const loteReal = lotes.find(
-      (l) => String(l.id_lote_guia) === String(detalleEditar.req.id_lote_guia),
+      (l) => l.id_lote_mineral === detalleEditar.req.id_lote_mineral,
     );
     const reales = loteReal?.grupos_analisis ?? [];
     if (reales.length === 0) return actuales;
@@ -430,15 +424,15 @@ export const ModalAgregarLote = ({
     const anterior = selectedGrupoAnalisisId;
     setSelectedGrupoAnalisisId(grupoIdStr);
     if (!grupoIdStr) return;
-    // En edición, si el grupo NO cambia, se conservan las leyes ajustadas a
-    // mano del detalle (no se reemplazan por las del grupo).
     if (detalleEditar && anterior === grupoIdStr) return;
     const g = gruposDelLote.find((item) => String(item.id) === grupoIdStr);
     if (g) {
       setLeyOro(g.ley_oro_cierre);
       setLeyPlata(g.ley_plata_cierre);
       setLeyHumedad(
-        g.ley_humedad_cierre > 0 ? g.ley_humedad_cierre : (loteSeleccionado?.ley_humedad ?? 0),
+        g.ley_humedad_cierre > 0
+          ? g.ley_humedad_cierre
+          : (loteSeleccionado?.ley_humedad ?? 0),
       );
       setLeyRecuperacion(g.ley_recuperacion_cierre || 0);
     }
@@ -451,17 +445,10 @@ export const ModalAgregarLote = ({
     }));
   }, [gruposDelLote]);
 
-  /**
-   * Cambiar el elemento (Oro <-> Plata) re-sincroniza las leyes con el grupo de
-   * análisis seleccionado: el ajuste manual hecho sobre el elemento anterior ya
-   * no aplica a este detalle.
-   */
   const handleSelectElemento = (valor: string | null) => {
     const nuevoElemento = valor as ElementoQuimicoValorizacion | null;
     if (!nuevoElemento || nuevoElemento === elemento) return;
-
     setElemento(nuevoElemento);
-
     const g = gruposDelLote.find(
       (item) => String(item.id) === selectedGrupoAnalisisId,
     );
@@ -478,7 +465,6 @@ export const ModalAgregarLote = ({
     );
   }, [selectedGrupoAnalisisId, gruposDelLote]);
 
-  // Opciones de elemento dinámicas según lo que ya se haya valorizado para el lote seleccionado
   const opcionesElementos = useMemo(() => {
     if (detalleEditar) {
       const label =
@@ -495,20 +481,16 @@ export const ModalAgregarLote = ({
       ];
     }
 
-    const tieneOro =
-      Boolean(loteSeleccionado.es_valorizado_oro) ||
-      existingDetalles.some(
-        (d) =>
-          d.id_lote_guia === loteSeleccionado.id_lote_guia &&
-          d.elemento_quimico === ElementoQuimicoValorizacion.Oro,
-      );
-    const tienePlata =
-      Boolean(loteSeleccionado.es_valorizado_plata) ||
-      existingDetalles.some(
-        (d) =>
-          d.id_lote_guia === loteSeleccionado.id_lote_guia &&
-          d.elemento_quimico === ElementoQuimicoValorizacion.Plata,
-      );
+    const tieneOro = existingDetalles.some(
+      (d) =>
+        d.id_lote_mineral === loteSeleccionado.id_lote_mineral &&
+        d.elemento_quimico === ElementoQuimicoValorizacion.Oro,
+    );
+    const tienePlata = existingDetalles.some(
+      (d) =>
+        d.id_lote_mineral === loteSeleccionado.id_lote_mineral &&
+        d.elemento_quimico === ElementoQuimicoValorizacion.Plata,
+    );
 
     const list = [];
     if (!tieneOro) {
@@ -520,25 +502,19 @@ export const ModalAgregarLote = ({
     return list;
   }, [loteSeleccionado, existingDetalles, detalleEditar]);
 
-  // Ajustar automáticamente el elemento seleccionado si ya tiene uno de los dos
   useEffect(() => {
-    if (detalleEditar) return;
-    if (!loteSeleccionado) return;
+    if (detalleEditar || !loteSeleccionado) return;
 
-    const tieneOro =
-      Boolean(loteSeleccionado.es_valorizado_oro) ||
-      existingDetalles.some(
-        (d) =>
-          d.id_lote_guia === loteSeleccionado.id_lote_guia &&
-          d.elemento_quimico === ElementoQuimicoValorizacion.Oro,
-      );
-    const tienePlata =
-      Boolean(loteSeleccionado.es_valorizado_plata) ||
-      existingDetalles.some(
-        (d) =>
-          d.id_lote_guia === loteSeleccionado.id_lote_guia &&
-          d.elemento_quimico === ElementoQuimicoValorizacion.Plata,
-      );
+    const tieneOro = existingDetalles.some(
+      (d) =>
+        d.id_lote_mineral === loteSeleccionado.id_lote_mineral &&
+        d.elemento_quimico === ElementoQuimicoValorizacion.Oro,
+    );
+    const tienePlata = existingDetalles.some(
+      (d) =>
+        d.id_lote_mineral === loteSeleccionado.id_lote_mineral &&
+        d.elemento_quimico === ElementoQuimicoValorizacion.Plata,
+    );
 
     if (tieneOro && !tienePlata) {
       setElemento(ElementoQuimicoValorizacion.Plata);
@@ -555,25 +531,26 @@ export const ModalAgregarLote = ({
   }, [loteSeleccionado, existingDetalles, elemento, detalleEditar]);
 
   const esOro = elemento === ElementoQuimicoValorizacion.Oro;
-  const numHum = typeof leyHumedad === "number" ? leyHumedad : parseFloat(String(leyHumedad)) || 0;
-  const numOro = typeof leyOro === "number" ? leyOro : parseFloat(String(leyOro)) || 0;
-  const numPlata = typeof leyPlata === "number" ? leyPlata : parseFloat(String(leyPlata)) || 0;
-  const numRecLey = typeof leyRecuperacion === "number" ? leyRecuperacion : parseFloat(String(leyRecuperacion)) || 0;
+  const numHum = toNumero(leyHumedad, 0);
+  const numOro = toNumero(leyOro, 0);
+  const numPlata = toNumero(leyPlata, 0);
+  const numRecLey = toNumero(leyRecuperacion, 0);
 
-  // Buscar dinámicamente la condición comercial correspondiente según elemento y ley actual
   const condicionActual = useMemo(() => {
     if (!loteSeleccionado || !elemento) return null;
-    const currentLey = elemento === ElementoQuimicoValorizacion.Oro ? numOro : numPlata;
+    const currentLey =
+      elemento === ElementoQuimicoValorizacion.Oro ? numOro : numPlata;
 
-    // 1. Buscar coincidencia exacta en las condiciones comerciales del proveedor por rango de ley
-    if (loteSeleccionado.condiciones_comerciales && loteSeleccionado.condiciones_comerciales.length > 0) {
+    if (
+      loteSeleccionado.condiciones_comerciales &&
+      loteSeleccionado.condiciones_comerciales.length > 0
+    ) {
       const match = loteSeleccionado.condiciones_comerciales.find((c) => {
         const matchElem = c.elemento_quimico === elemento;
-        const inicio = typeof c.ley_inicio === "number" ? c.ley_inicio : parseFloat(String(c.ley_inicio)) || 0;
-        const fin = typeof c.ley_fin === "number" ? c.ley_fin : parseFloat(String(c.ley_fin)) || 0;
+        const inicio = Number(c.ley_inicio) || 0;
+        const fin = Number(c.ley_fin) || 0;
         return matchElem && currentLey >= inicio && currentLey <= fin;
       });
-
       if (match) {
         return {
           id_condicion_comercial: match.id,
@@ -586,7 +563,6 @@ export const ModalAgregarLote = ({
       }
     }
 
-    // 2. Fallback a la condición precalculada para el elemento
     const fallback =
       elemento === ElementoQuimicoValorizacion.Oro
         ? loteSeleccionado.condicion_oro
@@ -603,7 +579,6 @@ export const ModalAgregarLote = ({
     return null;
   }, [loteSeleccionado, elemento, numOro, numPlata]);
 
-  // Precargar condiciones comerciales al cambiar lote, elemento o ley
   useEffect(() => {
     if (detalleEditar) return;
     if (!loteSeleccionado || !elemento) {
@@ -624,15 +599,12 @@ export const ModalAgregarLote = ({
     }
   }, [condicionActual, loteSeleccionado, elemento, detalleEditar]);
 
-  // Recuperación máxima que impone la condición comercial aplicada.
-  // En alta proviene de la condición que coincide con el rango de ley del lote;
-  // en edición se busca la condición ya aplicada al detalle por su id.
   const recuperacionMaxima = useMemo<number | null>(() => {
     if (detalleEditar) {
       const idCondicion = detalleEditar.req.id_condicion_comercial;
       if (!idCondicion) return null;
       const loteReal = lotes.find(
-        (l) => l.id_lote_guia === detalleEditar.req.id_lote_guia,
+        (l) => l.id_lote_mineral === detalleEditar.req.id_lote_mineral,
       );
       const condicion = loteReal?.condiciones_comerciales?.find(
         (c) => c.id === idCondicion,
@@ -643,10 +615,9 @@ export const ModalAgregarLote = ({
     return Number(condicionActual.recuperacion);
   }, [detalleEditar, lotes, condicionActual]);
 
-  // La recuperación nunca puede superar el máximo de la condición aplicada.
   const handleRecuperacionChange = (valor: number | string) => {
-    const numero = typeof valor === "number" ? valor : parseFloat(String(valor)) || 0;
-    if (recuperacionMaxima !== null && numero > recuperacionMaxima) {
+    const numero = toNumero(valor, 0);
+    if (recuperacionMaxima !== null && recuperacionMaxima > 0 && numero > recuperacionMaxima) {
       notifyWarning(
         `La recuperación no puede superar el máximo de la condición comercial (${recuperacionMaxima}%). Se ajustó al máximo permitido.`,
       );
@@ -658,89 +629,40 @@ export const ModalAgregarLote = ({
 
   const esSinValorComercial = loteSeleccionado?.con_valor_comercial === false;
 
-  /**
-   * Detecta si el elemento COMPLEMENTARIO del lote seleccionado (Oro <-> Plata)
-   * ya está valorizado en OTRA valorización.
-   *
-   * Regla de negocio: ambos elementos de un mismo lote deben valorizarse en la
-   * misma valorización (documento). Dentro de una misma valorización puede haber
-   * varias propuestas/versiones y ahí sí se permite repartirlos.
-   *
-   * `es_valorizado_oro` / `es_valorizado_plata` del endpoint de lotes disponibles
-   * se calculan sobre las valorizaciones VIVAS (Propuesta/Aprobado) excluyendo la
-   * propuesta que se está editando (mismo uuid_grupo), por lo que un "true"
-   * significa "está en otra valorización".
-   */
-  const elementoComplementarioEnOtraValorizacion = useMemo<{
-    elemento: ElementoQuimicoValorizacion;
-    correlativoLote: string;
-  } | null>(() => {
-    if (!loteSeleccionado || !elemento) return null;
-
-    const complementario =
-      elemento === ElementoQuimicoValorizacion.Oro
-        ? ElementoQuimicoValorizacion.Plata
-        : ElementoQuimicoValorizacion.Oro;
-
-    const complementarioValorizado =
-      elemento === ElementoQuimicoValorizacion.Oro
-        ? loteSeleccionado.es_valorizado_plata
-        : loteSeleccionado.es_valorizado_oro;
-
-    if (!complementarioValorizado) return null;
-
-    // Si el complementario ya está en los detalles de esta misma valorización
-    // (documento en construcción o propuesta que se está editando), está permitido.
-    const yaEnEstaValorizacion = existingDetalles.some(
-      (d) =>
-        d.id_lote_guia === loteSeleccionado.id_lote_guia &&
-        d.elemento_quimico === complementario,
-    );
-    if (yaEnEstaValorizacion) return null;
-
-    return {
-      elemento: complementario,
-      correlativoLote: loteSeleccionado.correlativo_lote,
-    };
-  }, [loteSeleccionado, elemento, existingDetalles]);
-
-  const tmsCalculado = useMemo(() => {
-    if (!loteSeleccionado) return 0;
-    return Number((loteSeleccionado.tmh * (1 - (numHum / 100))).toFixed(4));
-  }, [loteSeleccionado, numHum]);
-
   const ley = useMemo(() => {
     if (!loteSeleccionado || !elemento) return 0;
     return elemento === ElementoQuimicoValorizacion.Oro ? numOro : numPlata;
   }, [loteSeleccionado, elemento, numOro, numPlata]);
 
-  const ptn = useMemo(() => {
-    if (esSinValorComercial) return 0;
-
-    const numInter = toNumero(inter, 0);
-    const numDes = toNumero(desInter, 0);
-    const numRec = toNumero(recuperacion, 0);
-    const numMaq = toNumero(maquila, 0);
-    const numRea = toNumero(consumo, 0);
-    const numFac = toNumero(factor, FACTOR_POR_DEFECTO);
-
-    const res = ((numInter - numDes) * ley * (numRec / 100) - numMaq - numRea) * numFac;
-    return res;
-  }, [esSinValorComercial, inter, desInter, ley, recuperacion, maquila, consumo, factor]);
-
-  const numPen = typeof montoPenalidad === "number" ? montoPenalidad : parseFloat(String(montoPenalidad)) || 0;
-  const numFle = typeof montoFlete === "number" ? montoFlete : parseFloat(String(montoFlete)) || 0;
-  const descuentoTotal = numPen + numFle;
-
-  const subtotalSinDescuento = useMemo(() => {
-    if (!loteSeleccionado || esSinValorComercial) return 0;
-    return (ptn * tmsCalculado) / 1000;
-  }, [esSinValorComercial, ptn, loteSeleccionado, tmsCalculado]);
-
-  const totalItem = useMemo(() => {
-    if (esSinValorComercial) return 0;
-    return Math.max(0, subtotalSinDescuento - descuentoTotal);
-  }, [esSinValorComercial, subtotalSinDescuento, descuentoTotal]);
+  const calculo = useMemo(() => {
+    return calcularEconomiaComercial({
+      inter: toNumero(inter, 0),
+      desInter: toNumero(desInter, 0),
+      ley,
+      recuperacion: toNumero(recuperacion, 0),
+      maquila: toNumero(maquila, 0),
+      consumo: toNumero(consumo, 0),
+      montoPenalidad: toNumero(montoPenalidad, 0),
+      montoFlete: toNumero(montoFlete, 0),
+      factor: toNumero(factor, FACTOR_POR_DEFECTO),
+      pesoNetoKg: loteSeleccionado?.tmh ?? 0,
+      leyHumedad: numHum,
+      esSinValorComercial,
+    });
+  }, [
+    inter,
+    desInter,
+    ley,
+    recuperacion,
+    maquila,
+    consumo,
+    montoPenalidad,
+    montoFlete,
+    factor,
+    loteSeleccionado,
+    numHum,
+    esSinValorComercial,
+  ]);
 
   const handleAgregar = () => {
     if (!loteSeleccionado) {
@@ -751,24 +673,25 @@ export const ModalAgregarLote = ({
       notifyWarning("Debe seleccionar un elemento químico");
       return;
     }
-
-    // El lote no puede quedar repartido entre valorizaciones distintas:
-    // si el elemento complementario ya está en otra valorización, se rechaza.
-    if (elementoComplementarioEnOtraValorizacion) {
-      notifyWarning(
-        `El lote ${elementoComplementarioEnOtraValorizacion.correlativoLote} ya tiene el ${elementoComplementarioEnOtraValorizacion.elemento} en otra valorización. Ambos elementos (Oro y Plata) del mismo lote deben valorizarse en la misma valorización.`,
-      );
+    if (!selectedGrupoAnalisisId) {
+      notifyWarning("Debe seleccionar un grupo de análisis");
       return;
     }
 
-    // Validación de máximo 10 lotes únicos por propuesta (20 elementos)
-    const uniqueLotsCount = new Set(existingDetalles.map((d) => d.id_lote_guia)).size;
+    const uniqueLotsCount = new Set(existingDetalles.map((d) => d.id_lote_mineral)).size;
     const isEditingThisDetail = Boolean(
-      detalleEditar && detalleEditar.display.id_lote_guia === loteSeleccionado.id_lote_guia,
+      detalleEditar &&
+        detalleEditar.display.id_lote_mineral === loteSeleccionado.id_lote_mineral,
     );
     const isLotAlreadyInDetalles = existingDetalles.some(
-      (d) => d.id_lote_guia === loteSeleccionado.id_lote_guia,
+      (d) => d.id_lote_mineral === loteSeleccionado.id_lote_mineral,
     );
+
+    if (!isEditingThisDetail && existingDetalles.length >= MAX_ELEMENTOS_POR_PROPUESTA) {
+      notifyWarning(MENSAJE_MAX_LOTES);
+      return;
+    }
+
     if (
       !isEditingThisDetail &&
       !isLotAlreadyInDetalles &&
@@ -778,9 +701,9 @@ export const ModalAgregarLote = ({
       return;
     }
 
-    if (!esSinValorComercial && !precioEncontrado) {
+    if (!esSinValorComercial && !detalleEditar && !precioEncontrado) {
       notifyWarning(
-        `No se encontró precio INTER para ${elemento} en la fecha de la valorización. Verifique el registro en el encabezado del sistema.`,
+        `No se encontró precio INTER para ${elemento} en la fecha de la valorización.`,
       );
       return;
     }
@@ -790,29 +713,32 @@ export const ModalAgregarLote = ({
     const numDes = toNumero(desInter, 0);
     const numMaq = toNumero(maquila, 0);
     const numRea = toNumero(consumo, 0);
+    const numPen = toNumero(montoPenalidad, 0);
+    const numFle = toNumero(montoFlete, 0);
     const numFac = toNumero(factor, FACTOR_POR_DEFECTO);
-
     const cond = condicionActual;
 
     const reqItem: REQ_ValorizacionDetalleItem = {
-      id_lote_guia: loteSeleccionado.id_lote_guia,
+      id_lote_mineral: loteSeleccionado.id_lote_mineral,
       elemento_quimico: elemento,
-      id_grupo_analisis: selectedGrupoAnalisisId ? Number(selectedGrupoAnalisisId) : null,
-      id_condicion_comercial: esSinValorComercial ? null : (cond ? cond.id_condicion_comercial : null),
-      id_valor_elemento_quimico: esSinValorComercial ? null : (precioEncontrado?.id ?? null),
+      id_grupo_analisis: Number(selectedGrupoAnalisisId),
+      id_condicion_comercial: esSinValorComercial
+        ? null
+        : cond
+          ? cond.id_condicion_comercial
+          : null,
+      id_valor_elemento_quimico: esSinValorComercial
+        ? null
+        : (precioEncontrado?.id ?? null),
       inter: esSinValorComercial ? 0 : numInter,
       des_inter: esSinValorComercial ? 0 : numDes,
       recuperacion: esSinValorComercial ? 0 : numRec,
       maquila: esSinValorComercial ? 0 : numMaq,
       consumo: esSinValorComercial ? 0 : numRea,
-      // El factor capturado por el operador siempre se respeta: es editable
-      // aunque el lote no tenga valor comercial (en ese caso los importes son 0).
       factor: numFac,
-      monto_penalidad: numPen,
-      monto_flete: numFle,
-      // Se envían ambas leyes: el backend solo usa la del elemento valorizado
-      // (`ley_oro_manual` para Oro, `ley_plata_manual` para Plata), y la del
-      // otro elemento se necesita para reconstruir el grupo en modo edición.
+      monto_penalidad: esSinValorComercial ? 0 : numPen,
+      monto_flete: esSinValorComercial ? 0 : numFle,
+      fecha_documento: fechaDocumento,
       ley_oro_manual: numOro,
       ley_plata_manual: numPlata,
       ley_humedad_manual: numHum,
@@ -821,21 +747,33 @@ export const ModalAgregarLote = ({
 
     const displayItem: RES_ValorizacionCompraDetalle = {
       id: detalleEditar ? detalleEditar.display.id : 0,
-      id_valorizacion_compra: detalleEditar ? detalleEditar.display.id_valorizacion_compra : 0,
-      id_lote_guia: loteSeleccionado.id_lote_guia,
-      id_grupo_analisis: selectedGrupoAnalisisId ? Number(selectedGrupoAnalisisId) : null,
+      id_valorizacion_compra: detalleEditar
+        ? detalleEditar.display.id_valorizacion_compra
+        : 0,
+      id_lote_mineral: loteSeleccionado.id_lote_mineral,
+      id_grupo_analisis: Number(selectedGrupoAnalisisId),
       grupo_analisis_nombre: grupoSeleccionadoObj ? grupoSeleccionadoObj.nombre : null,
-      id_condicion_comercial: esSinValorComercial ? null : (cond ? cond.id_condicion_comercial : null),
-      id_valor_elemento_quimico: esSinValorComercial ? null : (precioEncontrado?.id ?? null),
+      id_condicion_comercial: esSinValorComercial
+        ? null
+        : cond
+          ? cond.id_condicion_comercial
+          : null,
+      id_valor_elemento_quimico: esSinValorComercial
+        ? null
+        : (precioEncontrado?.id ?? null),
       elemento_quimico: elemento,
       numero_correlativo: loteSeleccionado.numero_correlativo,
       lote_correlativo: loteSeleccionado.correlativo_lote,
+      con_valor_comercial: loteSeleccionado.con_valor_comercial,
       grr: loteSeleccionado.grr,
       grt: loteSeleccionado.grt,
-      fecha_ingreso: loteSeleccionado.fecha_en_planta,
+      fecha_ingreso: loteSeleccionado.fecha_en_planta ?? loteSeleccionado.created_at,
+      lote_created_at: loteSeleccionado.created_at,
+      lote_fecha_muestreo: loteSeleccionado.fecha_muestreo,
+      fecha_documento: fechaDocumento,
       tmh: loteSeleccionado.tmh,
       ley_humedad: numHum,
-      tms: tmsCalculado,
+      tms: calculo.tmsKg,
       ley,
       inter: esSinValorComercial ? 0 : numInter,
       des_inter: esSinValorComercial ? 0 : numDes,
@@ -843,12 +781,12 @@ export const ModalAgregarLote = ({
       maquila: esSinValorComercial ? 0 : numMaq,
       consumo: esSinValorComercial ? 0 : numRea,
       factor: numFac,
-      precio_por_tonelada: esSinValorComercial ? 0 : Number(ptn.toFixed(2)),
-      monto_penalidad: numPen,
-      monto_flete: numFle,
-      descuento: Number(descuentoTotal.toFixed(2)),
-      subtotal_sin_descuento: esSinValorComercial ? 0 : Number(subtotalSinDescuento.toFixed(2)),
-      subtotal: esSinValorComercial ? 0 : Number(totalItem.toFixed(2)),
+      precio_por_tonelada: Number(calculo.precioPorTonelada.toFixed(6)),
+      monto_penalidad: esSinValorComercial ? 0 : numPen,
+      monto_flete: esSinValorComercial ? 0 : numFle,
+      descuento: 0,
+      subtotal_sin_descuento: calculo.subtotalSinDescuento,
+      subtotal: calculo.subtotal,
     };
 
     if (detalleEditar) {
@@ -857,9 +795,9 @@ export const ModalAgregarLote = ({
       onAgregarLote(reqItem, displayItem);
     }
 
-    // reset campos y cerrar
-    setSelectedLoteGuiaId(null);
+    setSelectedLoteId(null);
     setSelectedGrupoAnalisisId(null);
+    setFechaDocumento(null);
     setInter(0);
     setDesInter(0);
     setFactor(FACTOR_POR_DEFECTO);
@@ -869,16 +807,13 @@ export const ModalAgregarLote = ({
     onClose();
   };
 
-  // El INTER se autocompleta con el precio INTER registrado (elemento + fecha de
-  // valorización), pero el operador puede ajustarlo para esta valorización.
-  // El ajuste es LOCAL: no se modifica el precio INTER registrado
-  // (tabla precio_elemento_quimico); queda en el detalle de la valorización.
-
   return (
     <ModalEstandar
       opened={opened}
       close={onClose}
-      title={detalleEditar ? "Editar Condiciones del Lote" : "Agregar Lote a Valorización"}
+      title={
+        detalleEditar ? "Editar Condiciones del Lote" : "Agregar Lote a Valorización"
+      }
       size="xl"
       validateClose
     >
@@ -889,34 +824,33 @@ export const ModalAgregarLote = ({
           aria-hidden="true"
           className="sr-only opacity-0 w-0 h-0 p-0 m-0 pointer-events-none absolute -z-50"
         />
+
         {/* Selección de Lote y Elemento */}
-        <Grid>
+        <Grid gutter="xs">
           <Grid.Col span={{ base: 12, sm: 8 }}>
             <Select
               label="Lote Disponible:"
               placeholder={loadingLotes ? "Cargando..." : "[Seleccione Lote]"}
-              disabled={loadingLotes || !!detalleEditar}
+              disabled={loadingLotes || Boolean(detalleEditar)}
               rightSection={loadingLotes ? <Loader size={16} /> : undefined}
               data={
                 detalleEditar
                   ? [
-                    {
-                      value: String(detalleEditar.display.id_lote_guia),
-                      label:
-                        detalleEditar.display.lote_correlativo ||
-                        "-",
-                    },
-                  ]
+                      {
+                        value: String(detalleEditar.display.id_lote_mineral),
+                        label: detalleEditar.display.lote_correlativo || "-",
+                      },
+                    ]
                   : lotes.map((l) => ({
-                    value: String(l.id_lote_guia),
-                    label:
-                      l.con_valor_comercial === false
-                        ? `${l.correlativo_lote} (Sin Valor Comercial)`
-                        : l.correlativo_lote,
-                  }))
+                      value: String(l.id_lote_mineral),
+                      label:
+                        l.con_valor_comercial === false
+                          ? `${l.correlativo_lote} (Sin Valor Comercial)`
+                          : l.correlativo_lote,
+                    }))
               }
-              value={selectedLoteGuiaId}
-              onChange={(val) => setSelectedLoteGuiaId(val)}
+              value={selectedLoteId}
+              onChange={(val) => setSelectedLoteId(val)}
               searchable
               size="xs"
               radius="lg"
@@ -927,7 +861,7 @@ export const ModalAgregarLote = ({
             <Select
               label="Elemento:"
               placeholder="[Seleccione]"
-              disabled={!!detalleEditar}
+              disabled={Boolean(detalleEditar)}
               data={opcionesElementos}
               value={elemento}
               onChange={handleSelectElemento}
@@ -938,41 +872,49 @@ export const ModalAgregarLote = ({
           </Grid.Col>
         </Grid>
 
-        {/* Card de Información del Lote Seleccionado (Sin Inputs Deshabilitados) */}
+        {/* Card de Información del Lote + Fecha Documento */}
         {loteSeleccionado ? (
-          <Paper p="sm" radius="md" bg="#18181b" className="border border-zinc-800/80 space-y-2">
-            <Group justify="space-between" align="center">
+          <Paper
+            p="sm"
+            radius="md"
+            bg="#18181b"
+            className="border border-zinc-800/80 space-y-2.5"
+          >
+            <Group justify="space-between" align="center" wrap="wrap" gap={6}>
               <Group gap={6}>
                 <IconFileText size={16} className="text-amber-400" />
                 <Text fw={700} fz="xs" c="white">
                   Lote: {loteSeleccionado.correlativo_lote}
                 </Text>
                 {esSinValorComercial && (
-                  <Badge variant="filled" color="red" size="xs">
+                  <Badge variant="filled" color="red" size="xs" radius="sm">
                     SIN VALOR COMERCIAL
                   </Badge>
                 )}
               </Group>
-              <Group gap={6}>
-                <Badge variant="outline" color="blue" size="xs">
-                  G.R.R: {loteSeleccionado.grr || "-"}
+              <Group gap={6} wrap="wrap">
+                <Badge variant="outline" color="blue" size="xs" radius="sm">
+                  G.R.R: {loteSeleccionado.grr || "—"}
                 </Badge>
-                <Badge variant="outline" color="indigo" size="xs">
-                  G.R.T: {loteSeleccionado.grt || "-"}
+                <Badge variant="outline" color="indigo" size="xs" radius="sm">
+                  G.R.T: {loteSeleccionado.grt || "—"}
                 </Badge>
-                <Badge variant="filled" color="dark" size="xs">
-                  {loteSeleccionado.fecha_en_planta ? loteSeleccionado.fecha_en_planta.split(" ")[0] : "-"}
+                <Badge variant="light" color="gray" size="xs" radius="sm">
+                  Ing: {fmtFechaCorta(loteSeleccionado.created_at)}
+                </Badge>
+                <Badge variant="light" color="violet" size="xs" radius="sm">
+                  Muest: {fmtFechaCorta(loteSeleccionado.fecha_muestreo)}
                 </Badge>
               </Group>
             </Group>
 
-            <Grid gutter="xs" pt={4}>
+            <Grid gutter="xs" pt={2}>
               <Grid.Col span={3}>
                 <Box p="xs" bg="#27272a" className="rounded-lg text-center border border-zinc-800">
                   <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
                     TMH (t)
                   </Text>
-                  <Text fz="xs" fw={700} c="cyan.3">
+                  <Text fz="xs" fw={700} c="cyan.3" className="font-mono">
                     {(loteSeleccionado.tmh / 1000).toFixed(3)}
                   </Text>
                 </Box>
@@ -980,9 +922,9 @@ export const ModalAgregarLote = ({
               <Grid.Col span={3}>
                 <Box p="xs" bg="#27272a" className="rounded-lg text-center border border-zinc-800">
                   <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                    % H2O
+                    % H₂O
                   </Text>
-                  <Text fz="xs" fw={700} c="amber.3">
+                  <Text fz="xs" fw={700} c="amber.3" className="font-mono">
                     {numHum.toFixed(2)}%
                   </Text>
                 </Box>
@@ -992,25 +934,85 @@ export const ModalAgregarLote = ({
                   <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
                     TMS (t)
                   </Text>
-                  <Text fz="xs" fw={700} c="emerald.3">
-                    {(tmsCalculado / 1000).toFixed(3)}
+                  <Text fz="xs" fw={700} c="emerald.3" className="font-mono">
+                    {calculo.tmsTon.toFixed(3)}
                   </Text>
                 </Box>
               </Grid.Col>
               <Grid.Col span={3}>
                 <Box p="xs" bg="#27272a" className="rounded-lg text-center border border-zinc-800">
                   <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                    Ley ({elemento})
+                    Ley ({esOro ? "Au" : "Ag"})
                   </Text>
-                  <Text fz="xs" fw={700} c="yellow.3">
+                  <Text fz="xs" fw={700} c="yellow.3" className="font-mono">
                     {ley.toFixed(3)} oz/tc
                   </Text>
                 </Box>
               </Grid.Col>
             </Grid>
+
+            {/* Selector de fecha_documento con 2 botones rápidos */}
+            <Grid gutter="xs" align="flex-end" pt={2}>
+              <Grid.Col span={{ base: 12, sm: 6 }}>
+                <CustomDatePicker
+                  label="Fecha Documento (Lote):"
+                  value={fechaDocumento ?? undefined}
+                  onChange={(d) => setFechaDocumento(d ? toDateYmd(d) : null)}
+                  placeholder="DD/MM/YYYY"
+                  size="xs"
+                  radius="lg"
+                  classNames={fieldClasses}
+                />
+              </Grid.Col>
+              <Grid.Col span={{ base: 12, sm: 6 }}>
+                <Group gap="xs" pb={2}>
+                  <Button
+                    size="xs"
+                    radius="lg"
+                    variant={
+                      fechaDocumento && fechaDocumento === loteSeleccionado.created_at
+                        ? "filled"
+                        : "light"
+                    }
+                    color="cyan"
+                    disabled={!loteSeleccionado.created_at}
+                    leftSection={<IconCalendar size={13} />}
+                    onClick={() =>
+                      loteSeleccionado.created_at &&
+                      setFechaDocumento(loteSeleccionado.created_at)
+                    }
+                  >
+                    Ingreso ({fmtFechaCorta(loteSeleccionado.created_at)})
+                  </Button>
+                  <Button
+                    size="xs"
+                    radius="lg"
+                    variant={
+                      fechaDocumento &&
+                      fechaDocumento === loteSeleccionado.fecha_muestreo
+                        ? "filled"
+                        : "light"
+                    }
+                    color="violet"
+                    disabled={!loteSeleccionado.fecha_muestreo}
+                    leftSection={<IconCalendar size={13} />}
+                    onClick={() =>
+                      loteSeleccionado.fecha_muestreo &&
+                      setFechaDocumento(loteSeleccionado.fecha_muestreo)
+                    }
+                  >
+                    Muestreo ({fmtFechaCorta(loteSeleccionado.fecha_muestreo)})
+                  </Button>
+                </Group>
+              </Grid.Col>
+            </Grid>
           </Paper>
         ) : (
-          <Box p="sm" bg="#18181b" className="rounded-lg border border-dashed border-zinc-800 text-center">
+          <Box
+            p="sm"
+            bg="#18181b"
+            className="rounded-lg border border-dashed border-zinc-800 text-center"
+          >
             <Text fz="xs" c="zinc.5">
               Seleccione un lote para visualizar su información y balances.
             </Text>
@@ -1019,7 +1021,12 @@ export const ModalAgregarLote = ({
 
         {/* Selector de Grupo de Análisis y Ajuste de Leyes */}
         {loteSeleccionado && (
-          <Paper p="sm" radius="md" bg="#18181b" className="border border-zinc-800/80 space-y-2.5">
+          <Paper
+            p="sm"
+            radius="md"
+            bg="#18181b"
+            className="border border-zinc-800/80 space-y-2.5"
+          >
             <Group justify="space-between" align="center">
               <Text fw={700} fz="xs" c="cyan.4" className="flex items-center gap-1.5">
                 <IconFlask size={16} /> Grupo de Análisis y Leyes
@@ -1042,9 +1049,8 @@ export const ModalAgregarLote = ({
                 icon={<IconInfoCircle size={16} />}
                 className="text-xs"
               >
-                Al cambiar el grupo de análisis, el grupo anterior queda libre
-                y el nuevo queda con propuesta: se bloqueará en el módulo de
-                Cierre de Leyes.
+                Al cambiar el grupo de análisis, el grupo anterior queda libre y el nuevo
+                queda con propuesta en Cierre de Leyes.
               </Alert>
             )}
 
@@ -1075,7 +1081,11 @@ export const ModalAgregarLote = ({
                   size="xs"
                   radius="lg"
                   hideControls
-                  rightSection={<Text fz={10} c="zinc.5" mr={6}>oz/tc</Text>}
+                  rightSection={
+                    <Text fz={10} c="zinc.5" mr={6}>
+                      oz/tc
+                    </Text>
+                  }
                   rightSectionWidth={46}
                   classNames={fieldClasses}
                 />
@@ -1091,42 +1101,29 @@ export const ModalAgregarLote = ({
               <IconCoins size={15} /> Condiciones Comerciales y Valorización
             </Text>
             {condicionActual ? (
-              <Badge color="teal" variant="light" size="xs">
-                {condicionActual.ley_inicio !== null && condicionActual.ley_fin !== null
+              <Badge color="teal" variant="light" size="xs" radius="sm">
+                {condicionActual.ley_inicio !== null &&
+                condicionActual.ley_fin !== null
                   ? `Condición: [${condicionActual.ley_inicio} - ${condicionActual.ley_fin} oz/tc] (Rec: ${condicionActual.recuperacion}%, Maq: $${condicionActual.maquila})`
                   : `Condición aplicada (Rec: ${condicionActual.recuperacion}%, Maq: $${condicionActual.maquila})`}
               </Badge>
             ) : (
-              <Badge color="zinc" variant="outline" size="xs">
+              <Badge color="zinc" variant="outline" size="xs" radius="sm">
                 Sin condición registrada para esta ley (valores manuales)
               </Badge>
             )}
           </Group>
 
-          {elementoComplementarioEnOtraValorizacion && (
-            <Alert
-              variant="light"
-              color="red"
-              icon={<IconAlertTriangle size={16} />}
-              className="text-xs my-2"
-            >
-              El lote {elementoComplementarioEnOtraValorizacion.correlativoLote} ya
-              tiene el {elementoComplementarioEnOtraValorizacion.elemento} en otra
-              valorización. Ambos elementos (Oro y Plata) del mismo lote deben
-              valorizarse en la misma valorización.
-            </Alert>
-          )}
-
           <Grid gutter="xs">
-            <Grid.Col span={{ base: 6, sm: 4 }}>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
               <NumberInput
                 label="INTER ($/oz):"
                 description={
                   esSinValorComercial
-                    ? "Lote sin valor comercial: no aplica precio internacional."
+                    ? "Sin valor comercial."
                     : precioEncontrado
-                      ? `Autocompletado con el precio INTER registrado (${precioEncontrado.fecha}). Puedes ajustarlo solo para esta valorización.`
-                      : "No se encontró precio INTER registrado para la fecha de valorización."
+                      ? `INTER (${precioEncontrado.fecha})`
+                      : "Sin INTER para la fecha."
                 }
                 value={inter}
                 onChange={(val) => setInter(val ?? 0)}
@@ -1135,13 +1132,17 @@ export const ModalAgregarLote = ({
                 size="xs"
                 radius="lg"
                 hideControls
-                rightSection={<Text fz={10} c="zinc.5" mr={6}>$/oz</Text>}
-                rightSectionWidth={44}
+                rightSection={
+                  <Text fz={10} c="zinc.5" mr={6}>
+                    $/oz
+                  </Text>
+                }
+                rightSectionWidth={42}
                 classNames={fieldClasses}
                 disabled={esSinValorComercial}
               />
             </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 4 }}>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
               <NumberInput
                 label="DES. INTER ($/oz):"
                 value={desInter}
@@ -1151,18 +1152,22 @@ export const ModalAgregarLote = ({
                 size="xs"
                 radius="lg"
                 hideControls
-                rightSection={<Text fz={10} c="zinc.5" mr={6}>$/oz</Text>}
-                rightSectionWidth={44}
+                rightSection={
+                  <Text fz={10} c="zinc.5" mr={6}>
+                    $/oz
+                  </Text>
+                }
+                rightSectionWidth={42}
                 classNames={fieldClasses}
                 disabled={esSinValorComercial}
               />
             </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 4 }}>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
               <NumberInput
                 label="RECUPERACIÓN (%):"
                 description={
-                  recuperacionMaxima !== null
-                    ? `Máximo según la condición: ${recuperacionMaxima.toFixed(3)}%`
+                  recuperacionMaxima !== null && recuperacionMaxima > 0
+                    ? `Máx: ${recuperacionMaxima.toFixed(2)}%`
                     : undefined
                 }
                 value={recuperacion}
@@ -1173,13 +1178,32 @@ export const ModalAgregarLote = ({
                 size="xs"
                 radius="lg"
                 hideControls
-                rightSection={<Text fz={10} c="zinc.5" mr={6}>%</Text>}
-                rightSectionWidth={34}
+                rightSection={
+                  <Text fz={10} c="zinc.5" mr={6}>
+                    %
+                  </Text>
+                }
+                rightSectionWidth={30}
                 classNames={fieldClasses}
                 disabled={esSinValorComercial}
               />
             </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 4 }}>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
+              <NumberInput
+                label="FACTOR:"
+                description="Default: 1.10231"
+                value={factor}
+                onChange={(val) => setFactor(val ?? FACTOR_POR_DEFECTO)}
+                min={0}
+                step={0.00001}
+                decimalScale={5}
+                size="xs"
+                radius="lg"
+                hideControls
+                classNames={fieldClasses}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
               <NumberInput
                 label="MAQUILA ($/tc):"
                 value={maquila}
@@ -1189,15 +1213,19 @@ export const ModalAgregarLote = ({
                 size="xs"
                 radius="lg"
                 hideControls
-                rightSection={<Text fz={10} c="zinc.5" mr={6}>$/tc</Text>}
-                rightSectionWidth={44}
+                rightSection={
+                  <Text fz={10} c="zinc.5" mr={6}>
+                    $/tc
+                  </Text>
+                }
+                rightSectionWidth={42}
                 classNames={fieldClasses}
                 disabled={esSinValorComercial}
               />
             </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 4 }}>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
               <NumberInput
-                label="REACT ($/tc):"
+                label="RC / REACT ($/tc):"
                 value={consumo}
                 onChange={(val) => setConsumo(val ?? 0)}
                 min={0}
@@ -1205,30 +1233,19 @@ export const ModalAgregarLote = ({
                 size="xs"
                 radius="lg"
                 hideControls
-                rightSection={<Text fz={10} c="zinc.5" mr={6}>$/tc</Text>}
-                rightSectionWidth={44}
+                rightSection={
+                  <Text fz={10} c="zinc.5" mr={6}>
+                    $/tc
+                  </Text>
+                }
+                rightSectionWidth={42}
                 classNames={fieldClasses}
                 disabled={esSinValorComercial}
               />
             </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 4 }}>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
               <NumberInput
-                label="FACTOR:"
-                description="Factor de conversión siempre editable."
-                value={factor}
-                onChange={(val) => setFactor(val ?? FACTOR_POR_DEFECTO)}
-                min={0}
-                step={0.0001}
-                decimalScale={4}
-                size="xs"
-                radius="lg"
-                hideControls
-                classNames={fieldClasses}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 4 }}>
-              <NumberInput
-                label="PENALIDAD ($):"
+                label="PENALIDAD ($/tc):"
                 value={montoPenalidad}
                 onChange={(val) => setMontoPenalidad(val ?? 0)}
                 min={0}
@@ -1236,15 +1253,19 @@ export const ModalAgregarLote = ({
                 size="xs"
                 radius="lg"
                 hideControls
-                rightSection={<Text fz={10} c="zinc.5" mr={6}>$</Text>}
-                rightSectionWidth={34}
+                rightSection={
+                  <Text fz={10} c="zinc.5" mr={6}>
+                    $/tc
+                  </Text>
+                }
+                rightSectionWidth={42}
                 classNames={fieldClasses}
                 disabled={esSinValorComercial}
               />
             </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 4 }}>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
               <NumberInput
-                label="FLETE ($):"
+                label="FLETE ($/tc):"
                 value={montoFlete}
                 onChange={(val) => setMontoFlete(val ?? 0)}
                 min={0}
@@ -1252,8 +1273,12 @@ export const ModalAgregarLote = ({
                 size="xs"
                 radius="lg"
                 hideControls
-                rightSection={<Text fz={10} c="zinc.5" mr={6}>$</Text>}
-                rightSectionWidth={34}
+                rightSection={
+                  <Text fz={10} c="zinc.5" mr={6}>
+                    $/tc
+                  </Text>
+                }
+                rightSectionWidth={42}
                 classNames={fieldClasses}
                 disabled={esSinValorComercial}
               />
@@ -1261,45 +1286,34 @@ export const ModalAgregarLote = ({
           </Grid>
         </Paper>
 
-        {/* Resumen Final Resultante */}
+        {/* Resumen en vivo con la fórmula oficial */}
         <Paper p="xs" radius="md" bg="#14532d/20" className="border border-emerald-800/60">
-          <Group justify="space-between" align="center" wrap="wrap">
-            <Stack gap={2}>
-              <Text fz={11} c="emerald.4" fw={600} tt="uppercase">
-                Precio * Tonelada:
+          <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+            <Stack gap={1}>
+              <Text fz={10} c="emerald.4" fw={700} tt="uppercase">
+                Precio / TMS (((Inter - Des) × Ley × Rec%) - Maq - RC - Pen - Flete) × Factor
               </Text>
-              <Text fz="sm" fw={700} c="white">
-                $ {ptn.toFixed(2)} / TN
+              <Text fz="sm" fw={800} c="white" className="font-mono">
+                $ {calculo.precioPorTonelada.toFixed(2)} / TMS
               </Text>
             </Stack>
 
             <Group gap="lg">
-              <Stack gap={2} align="end">
-                <Text fz={11} c="zinc.4" fw={600} tt="uppercase">
-                  Subtotal Sin Descuento:
+              <Stack gap={1} align="end">
+                <Text fz={10} c="zinc.4" fw={600} tt="uppercase">
+                  TMS
                 </Text>
-                <Text fz="sm" fw={700} c="zinc.2">
-                  $ {subtotalSinDescuento.toFixed(2)}
+                <Text fz="sm" fw={700} c="zinc.2" className="font-mono">
+                  {calculo.tmsTon.toFixed(3)} t
                 </Text>
               </Stack>
 
-              {descuentoTotal > 0 && (
-                <Stack gap={2} align="end">
-                  <Text fz={11} c="rose.4" fw={600} tt="uppercase">
-                    Descuentos (Pen + Fle):
-                  </Text>
-                  <Text fz="sm" fw={700} c="rose.3">
-                    -$ {descuentoTotal.toFixed(2)}
-                  </Text>
-                </Stack>
-              )}
-
-              <Stack gap={2} align="end">
-                <Text fz={11} c="emerald.4" fw={600} tt="uppercase">
-                  Subtotal Lote:
+              <Stack gap={1} align="end">
+                <Text fz={10} c="emerald.4" fw={700} tt="uppercase">
+                  Subtotal (Precio/TMS × TMS)
                 </Text>
-                <Text fz="md" fw={800} c="emerald.3">
-                  $ {totalItem.toFixed(2)}
+                <Text fz="md" fw={800} c="emerald.3" className="font-mono">
+                  $ {calculo.subtotal.toFixed(2)}
                 </Text>
               </Stack>
             </Group>
@@ -1317,7 +1331,11 @@ export const ModalAgregarLote = ({
             radius="lg"
             size="xs"
             leftSection={<IconCheck size={16} />}
-            disabled={!loteSeleccionado || (!esSinValorComercial && !detalleEditar && !precioEncontrado)}
+            disabled={
+              !loteSeleccionado ||
+              !selectedGrupoAnalisisId ||
+              (!esSinValorComercial && !detalleEditar && !precioEncontrado)
+            }
             className="bg-indigo-600 hover:bg-indigo-700 text-white"
           >
             {detalleEditar ? "Guardar Cambios" : "Agregar Lote"}

@@ -19,7 +19,8 @@ export const useRegistroDespacho = (
   onSuccess: (despacho: DespachoDetalle) => void,
 ) => {
   const { notifySuccess, notifyError } = useNotify();
-  const [idPlantaDestino, setIdPlantaDestino] = useState<number | null>(null);
+  const [idCliente, setIdCliente] = useState<number | null>(null);
+  const [idPuntoDestino, setIdPuntoDestino] = useState<number | null>(null);
   const [idEmpresa, setIdEmpresa] = useState<number | null>(null);
   const [items, setItems] = useState<ItemForm[]>(initialItems());
   const [loading, setLoading] = useState(false);
@@ -52,7 +53,8 @@ export const useRegistroDespacho = (
   );
 
   const reset = useCallback(() => {
-    setIdPlantaDestino(null);
+    setIdCliente(null);
+    setIdPuntoDestino(null);
     setIdEmpresa(null);
     setItems([]);
   }, []);
@@ -62,8 +64,8 @@ export const useRegistroDespacho = (
       return false;
     }
 
-    if (!idPlantaDestino) {
-      notifyError("Debe seleccionar la planta de destino.");
+    if (!idCliente) {
+      notifyError("Debe seleccionar el cliente.");
       return false;
     }
 
@@ -77,20 +79,6 @@ export const useRegistroDespacho = (
       return false;
     }
 
-    // Defensa: ningun item puede superar el peso actual disponible del lote/blending.
-    const excedidos = items.filter(
-      (it) =>
-        (it.id_lote_mineral !== null || it.id_blending !== null) &&
-        it.peso_maximo !== null &&
-        it.peso_tomado > it.peso_maximo,
-    );
-    if (excedidos.length > 0) {
-      notifyError(
-        `El peso tomado supera el peso disponible en ${excedidos.length} item(s). Revise los campos marcados en rojo.`,
-      );
-      return false;
-    }
-
     const payloadDetalles = items
       .filter((it) => (it.id_lote_mineral ?? null) || (it.id_blending ?? null))
       .map((it) => {
@@ -98,7 +86,7 @@ export const useRegistroDespacho = (
         return {
           id_lote_mineral: it.id_lote_mineral,
           id_blending: it.id_blending,
-          peso_tomado: it.peso_tomado,
+          peso_tomado: it.peso_maximo ?? it.peso_tomado,
           codigo_preliminar: cp === "" ? null : cp,
         };
       });
@@ -108,9 +96,14 @@ export const useRegistroDespacho = (
       return false;
     }
 
-    // Validacion defensiva frontend: codigo_preliminar <= 20 chars (VARCHAR(20)).
+    const sinPeso = payloadDetalles.filter((d) => d.peso_tomado <= 0);
+    if (sinPeso.length > 0) {
+      notifyError("Todos los items deben tener un peso neto válido mayor a 0.");
+      return false;
+    }
+
     const cpInvalidos = payloadDetalles.filter(
-      (d) => d.codigo_preliminar !== null && (d.codigo_preliminar as string).length > 20,
+      (d) => d.codigo_preliminar !== null && d.codigo_preliminar.length > 20,
     );
     if (cpInvalidos.length > 0) {
       notifyError(
@@ -120,7 +113,8 @@ export const useRegistroDespacho = (
     }
 
     const payload: CrearDespachoRequest = {
-      id_planta_destino: idPlantaDestino,
+      id_cliente: idCliente,
+      id_punto_destino: idPuntoDestino,
       id_empresa: idEmpresa,
       detalles: payloadDetalles,
     };
@@ -139,11 +133,13 @@ export const useRegistroDespacho = (
     } finally {
       setLoading(false);
     }
-  }, [idPlantaDestino, idEmpresa, items, notifyError, notifySuccess, onSuccess, reset]);
+  }, [loading, idCliente, idPuntoDestino, idEmpresa, items, notifyError, notifySuccess, onSuccess, reset]);
 
   return {
-    idPlantaDestino,
-    setIdPlantaDestino,
+    idCliente,
+    setIdCliente,
+    idPuntoDestino,
+    setIdPuntoDestino,
     idEmpresa,
     setIdEmpresa,
     items,

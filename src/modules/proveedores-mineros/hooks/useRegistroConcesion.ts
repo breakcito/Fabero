@@ -16,6 +16,7 @@ import type {
 export const useRegistroConcesion = (
   onSuccess: (nueva: RES_Concesion) => void,
   concesion?: RES_Concesion | null,
+  idProveedor?: number | null,
 ) => {
   const { notify } = useNotify();
   const [loading, setLoading] = useState(false);
@@ -35,6 +36,7 @@ export const useRegistroConcesion = (
     id_distrito: concesion?.id_distrito || 0,
     nombre: concesion?.nombre || "",
     codigo_reinfo: concesion?.codigo_reinfo || "",
+    id_proveedor: idProveedor ?? null,
   };
 
   const [form, setForm] = useState<DTO_CrearConcesion>(initialValues);
@@ -153,7 +155,10 @@ export const useRegistroConcesion = (
           notify({ type: "error", content: resp.message });
         }
       } else {
-        const resp = await ConcesionesService.crear_concesion(validation.data);
+        const resp = await ConcesionesService.crear_concesion({
+          ...validation.data,
+          id_proveedor: idProveedor ?? validation.data.id_proveedor ?? null,
+        });
         if (resp.success) {
           notify({ type: "success", content: resp.message });
           onSuccess(resp.data);

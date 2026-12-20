@@ -1,6 +1,5 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import type { MuestraExternaResponse } from "../../service/cierre-leyes.responses";
-import { decimalAPorcentaje } from "../utils/porcentaje";
 
 const OZT_TO_GRAMS = 34.2856;
 
@@ -126,9 +125,9 @@ export const ReporteMuestrasExternasPdf = ({
     { key: "codigo", flex: 15, label: "RC / Código Cliente", alt: false },
     { key: "fecha", flex: 12, label: "Fecha de Ingreso", alt: false },
     { key: "h2o", flex: 9, label: "% H2O aprox", alt: false },
-    { key: "au", flex: 11, label: "Ley Au (Onz/TC)", alt: true },
+    { key: "au", flex: 11, label: "Ley Au (oz/tc)", alt: true },
     { key: "auGr", flex: 12, label: "Ley Au (gramos)", alt: false },
-    { key: "ag", flex: 12, label: "Ley Ag (Onz/TC)", alt: true },
+    { key: "ag", flex: 12, label: "Ley Ag (oz/tc)", alt: true },
     { key: "agGr", flex: 12, label: "Ley Ag (gramos)", alt: false },
     { key: "recAu", flex: 11, label: "% REC. Au", alt: true },
   ];
@@ -150,7 +149,7 @@ export const ReporteMuestrasExternasPdf = ({
         : colKey === "fecha"
         ? fechaTexto
         : colKey === "h2o"
-        ? num(decimalAPorcentaje(leyHumedad), 2)
+        ? num(leyHumedad, 2)
         : colKey === "au"
         ? num(leyOro, 3)
         : colKey === "auGr"
@@ -160,7 +159,7 @@ export const ReporteMuestrasExternasPdf = ({
         : colKey === "agGr"
         ? num((leyPlata ?? 0) * OZT_TO_GRAMS, 3)
         : colKey === "recAu"
-        ? num(decimalAPorcentaje(leyRecuperacion), 2)
+        ? num(leyRecuperacion, 2)
         : "";
     return <Text style={baseStyle}>{text}</Text>;
   };

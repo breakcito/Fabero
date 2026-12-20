@@ -1,6 +1,12 @@
 import { Text, Badge, Group, ActionIcon, Tooltip } from "@mantine/core";
-import { IconBan, IconBuildingSkyscraper, IconEye } from "@tabler/icons-react";
+import {
+  IconBan,
+  IconBuildingSkyscraper,
+  IconCircleCheck,
+  IconEye,
+} from "@tabler/icons-react";
 import { DataTableEstandar } from "../../../../presentation/utils/datatable-estandar";
+import { mostrarConfirmacion } from "../../../../presentation/utils/modal-confirmacion";
 import type {
   DespachoListItem,
 } from "../../service/programacion-despachos.responses";
@@ -12,7 +18,9 @@ interface Props {
   onRowClick?: (record: DespachoListItem) => void;
   onVerDetalle: (idDespacho: number) => void;
   onAnularDespacho: (idDespacho: number) => void;
+  onFinalizarDespacho: (idDespacho: number) => void;
   togglingIds: Record<number, boolean>;
+  finalizandoIds: Record<number, boolean>;
 }
 
 const formatFecha = (fechaStr: string | null | undefined) => {
@@ -33,7 +41,9 @@ export const TablaDespachos = ({
   onRowClick,
   onVerDetalle,
   onAnularDespacho,
+  onFinalizarDespacho,
   togglingIds,
+  finalizandoIds,
 }: Props) => {
   return (
     <DataTableEstandar
@@ -54,18 +64,23 @@ export const TablaDespachos = ({
           ),
         },
         {
-          accessor: "planta_destino_razon_social",
-          title: "Planta Destino",
+          accessor: "cliente_razon_social",
+          title: "Cliente",
           width: 240,
           textAlign: "center",
           render: (r: DespachoListItem) => (
             <div className="flex flex-col items-center gap-0.5 w-full text-center">
               <Text size="sm" className="text-zinc-200" fw={500}>
-                {r.planta_destino_razon_social}
+                {r.cliente_razon_social}
               </Text>
               <Text size="xs" className="text-zinc-500">
-                {r.planta_destino_ruc}
+                {r.cliente_ruc}
               </Text>
+              {r.punto_destino_direccion && (
+                <Text size="11px" className="text-zinc-400 line-clamp-1">
+                  {r.punto_destino_direccion}
+                </Text>
+              )}
             </div>
           ),
         },
@@ -103,7 +118,7 @@ export const TablaDespachos = ({
                   Pendiente: <span className="text-amber-400">{formatNumber(pendiente, 3)} KG</span>
                 </Text>
                 <Text size="11px" className="text-emerald-400">
-                  Distribuido: {formatNumber(distribuido, 3)} KG
+                  Programado: {formatNumber(distribuido, 3)} KG
                 </Text>
               </div>
             );
@@ -111,8 +126,8 @@ export const TablaDespachos = ({
         },
         {
           accessor: "total_distribuciones",
-          title: "Distribuciones",
-          width: 130,
+          title: "Unidades",
+          width: 110,
           textAlign: "center",
           render: (r: DespachoListItem) => (
             <Badge color="indigo" variant="light" radius="md" size="sm">
@@ -139,23 +154,44 @@ export const TablaDespachos = ({
         {
           accessor: "es_anulado",
           title: "Estado",
-          width: 110,
+          width: 170,
           textAlign: "center",
-          render: (r: DespachoListItem) =>
-            r.es_anulado ? (
-              <Badge color="red" variant="light" radius="md" size="sm">
-                Anulado
-              </Badge>
-            ) : (
+          render: (r: DespachoListItem) => {
+            if (r.es_anulado) {
+              return (
+                <Badge color="red" variant="light" radius="md" size="sm">
+                  Anulado
+                </Badge>
+              );
+            }
+            if (r.esta_finalizado) {
+              return (
+                <div className="flex flex-col items-center gap-0.5">
+                  <Badge color="teal" variant="light" radius="md" size="sm">
+                    Finalizado
+                  </Badge>
+                  <Text size="10px" className="text-zinc-400">
+                    {r.empleado_fin_nombre ?? "—"}
+                  </Text>
+                  {r.fecha_hora_fin && (
+                    <Text size="10px" className="text-zinc-500 font-mono">
+                      {formatFecha(r.fecha_hora_fin)}
+                    </Text>
+                  )}
+                </div>
+              );
+            }
+            return (
               <Badge color="indigo" variant="light" radius="md" size="sm">
                 Activo
               </Badge>
-            ),
+            );
+          },
         },
         {
           accessor: "acciones",
           title: "Acciones",
-          width: 130,
+          width: 150,
           textAlign: "center",
           render: (r: DespachoListItem) => (
             <Group gap={6} justify="center" wrap="nowrap">
@@ -174,9 +210,41 @@ export const TablaDespachos = ({
                 label={
                   r.es_anulado
                     ? "El despacho está anulado"
-                    : (r.total_distribuciones ?? 0) === 0
-                    ? "No se puede anular sin distribuciones"
-                    : "Anular despacho"
+                    : r.esta_finalizado
+                      ? "El despacho ya fue finalizado"
+                      : "Finalizar Despacho"
+                }
+                withArrow
+              >
+                <ActionIcon
+                  variant="light"
+                  color="teal"
+                  radius="lg"
+                  size="md"
+                  disabled={r.es_anulado || r.esta_finalizado}
+                  loading={!!finalizandoIds[r.id]}
+                  onClick={() => {
+                    mostrarConfirmacion({
+                      title: "Finalizar Despacho",
+                      message: `¿Confirmas que deseas finalizar el despacho ${r.correlativo}? Esta acción registrará tu usuario como responsable del cierre.`,
+                      confirmLabel: "Finalizar Despacho",
+                      cancelLabel: "Cancelar",
+                      onConfirm: () => onFinalizarDespacho(r.id),
+                    });
+                  }}
+                >
+                  <IconCircleCheck size={16} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip
+                label={
+                  r.es_anulado
+                    ? "El despacho está anulado"
+                    : r.esta_finalizado
+                      ? "No se puede anular un despacho finalizado"
+                      : (r.total_distribuciones ?? 0) === 0
+                        ? "No se puede anular sin unidades"
+                        : "Anular despacho"
                 }
                 withArrow
               >
@@ -185,7 +253,11 @@ export const TablaDespachos = ({
                   color="red"
                   radius="lg"
                   size="md"
-                  disabled={r.es_anulado || (r.total_distribuciones ?? 0) === 0}
+                  disabled={
+                    r.es_anulado ||
+                    r.esta_finalizado ||
+                    (r.total_distribuciones ?? 0) === 0
+                  }
                   loading={!!togglingIds[r.id]}
                   onClick={() => onAnularDespacho(r.id)}
                 >

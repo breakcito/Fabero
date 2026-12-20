@@ -4,12 +4,14 @@ import type { RES_Concesion } from "../service/concesiones.responses";
 
 interface RegistroConcesionProps {
   concesion?: RES_Concesion | null;
+  idProveedor?: number | null;
   onSuccess: (nueva: RES_Concesion) => void;
   onCancel: () => void;
 }
 
 export const RegistroConcesion = ({
   concesion,
+  idProveedor,
   onSuccess,
   onCancel,
 }: RegistroConcesionProps) => {
@@ -25,7 +27,7 @@ export const RegistroConcesion = ({
     loadingDistritos,
     handleDepartamentoChange,
     handleProvinciaChange,
-  } = useRegistroConcesion(onSuccess, concesion);
+  } = useRegistroConcesion(onSuccess, concesion, idProveedor);
 
   const fieldClasses = {
     input:

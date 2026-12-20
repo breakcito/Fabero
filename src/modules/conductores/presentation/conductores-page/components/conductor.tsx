@@ -1,12 +1,5 @@
-import {
-  Badge,
-  ActionIcon,
-  Tooltip,
-  Group,
-  Text,
-  ThemeIcon,
-} from "@mantine/core";
-import { IconPencil, IconPower, IconUser } from "@tabler/icons-react";
+import { Badge, ActionIcon, Tooltip, Group, Text } from "@mantine/core";
+import { IconPencil, IconPower } from "@tabler/icons-react";
 import { DataTableEstandar } from "../../../../../presentation/utils/datatable-estandar";
 import type { RES_Conductor } from "../../../service/conductores.responses";
 import { EstadoBase } from "../../../../../shared/enums/_generic/estado-base";
@@ -43,14 +36,9 @@ export const Conductor = ({
           title: "Conductor",
           width: 250,
           render: (r: RES_Conductor) => (
-            <Group gap="sm">
-              <ThemeIcon variant="light" color="indigo" radius="xl" size="lg">
-                <IconUser className="w-5 h-5" />
-              </ThemeIcon>
-              <Text size="sm" fw={500} className="text-zinc-200">
-                {r.nombre} {r.apellido}
-              </Text>
-            </Group>
+            <Text size="sm" fw={500}>
+              {r.nombre} {r.apellido}
+            </Text>
           ),
         },
         {

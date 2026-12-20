@@ -23,6 +23,8 @@ export const PlantasDestinoPage = () => {
     togglingIds,
     searchQuery,
     setSearchQuery,
+    filtroTipo,
+    setFiltroTipo,
     insertPlanta,
     updatePlanta,
     toggleEstado,
@@ -43,6 +45,8 @@ export const PlantasDestinoPage = () => {
           onOpenRegistro={() => setOpenRegistro(true)}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
+          filtroTipo={filtroTipo}
+          setFiltroTipo={setFiltroTipo}
         />
 
         <Planta

@@ -8,12 +8,18 @@ import type {
   DTO_PesoInicialParticion,
   DTO_PesoFinalParticion,
   DTO_ActualizarParticion,
+  DTO_ActualizarTipoIngreso,
+  DTO_AgregarCargaDespacho,
+  DTO_PesoTaraDespacho,
+  DTO_PesoBrutoDespacho,
 } from "./recepcion-mineral.requests";
 import type {
   RecepcionMineralResponse,
   RES_LoteMineral,
   RES_ParticionBalanza,
   RES_LotePadreParticionado,
+  RES_DespachoDisponible,
+  RES_DistribucionDetalleBalanza,
 } from "./recepcion-mineral.responses";
 import type { RES_TicketBalanzaData } from "../../../service/responses/ticket-balanza";
 import type { IRespuesta } from "../../../shared/interfaces/_response";
@@ -90,6 +96,64 @@ export const RecepcionMineralService = {
   },
 
   /**
+   * Asignar o cambiar tipo_ingreso (y despacho si aplica).
+   */
+  actualizar_tipo_ingreso: async (
+    id: number,
+    dto: DTO_ActualizarTipoIngreso
+  ): Promise<RecepcionMineralResponse> => {
+    const response = await api.put(`${PATH}/${id}/tipo-ingreso`, dto);
+    return unwrapApiResponse<RecepcionMineralResponse>(response);
+  },
+
+  /**
+   * Despachos disponibles (no anulados, no finalizados) con sus detalles.
+   */
+  get_despachos_disponibles: async (): Promise<RES_DespachoDisponible[]> => {
+    const response = await api.get(`${PATH}/despachos-disponibles`);
+    return unwrapApiResponse<RES_DespachoDisponible[]>(response) ?? [];
+  },
+
+  /**
+   * Agregar una carga de despacho (`distribucion_detalle`) a una unidad en balanza.
+   */
+  agregar_carga_despacho: async (
+    idRecepcionUnidad: number,
+    dto: DTO_AgregarCargaDespacho
+  ): Promise<RES_DistribucionDetalleBalanza> => {
+    const response = await api.post(`${PATH}/${idRecepcionUnidad}/despacho/cargas`, dto);
+    return unwrapApiResponse<RES_DistribucionDetalleBalanza>(response);
+  },
+
+  /**
+   * Registrar y confirmar peso tara de una carga de despacho.
+   */
+  registrar_peso_tara_despacho: async (
+    idDetalle: number,
+    dto: DTO_PesoTaraDespacho
+  ): Promise<RES_DistribucionDetalleBalanza> => {
+    const response = await api.post(
+      `${PATH}/distribuciones-detalles/${idDetalle}/peso-tara`,
+      dto
+    );
+    return unwrapApiResponse<RES_DistribucionDetalleBalanza>(response);
+  },
+
+  /**
+   * Registrar y confirmar peso bruto de una carga de despacho.
+   */
+  registrar_peso_bruto_despacho: async (
+    idDetalle: number,
+    dto: DTO_PesoBrutoDespacho
+  ): Promise<RES_DistribucionDetalleBalanza> => {
+    const response = await api.post(
+      `${PATH}/distribuciones-detalles/${idDetalle}/peso-bruto`,
+      dto
+    );
+    return unwrapApiResponse<RES_DistribucionDetalleBalanza>(response);
+  },
+
+  /**
    * Validar y actualizar un campo específico paso a paso (datos de la unidad)
    */
   validar_campo: async (
@@ -153,9 +217,11 @@ export const RecepcionMineralService = {
     if (dto.id_proveedor_minero !== null && dto.id_proveedor_minero !== undefined) {
       formData.append("id_proveedor_minero", String(dto.id_proveedor_minero));
     }
-    if (dto.id_zona_origen !== null && dto.id_zona_origen !== undefined) {
-      formData.append("id_zona_origen", String(dto.id_zona_origen));
+    if (dto.id_punto_origen !== null && dto.id_punto_origen !== undefined) {
+      formData.append("id_punto_origen", String(dto.id_punto_origen));
     }
+    appendIfPresent(formData, "guia_remitente", dto.guia_remitente);
+    appendIfPresent(formData, "guia_transportista", dto.guia_transportista);
     formData.append("numero_contacto", dto.numero_contacto || "");
     if (dto.tipo_producto !== null && dto.tipo_producto !== undefined) {
       formData.append("tipo_producto", dto.tipo_producto);
@@ -195,9 +261,11 @@ export const RecepcionMineralService = {
     if (dto.id_proveedor_minero !== null && dto.id_proveedor_minero !== undefined) {
       formData.append("id_proveedor_minero", String(dto.id_proveedor_minero));
     }
-    if (dto.id_zona_origen !== null && dto.id_zona_origen !== undefined) {
-      formData.append("id_zona_origen", String(dto.id_zona_origen));
+    if (dto.id_punto_origen !== null && dto.id_punto_origen !== undefined) {
+      formData.append("id_punto_origen", String(dto.id_punto_origen));
     }
+    appendIfPresent(formData, "guia_remitente", dto.guia_remitente);
+    appendIfPresent(formData, "guia_transportista", dto.guia_transportista);
     if (dto.numero_contacto !== undefined) {
       formData.append("numero_contacto", dto.numero_contacto);
     }
@@ -259,9 +327,11 @@ export const RecepcionMineralService = {
     if (dto.id_proveedor_minero !== null && dto.id_proveedor_minero !== undefined) {
       formData.append("id_proveedor_minero", String(dto.id_proveedor_minero));
     }
-    if (dto.id_zona_origen !== null && dto.id_zona_origen !== undefined) {
-      formData.append("id_zona_origen", String(dto.id_zona_origen));
+    if (dto.id_punto_origen !== null && dto.id_punto_origen !== undefined) {
+      formData.append("id_punto_origen", String(dto.id_punto_origen));
     }
+    appendIfPresent(formData, "guia_remitente", dto.guia_remitente);
+    appendIfPresent(formData, "guia_transportista", dto.guia_transportista);
     if (dto.numero_contacto !== undefined) {
       formData.append("numero_contacto", dto.numero_contacto);
     }
@@ -412,7 +482,7 @@ export const RecepcionMineralService = {
     appendIfPresent(formData, "peso_inicial", dto.peso_inicial);
     appendIfPresent(formData, "peso_final", dto.peso_final);
     appendIfPresent(formData, "id_proveedor_minero", dto.id_proveedor_minero);
-    appendIfPresent(formData, "id_zona_origen", dto.id_zona_origen);
+    appendIfPresent(formData, "id_punto_origen", dto.id_punto_origen);
     appendIfPresent(formData, "tipo_producto", dto.tipo_producto);
     appendIfPresent(formData, "tipo_mineral", dto.tipo_mineral);
     appendIfPresent(formData, "motivo", dto.motivo);
@@ -465,7 +535,9 @@ export const RecepcionMineralService = {
     // Campos no-peso (cascada al lote padre). Solo se envían si tienen valor
     // para no sobrescribir con null datos que el operador no tocó.
     appendIfPresent(formData, "id_proveedor_minero", dto.id_proveedor_minero);
-    appendIfPresent(formData, "id_zona_origen", dto.id_zona_origen);
+    appendIfPresent(formData, "id_punto_origen", dto.id_punto_origen);
+    appendIfPresent(formData, "guia_remitente", dto.guia_remitente);
+    appendIfPresent(formData, "guia_transportista", dto.guia_transportista);
     appendIfPresent(formData, "numero_contacto", dto.numero_contacto);
     appendIfPresent(formData, "tipo_producto", dto.tipo_producto);
     appendIfPresent(formData, "tipo_mineral", dto.tipo_mineral);
@@ -500,7 +572,9 @@ export const RecepcionMineralService = {
       });
     }
     appendIfPresent(formData, "id_proveedor_minero", dto.id_proveedor_minero);
-    appendIfPresent(formData, "id_zona_origen", dto.id_zona_origen);
+    appendIfPresent(formData, "id_punto_origen", dto.id_punto_origen);
+    appendIfPresent(formData, "guia_remitente", dto.guia_remitente);
+    appendIfPresent(formData, "guia_transportista", dto.guia_transportista);
     appendIfPresent(formData, "numero_contacto", dto.numero_contacto);
     appendIfPresent(formData, "tipo_producto", dto.tipo_producto);
     appendIfPresent(formData, "tipo_mineral", dto.tipo_mineral);

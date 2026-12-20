@@ -337,6 +337,8 @@ export const CierreLeyesPage = () => {
               onCargarMuestrasAsociadas={ctrl.cargarMuestrasAsociadas}
               onConfirmarLote={ctrl.confirmarLote}
               confirmandoLote={ctrl.confirmandoLote}
+              onActualizarFechaMuestreo={ctrl.actualizarFechaMuestreo}
+              actualizandoFechaMuestreo={ctrl.actualizandoFechaMuestreo}
               onAsociarMuestrasMultiples={ctrl.asociarMuestrasMultiplesAGrupo}
               onAsociarAGrupo={ctrl.asociarMuestraAGrupo}
               gruposSeleccionados={gruposSeleccionados}

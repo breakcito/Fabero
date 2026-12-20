@@ -15,6 +15,9 @@ interface CellInputProps {
   onViewLog?: () => void;
   /** Oculta el botón de confirmar. Usado en la tabla de muestras externas y columnas de humedad/recuperación. */
   hideCheckbox?: boolean;
+  /** Límites opcionales de validación numérica antes de guardar (p. ej. 0–100 para porcentajes). */
+  min?: number;
+  max?: number;
 }
 
 export const CellInput = ({
@@ -27,6 +30,8 @@ export const CellInput = ({
   logCambios,
   onViewLog,
   hideCheckbox,
+  min,
+  max,
 }: CellInputProps) => {
   const { notifyWarning } = useNotify();
 
@@ -52,6 +57,16 @@ export const CellInput = ({
     if (saving) return;
     const numericVal = parseFloat(val);
     if (!isNaN(numericVal)) {
+      if (min !== undefined && numericVal < min) {
+        notifyWarning(`El valor no puede ser menor a ${min}.`);
+        setVal(initialValue > 0 ? initialValue.toString() : "");
+        return;
+      }
+      if (max !== undefined && numericVal > max) {
+        notifyWarning(`El valor no puede ser mayor a ${max}.`);
+        setVal(initialValue > 0 ? initialValue.toString() : "");
+        return;
+      }
       if (numericVal !== initialValue) {
         const newChecked = hideCheckbox ? false : checked;
         if (!hideCheckbox && numericVal <= 0 && checked) {
@@ -114,6 +129,8 @@ export const CellInput = ({
       <input
         type="number"
         step="any"
+        min={min}
+        max={max}
         disabled={disabled || saving}
         value={val}
         onChange={(e) => setVal(e.target.value)}

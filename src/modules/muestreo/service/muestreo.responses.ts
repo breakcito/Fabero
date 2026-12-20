@@ -49,13 +49,14 @@ export interface RES_LoteMuestreo {
   particionado_desde_balanza: boolean;
   id_recepcion_unidad: number | null;
   id_proveedor_minero: number | null;
-  id_zona_origen: number | null;
+  id_punto_origen: number | null;
+  fecha_muestreo?: string | null;
   created_at: string;
   fecha_hora_ingreso: string | null;
   tipo_ingreso: string | null;
   vehiculo_placa: string | null;
   proveedor_razon_social: string | null;
-  zona_origen_nombre: string | null;
+  punto_origen_direccion: string | null;
   particiones: RES_ParticionMuestreo[];
   total_particiones: number;
   particiones_pendientes: number;

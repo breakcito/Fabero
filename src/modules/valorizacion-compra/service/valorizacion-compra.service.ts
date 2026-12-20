@@ -1,6 +1,9 @@
 import { api } from "../../../service/_api";
 import type { IRespuesta } from "../../../shared/interfaces/_response";
-import type { RES_ValorizacionCompra } from "./valorizacion-compra.responses";
+import type {
+  RES_LoteDisponibleValorizacion,
+  RES_ValorizacionCompra,
+} from "./valorizacion-compra.responses";
 import type {
   REQ_FiltroValorizaciones,
   REQ_CrearValorizacion,
@@ -22,6 +25,21 @@ export const ValorizacionCompraService = {
     return data;
   },
 
+  listarLotesDisponibles: async (
+    idProveedor: number,
+    idValorizacion?: number,
+  ): Promise<RES_LoteDisponibleValorizacion[]> => {
+    const params: Record<string, number> = { id_proveedor: idProveedor };
+    if (idValorizacion) {
+      params.id_valorizacion = idValorizacion;
+    }
+    const { data } = await api.get<RES_LoteDisponibleValorizacion[]>(
+      "/aux/lotes-disponibles-valorizacion",
+      { params },
+    );
+    return Array.isArray(data) ? data : [];
+  },
+
   obtenerValorizacion: async (
     id: number,
   ): Promise<IRespuesta<RES_ValorizacionCompra>> => {
@@ -36,6 +54,9 @@ export const ValorizacionCompraService = {
   ): Promise<IRespuesta<RES_ValorizacionCompra>> => {
     const formData = new FormData();
     formData.append("id_proveedor_minero", String(payload.id_proveedor_minero));
+    if (payload.id_contacto_proveedor != null) {
+      formData.append("id_contacto_proveedor", String(payload.id_contacto_proveedor));
+    }
     formData.append("id_concesion", String(payload.id_concesion));
     if (payload.id_cuenta_bancaria != null) {
       formData.append("id_cuenta_bancaria", String(payload.id_cuenta_bancaria));
@@ -87,6 +108,9 @@ export const ValorizacionCompraService = {
   ): Promise<IRespuesta<RES_ValorizacionCompra>> => {
     const formData = new FormData();
     formData.append("_method", "PUT");
+    if (payload.id_contacto_proveedor != null) {
+      formData.append("id_contacto_proveedor", String(payload.id_contacto_proveedor));
+    }
     formData.append("id_concesion", String(payload.id_concesion));
     if (payload.id_cuenta_bancaria != null) {
       formData.append("id_cuenta_bancaria", String(payload.id_cuenta_bancaria));

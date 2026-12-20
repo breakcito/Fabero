@@ -104,9 +104,7 @@ export const ModalAgregarMuestra = ({
       id_proveedor: Number(idProveedor),
       proveedor_nombre: proveedorObj?.razon_social,
       fecha: fechaFormateada,
-      // El borrador guarda humedad y recuperación en DECIMAL (la conversión
-      // desde el porcentaje ocurre en el formulario del ítem), así que el
-      // payload viaja en el mismo formato que usa el API.
+      // Humedad y recuperación viajan en porcentaje (0–100); oro y plata en oz/tc.
       analisis: analisisItems.map((it) => ({
         id_laboratorio: it.id_laboratorio,
         asumido_por: it.asumido_por,

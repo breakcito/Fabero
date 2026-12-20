@@ -9,7 +9,7 @@ import { EmpresaTransporte } from "./components/empresa-transporte";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 
 export const EmpresasTransportePage = () => {
-  useTitlePage("Empresas de Transporte");
+  useTitlePage("Transportistas");
 
   const {
     empresas,
@@ -23,7 +23,8 @@ export const EmpresasTransportePage = () => {
   } = useEmpresasTransporte();
 
   const [openRegistro, setOpenRegistro] = useState(false);
-  const [empresaAEditar, setEmpresaAEditar] = useState<EmpresaTransporteResponse | null>(null);
+  const [empresaAEditar, setEmpresaAEditar] =
+    useState<EmpresaTransporteResponse | null>(null);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -64,7 +65,11 @@ export const EmpresasTransportePage = () => {
       <ModalEstandar
         opened={!!empresaAEditar}
         close={() => setEmpresaAEditar(null)}
-        title={empresaAEditar ? `Editar Empresa de Transporte: ${empresaAEditar.razon_social}` : ""}
+        title={
+          empresaAEditar
+            ? `Editar Empresa de Transporte: ${empresaAEditar.razon_social}`
+            : ""
+        }
         size="lg"
         validateClose
       >

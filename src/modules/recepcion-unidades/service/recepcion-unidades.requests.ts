@@ -1,19 +1,30 @@
 import type { IArchivo } from "../../../shared/interfaces/archivo";
 import type { IGuiaRecepcion } from "../../../shared/interfaces/guia-recepcion";
-import type { TipoIngreso } from "../../../shared/enums/_generic/tipo-ingreso";
 import type { EstadoSalida } from "../../../shared/enums/_generic/estado-salida";
+
+export type EmisorGuia = "Empresa" | "Proveedor" | "Cliente";
+export type MomentoGuia = "Entrada" | "Salida";
+
+/**
+ * Guía unificada (tabla `guia`) compatible con el contrato `IGuiaRecepcion`.
+ */
+export interface IGuiaUnificada extends IGuiaRecepcion {
+  id?: number | null;
+  momento?: MomentoGuia;
+  emisor?: EmisorGuia;
+  id_empresa_emisora?: number | null;
+  id_cliente_emisor?: number | null;
+  id_proveedor_emisor?: number | null;
+}
 
 /**
  * Registro de salida de una unidad.
- *
- * Las guías de salida tienen el mismo contrato que las de ingreso (una
- * entrada por proveedor) y se guardan en `recepcion_unidad.guias_salida`.
+ * Las guías de salida se persisten en la tabla unificada `guia` (`momento = 'Salida'`).
  */
 export interface DTO_RegistrarSalida {
   estado_salida: EstadoSalida | string;
   observacion_salida?: string;
-  guias_salida?: IGuiaRecepcion[];
-  /** Archivos nuevos de las guías de salida, indexados por proveedor. */
+  guias_salida?: IGuiaUnificada[];
   guias_archivos?: Record<
     number,
     { guia_remitente?: File; guia_transportista?: File }
@@ -31,11 +42,8 @@ export interface DTO_EditarObservacionEvidencias {
 
 /**
  * Edición de campos puntuales de una recepción de unidad.
- *
- * Solo se envía el grupo editado (vehículo, transportista o conductor). El
- * backend rechaza los campos que vinieron de una programación
- * (`campos_bloqueados`). El proveedor de la carga y las guías se editan por
- * sus propios endpoints.
+ * Permitido mientras `estado_pesaje === 'Sin Pesar'` y no existan lotes ni
+ * distribuciones pesados. `tipo_ingreso` nunca se modifica desde vigilancia.
  */
 export interface DTO_ActualizarCampos {
   campos: {
@@ -44,10 +52,14 @@ export interface DTO_ActualizarCampos {
     id_vehiculo_carreta?: number | null;
     id_empresa_transporte?: number | null;
     id_conductor?: number | null;
-    /** Fecha y hora de ingreso (YYYY-MM-DD HH:MM:SS). */
+    observacion?: string | null;
+    observacion_salida?: string | null;
+    estado_ingreso?: EstadoSalida | string | null;
+    estado_salida?: EstadoSalida | string | null;
     fecha_hora_ingreso?: string | null;
-    /** Fecha y hora de salida (YYYY-MM-DD HH:MM:SS). */
     fecha_hora_salida?: string | null;
+    proveedores?: number[];
+    clientes?: number[];
   };
   motivo?: string | null;
 }
@@ -58,31 +70,29 @@ export interface CrearRecepcionRequest {
   id_empresa_transporte: number;
   id_tipo_vehiculo?: number;
   id_conductor: number;
-  /** Proveedores de la carga (modelo nuevo). */
   proveedores?: number[];
-  /**
-   * Guías por proveedor (modelo nuevo). `id_proveedor = 0` significa
-   * "guía de la unidad": el proveedor se conoce con el registro de las
-   * cargas.
-   */
-  guias?: IGuiaRecepcion[];
-  /**
-   * Archivos nuevos de las guías, indexados por la posición que ocupa la
-   * guía dentro del array `guias`.
-   */
+  clientes?: number[];
+  guias?: IGuiaUnificada[];
   guias_archivos?: Record<
     number,
     { guia_remitente?: File; guia_transportista?: File }
   >;
-  /** Archivo de la guía remitente de la unidad (ingreso directo). */
   guia_remitente_file?: File;
-  /** Archivo de la guía transportista de la unidad (ingreso directo). */
   guia_transportista_file?: File;
-  tipo_ingreso?: TipoIngreso;
   /**
    * Estado de la unidad al ingresar a planta: "Con Carga" o "Vacío".
    */
   estado_ingreso?: EstadoSalida | string;
+  /** Fecha y hora de ingreso (YYYY-MM-DD HH:MM:SS o YYYY-MM-DDTHH:MM). */
+  fecha_hora_ingreso?: string;
+  /** Indica si la unidad ya salió al momento del registro. */
+  ya_salio?: boolean;
+  /** Fecha y hora de salida cuando `ya_salio === true`. */
+  fecha_hora_salida?: string;
+  /** Estado de la unidad al salir cuando `ya_salio === true`. */
+  estado_salida?: EstadoSalida | string;
+  /** Observación de salida cuando `ya_salio === true`. */
+  observacion_salida?: string;
   id_vehiculo_carreta?: number | null;
   observacion?: string;
   evidencias?: File[];

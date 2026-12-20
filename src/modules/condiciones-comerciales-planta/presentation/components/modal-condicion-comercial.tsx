@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { NumberInput, Button, Select, Stack, Group, Text, Textarea } from "@mantine/core";
+import {
+  NumberInput,
+  Button,
+  Select,
+  Stack,
+  Group,
+  Textarea,
+} from "@mantine/core";
 import { z } from "zod";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import type { RES_CondicionComercialPlanta } from "../../service/condiciones-comerciales-planta.responses";
@@ -19,7 +26,9 @@ interface ModalCondicionComercialPlantaProps {
   plantas: PlantaItem[];
   condicionEditar?: RES_CondicionComercialPlanta | null;
   onSubmit: (
-    data: DTO_CrearCondicionComercialPlanta | DTO_ActualizarCondicionComercialPlanta,
+    data:
+      | DTO_CrearCondicionComercialPlanta
+      | DTO_ActualizarCondicionComercialPlanta,
   ) => Promise<boolean>;
   loading?: boolean;
 }
@@ -46,15 +55,18 @@ const formSchema = z
       .nullable()
       .optional(),
   })
-  .refine((data) => {
-    if (data.ley_inicio !== undefined && data.ley_fin !== undefined) {
-      return data.ley_inicio <= data.ley_fin;
-    }
-    return true;
-  }, {
-    message: "La ley inicio no puede ser mayor que la ley fin",
-    path: ["ley_fin"],
-  });
+  .refine(
+    (data) => {
+      if (data.ley_inicio !== undefined && data.ley_fin !== undefined) {
+        return data.ley_inicio <= data.ley_fin;
+      }
+      return true;
+    },
+    {
+      message: "La ley inicio no puede ser mayor que la ley fin",
+      path: ["ley_fin"],
+    },
+  );
 
 const opcionesElemento = [
   { value: ElementoQuimicoValorizacion.Oro, label: "Oro (Au)" },
@@ -93,7 +105,8 @@ export const ModalCondicionComercialPlanta = ({
 
   const [form, setForm] = useState<FormShape>({
     id_planta: idPlanta ?? 0,
-    elemento_quimico: ElementoQuimicoValorizacion.Oro as ElementoQuimicoValorizacion,
+    elemento_quimico:
+      ElementoQuimicoValorizacion.Oro as ElementoQuimicoValorizacion,
     ley_inicio: "",
     ley_fin: "",
     maquila: "",
@@ -123,7 +136,7 @@ export const ModalCondicionComercialPlanta = ({
         });
       } else {
         setForm({
-          id_planta: idPlanta ?? (plantas[0]?.id ?? 0),
+          id_planta: idPlanta ?? plantas[0]?.id ?? 0,
           elemento_quimico: ElementoQuimicoValorizacion.Oro,
           ley_inicio: "",
           ley_fin: "",
@@ -137,10 +150,10 @@ export const ModalCondicionComercialPlanta = ({
     }
   }
 
-  const plantaActual = plantas.find((p) => p.id === form.id_planta);
-
   // Convierte string vacío a undefined, y string numérico a number, antes de validar.
-  const normalizeNumeric = (v: string | number | undefined): number | undefined => {
+  const normalizeNumeric = (
+    v: string | number | undefined,
+  ): number | undefined => {
     if (v === undefined) return undefined;
     if (typeof v === "number") return v;
     if (v === "") return undefined;
@@ -157,7 +170,8 @@ export const ModalCondicionComercialPlanta = ({
       recuperacion: normalizeNumeric(form.recuperacion),
       consumo: normalizeNumeric(form.consumo),
       riesgo_comercial: normalizeNumeric(form.riesgo_comercial),
-      observacion: form.observacion.trim() === "" ? null : form.observacion.trim(),
+      observacion:
+        form.observacion.trim() === "" ? null : form.observacion.trim(),
     };
 
     const result = formSchema.safeParse(normalizedForm);
@@ -222,15 +236,9 @@ export const ModalCondicionComercialPlanta = ({
           />
         </Group>
 
-        <Text size="xs" c="dimmed">
-          {plantaActual
-            ? `Planta seleccionada: ${plantaActual.razon_social} (${plantaActual.ruc})`
-            : "Seleccione una planta destino."}
-        </Text>
-
         <Group grow gap="md">
           <NumberInput
-            label="Ley Inicio:"
+            label="Ley Inicio (oz/tc):"
             min={0}
             decimalScale={4}
             value={form.ley_inicio}
@@ -240,7 +248,7 @@ export const ModalCondicionComercialPlanta = ({
             classNames={{ input: fieldInputClass, label: fieldLabelClass }}
           />
           <NumberInput
-            label="Ley Fin:"
+            label="Ley Fin (oz/tc):"
             min={0}
             decimalScale={4}
             value={form.ley_fin}
@@ -312,7 +320,10 @@ export const ModalCondicionComercialPlanta = ({
           maxLength={1000}
           value={form.observacion}
           onChange={(event) =>
-            setForm((prev) => ({ ...prev, observacion: event.currentTarget.value }))
+            setForm((prev) => ({
+              ...prev,
+              observacion: event.currentTarget.value,
+            }))
           }
           classNames={{
             input: `${fieldInputClass} h-auto min-h-[70px] py-2`,

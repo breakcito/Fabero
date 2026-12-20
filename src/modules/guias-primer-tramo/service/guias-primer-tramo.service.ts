@@ -2,11 +2,13 @@ import { api } from "../../../service/_api";
 import type {
   DTO_CrearGuiaPrimerTramo,
   DTO_ActualizarGuiaPrimerTramo,
+  DTO_EnviarCorreoGuia,
   DTO_ValidarDuplicadoGuia,
 } from "./guias-primer-tramo.requests";
 import type {
   RES_ArchivosGuiasRecepcion,
   RES_ConcesionPorProveedor,
+  RES_EnviarCorreoGuia,
   RES_FiltrosMetadataGuia,
   RES_GuiaPrimerTramo,
   RES_ItemMineralDisponible,
@@ -75,6 +77,13 @@ export const GuiasPrimerTramoService = {
 
     appendIfPresent(formData, "id_sucursal", dto.id_sucursal);
     appendIfPresent(formData, "id_proveedor", dto.id_proveedor);
+    appendIfPresent(formData, "id_proveedor_emisor", dto.id_proveedor_emisor ?? dto.id_proveedor);
+    appendIfPresent(formData, "id_empresa_emisora", dto.id_empresa_emisora);
+    appendIfPresent(formData, "id_cliente_emisor", dto.id_cliente_emisor);
+    appendIfPresent(formData, "id_punto_origen", dto.id_punto_origen);
+    appendIfPresent(formData, "id_punto_destino", dto.id_punto_destino);
+    appendIfPresent(formData, "momento", dto.momento);
+    appendIfPresent(formData, "emisor", dto.emisor);
     appendIfPresent(formData, "id_concesion", dto.id_concesion);
     appendIfPresent(formData, "id_conductor", dto.id_conductor);
     appendIfPresent(formData, "id_vehiculo", dto.id_vehiculo);
@@ -127,6 +136,13 @@ export const GuiasPrimerTramoService = {
 
     appendIfPresent(formData, "id_sucursal", dto.id_sucursal);
     appendIfPresent(formData, "id_proveedor", dto.id_proveedor);
+    appendIfPresent(formData, "id_proveedor_emisor", dto.id_proveedor_emisor ?? dto.id_proveedor);
+    appendIfPresent(formData, "id_empresa_emisora", dto.id_empresa_emisora);
+    appendIfPresent(formData, "id_cliente_emisor", dto.id_cliente_emisor);
+    appendIfPresent(formData, "id_punto_origen", dto.id_punto_origen);
+    appendIfPresent(formData, "id_punto_destino", dto.id_punto_destino);
+    appendIfPresent(formData, "momento", dto.momento);
+    appendIfPresent(formData, "emisor", dto.emisor);
     appendIfPresent(formData, "id_concesion", dto.id_concesion);
     appendIfPresent(formData, "id_conductor", dto.id_conductor);
     appendIfPresent(formData, "id_vehiculo", dto.id_vehiculo);
@@ -208,6 +224,17 @@ export const GuiasPrimerTramoService = {
     idUnidad: number,
   ): Promise<RES_ProveedorUnidad[]> => {
     const { data } = await api.get(`${PATH}/unidades/${idUnidad}/proveedores`);
+    return data.data;
+  },
+
+  /**
+   * Enviar la guía firmada y sus documentos adjuntos por correo electrónico.
+   */
+  enviarCorreo: async (
+    id: number,
+    dto: DTO_EnviarCorreoGuia,
+  ): Promise<RES_EnviarCorreoGuia> => {
+    const { data } = await api.post(`${PATH}/${id}/enviar-correo`, dto);
     return data.data;
   },
 };

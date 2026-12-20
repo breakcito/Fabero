@@ -58,7 +58,10 @@ export const MuestreoService = {
     id: number,
     dto: DTO_ConfirmarMuestreo,
   ): Promise<{ lote: RES_LoteMuestreo; particiones: RES_ParticionMuestreo[] }> => {
-    const body: DTO_ConfirmarMuestreo = { ...dto };
+    const body: DTO_ConfirmarMuestreo = {
+      ...dto,
+      fecha_muestreo: dto.fecha_muestreo ?? null,
+    };
     if (dto.id_particion === undefined || dto.id_particion === null) {
       delete body.id_particion;
     }

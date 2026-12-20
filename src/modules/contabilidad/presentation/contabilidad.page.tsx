@@ -10,7 +10,7 @@ import {
   SegmentedControl,
   Box,
 } from "@mantine/core";
-import { IconPlus, IconReceipt } from "@tabler/icons-react";
+import { IconFileSpreadsheet, IconPlus, IconReceipt } from "@tabler/icons-react";
 import { useTitlePage } from "../../../hooks/useTitlePage";
 import { AuxService } from "../../../service/auxiliar.service";
 import { EstadoBase } from "../../../shared/enums/_generic/estado-base";
@@ -40,7 +40,8 @@ import type { RES_ComprobanteVenta } from "../service/contabilidad-venta.respons
 import { ComprobanteCard } from "./components/comprobante-card";
 import { ModalHistorialPagos } from "./components/modal-historial-pagos";
 import { ModalRegistroPago } from "./components/modal-registro-pago";
-import { ModalAnularComprobante } from "./components/modal-anular-comprobante";
+import { ModalAnularComprobante, type NotaAnulacionData } from "./components/modal-anular-comprobante";
+import { ModalEditarComprobanteCompra } from "./components/modal-editar-comprobante-compra";
 import { ModalRegistroComprobante } from "./components/modal-registro-comprobante";
 import { ModalGestionarEvidencias } from "./components/modal-gestionar-evidencias";
 import { ModalRegistroNotaComprobante } from "./components/modal-registro-nota-comprobante";
@@ -52,6 +53,9 @@ import { ModalRegistroComprobanteVenta } from "./components/modal-registro-compr
 // Shared Utils
 import { ModalEstandar } from "../../../presentation/utils/modal-estandar";
 import { ArchivoCard } from "../../../presentation/utils/archivo/archivo-card";
+import { CambiosLogViewer } from "../../../presentation/utils/cambios-log-viewer";
+import { downloadWorkbook } from "../../../presentation/utils/excel/excel-utils";
+import { useNotify } from "../../../hooks/useNotify";
 import {
   DateRangeFilter,
   defaultFechaInicio,
@@ -96,6 +100,8 @@ export default function ContabilidadPage() {
     setTipoContabilidad(valor as "compra" | "venta");
   };
 
+  const { notifyError, notifySuccess } = useNotify();
+
   // --- SECCIÓN: CONTABILIDAD COMPRA ---
   const {
     idProveedorFiltro,
@@ -108,11 +114,13 @@ export default function ContabilidadPage() {
     setFechaFin: setFechaFinCompra,
     loading: loadingCompra,
     comprobantes: comprobantesCompra,
+    editandoId: editandoIdCompra,
     anulandoId: anulandoIdCompra,
     aprobandoId,
     submitting: submittingCompra,
     cargarComprobantes: cargarComprobantesCompra,
     crearComprobante: crearComprobanteCompra,
+    editarComprobante: editarComprobanteCompra,
     aprobarComprobante,
     anularComprobante: anularComprobanteCompra,
     actualizarComprobanteEnLista,
@@ -138,10 +146,12 @@ export default function ContabilidadPage() {
     loading: loadingVenta,
     comprobantes: comprobantesVenta,
     anulandoId: anulandoIdVenta,
+    marcandoPagadoId: marcandoPagadoIdVenta,
     submitting: submittingVenta,
     cargarComprobantes: cargarComprobantesVenta,
     crearComprobante: crearComprobanteVenta,
     anularComprobante: anularComprobanteVenta,
+    marcarPagado: marcarPagadoVenta,
   } = useComprobantesVenta();
 
   const { anularPago: anularPagoVenta } = usePagosComprobanteVenta();
@@ -149,6 +159,8 @@ export default function ContabilidadPage() {
   const [plantas, setPlantas] = useState<Array<{ id: number; ruc: string; razon_social: string }>>([]);
   const [loadingPlantas, setLoadingPlantas] = useState(true);
   const [modalRegistroVentaOpened, setModalRegistroVentaOpened] = useState(false);
+  const [comprobanteVentaAMarcarPagado, setComprobanteVentaAMarcarPagado] =
+    useState<RES_ComprobanteVenta | null>(null);
 
   // Estados de Modales Reutilizados
   const [comprobanteHistorial, setComprobanteHistorial] =
@@ -171,6 +183,11 @@ export default function ContabilidadPage() {
     null,
   );
   const [notaIdAnulando, setNotaIdAnulando] = useState<number | null>(null);
+  const [comprobanteAEditar, setComprobanteAEditar] =
+    useState<RES_ComprobanteCompra | null>(null);
+  const [comprobanteCambiosLog, setComprobanteCambiosLog] =
+    useState<RES_ComprobanteCompra | null>(null);
+  const [exportandoExcelCompra, setExportandoExcelCompra] = useState(false);
 
   // Modal Evidencias
   const [evidenceModalOpen, setEvidenceModalOpen] = useState(false);
@@ -213,15 +230,119 @@ export default function ContabilidadPage() {
     await aprobarComprobante(id, { tipo });
   };
 
-  const handleConfirmarAnular = async (motivo: string) => {
+  const handleConfirmarAnular = async (
+    motivo: string,
+    notaAnulacion?: NotaAnulacionData,
+  ) => {
     if (!comprobanteAAnular) return;
     const isVenta = "id_planta_destino" in comprobanteAAnular;
     if (isVenta) {
       const ok = await anularComprobanteVenta(comprobanteAAnular.id, { motivo });
       if (ok) setComprobanteAAnular(null);
     } else {
-      const ok = await anularComprobanteCompra(comprobanteAAnular.id, { motivo });
+      const ok = await anularComprobanteCompra(comprobanteAAnular.id, {
+        motivo,
+        codigo_nota: notaAnulacion?.codigo_nota,
+        fecha_emision_nota: notaAnulacion?.fecha_emision_nota,
+        documentos_nota: notaAnulacion?.documentos_nota,
+      });
       if (ok) setComprobanteAAnular(null);
+    }
+  };
+
+  const handleDescargarExcelCompra = async () => {
+    if (comprobantesCompra.length === 0) {
+      notifyError("No hay comprobantes de compra para exportar.");
+      return;
+    }
+
+    setExportandoExcelCompra(true);
+    try {
+      const ExcelJS = (await import("exceljs")).default;
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet("Comprobantes Compra");
+
+      sheet.columns = [
+        { header: "Comprobante", key: "codigo", width: 18 },
+        { header: "Estado", key: "estado", width: 14 },
+        { header: "Fecha Emisión", key: "fecha_emision", width: 15 },
+        { header: "Valorización", key: "valorizacion", width: 18 },
+        { header: "Dirimencia", key: "dirimencia", width: 18 },
+        { header: "Proveedor", key: "proveedor", width: 32 },
+        { header: "RUC", key: "ruc", width: 14 },
+        { header: "Concesión", key: "concesion", width: 22 },
+        { header: "TC Venta", key: "tc", width: 12 },
+        { header: "Valor Venta (USD)", key: "valor_venta", width: 18 },
+        { header: "IGV (USD)", key: "igv", width: 14 },
+        { header: "Total (USD)", key: "total", width: 16 },
+        { header: "Neto Original (USD)", key: "neto", width: 18 },
+        { header: "Neto Final (USD)", key: "neto_final", width: 18 },
+        { header: "Pagado Neto (USD)", key: "pagado_neto", width: 18 },
+        { header: "Detracción Original (S/)", key: "detraccion_soles", width: 22 },
+        { header: "Detracción Final (S/)", key: "detraccion_soles_final", width: 22 },
+        { header: "Pagado Detracción (S/)", key: "pagado_detraccion", width: 22 },
+        { header: "Notas Vigentes", key: "notas_count", width: 14 },
+        { header: "Registrado Por", key: "registrado_por", width: 26 },
+      ];
+
+      const headerRow = sheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      headerRow.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF312E81" },
+      };
+      headerRow.alignment = { vertical: "middle", horizontal: "center" };
+
+      comprobantesCompra.forEach((c) => {
+        sheet.addRow({
+          codigo: c.codigo_completo,
+          estado: c.estado,
+          fecha_emision: c.fecha_emision ? c.fecha_emision.slice(0, 10) : "",
+          valorizacion: c.valorizacion_correlativo ?? "",
+          dirimencia: c.valorizacion_correlativo_dirimencia ?? "",
+          proveedor: c.proveedor_nombre ?? "",
+          ruc: c.proveedor_ruc ?? "",
+          concesion: c.concesion_nombre ?? "",
+          tc: Number(c.tipo_cambio_venta ?? 0),
+          valor_venta: Number(c.valor_venta ?? 0),
+          igv: Number(c.monto_igv ?? 0),
+          total: Number(c.total ?? 0),
+          neto: Number(c.monto_neto ?? 0),
+          neto_final: Number(c.monto_neto_final ?? 0),
+          pagado_neto: Number(c.avance_pago_neto ?? 0),
+          detraccion_soles: Number(c.monto_detraccion_soles ?? 0),
+          detraccion_soles_final: Number(c.monto_detraccion_soles_final ?? 0),
+          pagado_detraccion: Number(c.avance_pago_detraccion ?? 0),
+          notas_count: Number(c.notas_count ?? 0),
+          registrado_por: c.empleado_registro_nombre ?? "",
+        });
+      });
+
+      const columnasMoneda = [
+        "valor_venta",
+        "igv",
+        "total",
+        "neto",
+        "neto_final",
+        "pagado_neto",
+        "detraccion_soles",
+        "detraccion_soles_final",
+        "pagado_detraccion",
+      ];
+      columnasMoneda.forEach((key) => {
+        sheet.getColumn(key).numFmt = "#,##0.00";
+      });
+      sheet.getColumn("tc").numFmt = "0.000";
+
+      const sufijoFecha = new Date().toISOString().slice(0, 10);
+      await downloadWorkbook(workbook, `comprobantes-compra-${sufijoFecha}.xlsx`);
+      notifySuccess("Reporte Excel generado correctamente.");
+    } catch (err) {
+      console.error("Error al exportar Excel de compras:", err);
+      notifyError("No se pudo generar el archivo Excel.");
+    } finally {
+      setExportandoExcelCompra(false);
     }
   };
 
@@ -281,7 +402,11 @@ export default function ContabilidadPage() {
           comprobantePago.id,
           payload as Parameters<typeof ContabilidadVentaService.registrarPago>[1],
         );
-        if (!res.success) return null;
+        if (!res.success) {
+          notifyError(res.message || "Error al registrar pago.");
+          return null;
+        }
+        notifySuccess("Pago registrado exitosamente.");
 
         const actualizado = await ContabilidadVentaService.obtenerComprobante(comprobantePago.id);
         await cargarComprobantesVenta(false);
@@ -509,6 +634,18 @@ export default function ContabilidadPage() {
                 label="Recargar comprobantes"
               />
               <Button
+                variant="light"
+                color="teal"
+                radius="lg"
+                size="xs"
+                leftSection={<IconFileSpreadsheet size={16} />}
+                loading={exportandoExcelCompra}
+                disabled={exportandoExcelCompra || loadingCompra || comprobantesCompra.length === 0}
+                onClick={() => void handleDescargarExcelCompra()}
+              >
+                Descargar Excel
+              </Button>
+              <Button
                 color="indigo"
                 radius="lg"
                 size="sm"
@@ -564,6 +701,8 @@ export default function ContabilidadPage() {
                 anulando={anulandoIdCompra === c.id}
                 aprobandoTipo={aprobandoId[c.id] ?? null}
                 onAprobar={(tipo) => void handleAprobarCompraInline(c.id, tipo)}
+                onEditar={() => setComprobanteAEditar(c)}
+                onVerHistorialCambios={() => setComprobanteCambiosLog(c)}
                 onAnular={() => setComprobanteAAnular(c)}
                 onVerPagos={() => void handleVerHistorial(c.id, false)}
                 onVerEvidencias={() => {
@@ -604,6 +743,8 @@ export default function ContabilidadPage() {
                 key={c.id}
                 comprobante={c}
                 anulando={anulandoIdVenta === c.id}
+                marcandoPagado={marcandoPagadoIdVenta === c.id}
+                onMarcarPagado={() => setComprobanteVentaAMarcarPagado(c)}
                 onAnular={() => setComprobanteAAnular(c)}
                 onVerPagos={() => void handleVerHistorial(c.id, true)}
                 onVerEvidencias={() => {
@@ -656,6 +797,65 @@ export default function ContabilidadPage() {
         />
       )}
 
+      {/* --- MODAL: CONFIRMAR MARCAR PAGADO (VENTA) --- */}
+      <ModalEstandar
+        opened={comprobanteVentaAMarcarPagado !== null}
+        close={() => setComprobanteVentaAMarcarPagado(null)}
+        title={`Marcar como Pagado — ${comprobanteVentaAMarcarPagado?.codigo_completo ?? ""}`}
+        size="md"
+        validateClose
+      >
+        {comprobanteVentaAMarcarPagado && (
+          <Stack gap="md">
+            <Text fz="xs" c="zinc.3">
+              ¿Confirma que desea marcar el comprobante de venta{" "}
+              <Text span fw={700} c="cyan.4" className="font-mono">
+                {comprobanteVentaAMarcarPagado.codigo_completo}
+              </Text>{" "}
+              como <Text span fw={700} c="teal.4">Pagado</Text>, aunque el total pagado difiera del monto neto o de la detracción?
+            </Text>
+            <Stack gap={4} className="bg-zinc-900/50 border border-zinc-800 rounded-lg p-3">
+              <Group justify="space-between">
+                <Text fz="xs" c="dimmed">Avance Neto:</Text>
+                <Text fz="xs" fw={700} c="white" className="font-mono">
+                  $ {comprobanteVentaAMarcarPagado.avance_pago_neto.toFixed(2)} / $ {comprobanteVentaAMarcarPagado.monto_neto.toFixed(2)}
+                </Text>
+              </Group>
+              <Group justify="space-between">
+                <Text fz="xs" c="dimmed">Avance Detracción:</Text>
+                <Text fz="xs" fw={700} c="white" className="font-mono">
+                  S/ {comprobanteVentaAMarcarPagado.avance_pago_detraccion.toFixed(2)} / S/ {comprobanteVentaAMarcarPagado.monto_detraccion_soles.toFixed(2)}
+                </Text>
+              </Group>
+            </Stack>
+            <Group justify="flex-end" gap="sm">
+              <Button
+                variant="default"
+                size="xs"
+                radius="lg"
+                onClick={() => setComprobanteVentaAMarcarPagado(null)}
+                disabled={marcandoPagadoIdVenta !== null}
+              >
+                Cancelar
+              </Button>
+              <Button
+                color="teal"
+                size="xs"
+                radius="lg"
+                loading={marcandoPagadoIdVenta === comprobanteVentaAMarcarPagado.id}
+                disabled={marcandoPagadoIdVenta !== null}
+                onClick={async () => {
+                  const ok = await marcarPagadoVenta(comprobanteVentaAMarcarPagado.id);
+                  if (ok) setComprobanteVentaAMarcarPagado(null);
+                }}
+              >
+                Marcar Pagado
+              </Button>
+            </Group>
+          </Stack>
+        )}
+      </ModalEstandar>
+
       {/* --- MODAL REUTILIZADO: ANULAR COMPROBANTE (COMPRA Y VENTA) --- */}
       <ModalAnularComprobante
         opened={comprobanteAAnular !== null}
@@ -686,6 +886,36 @@ export default function ContabilidadPage() {
         onConfirm={handleConfirmarAnularNota}
         loading={notaIdAnulando !== null && (anulandoPorId[notaIdAnulando] ?? false)}
       />
+
+      {/* --- MODAL: EDITAR COMPROBANTE DE COMPRA --- */}
+      <ModalEditarComprobanteCompra
+        opened={comprobanteAEditar !== null}
+        onClose={() => setComprobanteAEditar(null)}
+        comprobante={comprobanteAEditar}
+        loading={editandoIdCompra !== null}
+        onSubmit={editarComprobanteCompra}
+      />
+
+      {/* --- MODAL: HISTORIAL DE CAMBIOS (COMPRA) --- */}
+      <ModalEstandar
+        opened={comprobanteCambiosLog !== null}
+        close={() => setComprobanteCambiosLog(null)}
+        title={`Historial de Cambios — ${comprobanteCambiosLog?.codigo_completo ?? ""}`}
+        size="lg"
+      >
+        <CambiosLogViewer
+          cambios={comprobanteCambiosLog?.cambios_log}
+          camposLegiblesCustom={{
+            serie: "Serie",
+            numero: "Número",
+            fecha_emision: "Fecha de emisión",
+            tipo_cambio_venta: "Tipo de cambio venta",
+            monto_detraccion_soles: "Detracción (S/)",
+            monto_detraccion_soles_final: "Detracción final (S/)",
+            estado: "Estado",
+          }}
+        />
+      </ModalEstandar>
 
       {/* --- MODAL GESTOR DE EVIDENCIAS (COMPRA) --- */}
       <ModalGestionarEvidencias

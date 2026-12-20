@@ -65,8 +65,8 @@ export interface RES_ComprobanteVenta {
   id_planta_destino: number;
   planta_nombre: string;
   planta_ruc: string | null;
-  id_tipo_cambio: number;
-  tipo_cambio_fecha: string;
+  id_tipo_cambio: number | null;
+  tipo_cambio_fecha: string | null;
   id_empleado_registro: number;
   id_empleado_anulacion: number | null;
   tipo_pago: TipoPagoComprobanteVenta;

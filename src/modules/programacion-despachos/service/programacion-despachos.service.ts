@@ -87,6 +87,13 @@ export const ProgramacionDespachosService = {
     return data.data;
   },
 
+  finalizarDespacho: async (id: number): Promise<DespachoDetalle> => {
+    const { data } = await api.patch<IRespuesta<DespachoDetalle>>(
+      `/programacion-despachos/${id}/finalizar`,
+    );
+    return data.data;
+  },
+
   crearDistribucion: async (
     idDespacho: number,
     payload: CrearDistribucionRequest,
@@ -174,6 +181,7 @@ export const ProgramacionDespachosService = {
     // Remitente: el backend usa `tipo_remitente` para decidir si `id_remitente`
     // va a la columna `id_empresa` o `id_planta_destino` (no se persiste
     // como columna propia). Hay que enviarlo cuando hay remitente seleccionado.
+    appendIfPresent(formData, "id_punto_destino", dto.id_punto_destino);
     appendIfPresent(formData, "id_remitente", dto.id_remitente);
     appendIfPresent(formData, "tipo_remitente", dto.tipo_remitente);
     appendDocumento(formData, "documento_guia_remitente", dto.documento_guia_remitente);
@@ -206,6 +214,7 @@ export const ProgramacionDespachosService = {
       formData.append("sin_guia_transportista", "0");
       appendIfPresent(formData, "guia_transportista", dto.guia_transportista);
     }
+    appendIfPresent(formData, "id_punto_destino", dto.id_punto_destino);
     appendIfPresent(formData, "id_remitente", dto.id_remitente);
     appendIfPresent(formData, "tipo_remitente", dto.tipo_remitente);
     appendIfPresent(formData, "motivo", dto.motivo);

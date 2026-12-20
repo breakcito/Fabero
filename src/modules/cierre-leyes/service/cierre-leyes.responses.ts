@@ -15,6 +15,7 @@ export interface LoteSugeridoResponse {
   condicion_ingreso: string;
   peso_neto: number | null;
   tipo_mineral: string | null;
+  fecha_muestreo?: string | null;
   id_proveedor_minero: number | null;
   proveedor_razon_social: string | null;
   created_at: string;
@@ -76,6 +77,7 @@ export interface LoteCierreResponse {
   condicion_ingreso: string;
   peso_neto: number | null;
   tipo_mineral: string | null;
+  fecha_muestreo?: string | null;
   con_valor_comercial?: boolean | null;
   id_proveedor_minero: number | null;
   proveedor_razon_social: string | null;

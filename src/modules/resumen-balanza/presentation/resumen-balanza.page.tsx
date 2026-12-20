@@ -100,16 +100,24 @@ export const ResumenBalanzaPage = () => {
   } = useResumenBalanza();
 
   // Estados para visor de evidencias
-  const [selectedEvidencias, setSelectedEvidencias] = useState<IArchivo[] | null>(null);
-  const [evidenciasTitulo, setEvidenciasTitulo] = useState("Evidencias Registradas");
+  const [selectedEvidencias, setSelectedEvidencias] = useState<
+    IArchivo[] | null
+  >(null);
+  const [evidenciasTitulo, setEvidenciasTitulo] = useState(
+    "Evidencias Registradas",
+  );
   const [modalOpen, setModalOpen] = useState(false);
 
   // Estados para edición (lote regular y partición)
-  const [editingLote, setEditingLote] = useState<RES_ResumenBalanzaItem | null>(null);
-  const [editingParticion, setEditingParticion] = useState<RES_ResumenBalanzaItem | null>(null);
+  const [editingLote, setEditingLote] = useState<RES_ResumenBalanzaItem | null>(
+    null,
+  );
+  const [editingParticion, setEditingParticion] =
+    useState<RES_ResumenBalanzaItem | null>(null);
 
   // Estados para historial de cambios
-  const [loteHistorial, setLoteHistorial] = useState<RES_ResumenBalanzaItem | null>(null);
+  const [loteHistorial, setLoteHistorial] =
+    useState<RES_ResumenBalanzaItem | null>(null);
   const [historialModalOpen, setHistorialModalOpen] = useState(false);
 
   const handleOpenEvidencias = (evidencias: IArchivo[], titulo: string) => {
@@ -119,7 +127,8 @@ export const ResumenBalanzaPage = () => {
   };
 
   // ── Discriminadores de tipo de fila ───────────────────────────────────────
-  const esParticion = (r: RES_ResumenBalanzaItem) => r.tipo_pesaje === "PARTICION";
+  const esParticion = (r: RES_ResumenBalanzaItem) =>
+    r.tipo_pesaje === "PARTICION";
   const esDespacho = (r: RES_ResumenBalanzaItem) =>
     r.tipo_pesaje === "DISTRIBUCION_DETALLE";
 
@@ -153,7 +162,8 @@ export const ResumenBalanzaPage = () => {
   const fieldClasses = {
     input:
       "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all h-[38px]",
-    label: "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
+    label:
+      "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
     section: "text-zinc-500 transition-colors",
   };
 
@@ -174,7 +184,8 @@ export const ResumenBalanzaPage = () => {
   const textInputClasses = {
     input:
       "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all h-[38px]",
-    label: "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
+    label:
+      "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
   };
 
   const hasActiveFilters =
@@ -229,7 +240,9 @@ export const ResumenBalanzaPage = () => {
                 searchable
                 clearable
                 disabled={loadingMetadata}
-                rightSection={loadingMetadata ? <Loader size={16} /> : undefined}
+                rightSection={
+                  loadingMetadata ? <Loader size={16} /> : undefined
+                }
                 data={placasData}
                 value={placa}
                 onChange={setPlaca}
@@ -245,7 +258,9 @@ export const ResumenBalanzaPage = () => {
                 placeholder={loadingMetadata ? "Cargando..." : "Seleccione"}
                 clearable
                 disabled={loadingMetadata}
-                rightSection={loadingMetadata ? <Loader size={16} /> : undefined}
+                rightSection={
+                  loadingMetadata ? <Loader size={16} /> : undefined
+                }
                 data={conditionsData}
                 value={tipoIngreso}
                 onChange={setTipoIngreso}
@@ -262,7 +277,9 @@ export const ResumenBalanzaPage = () => {
                 searchable
                 clearable
                 disabled={loadingMetadata}
-                rightSection={loadingMetadata ? <Loader size={16} /> : undefined}
+                rightSection={
+                  loadingMetadata ? <Loader size={16} /> : undefined
+                }
                 data={empresasData}
                 value={idEmpresaTransporte}
                 onChange={setIdEmpresaTransporte}
@@ -275,11 +292,13 @@ export const ResumenBalanzaPage = () => {
 
         {/* Botón de Recargar a la Derecha */}
         <div className="flex items-center gap-2 shrink-0 pb-0.5">
-          {hasActiveFilters && (
-            <LimpiarFiltrosButton onClick={resetFilters} />
-          )}
+          {hasActiveFilters && <LimpiarFiltrosButton onClick={resetFilters} />}
 
-          <RefreshButton onClick={loadResumen} loading={loading} label="Recargar resumen" />
+          <RefreshButton
+            onClick={loadResumen}
+            loading={loading}
+            label="Recargar resumen"
+          />
         </div>
       </div>
 
@@ -353,7 +372,7 @@ export const ResumenBalanzaPage = () => {
                         onClick={() => {
                           if (despacho && r.id_distribucion_detalle) {
                             printTicketBalanzaByDistribucionDetalle(
-                              r.id_distribucion_detalle
+                              r.id_distribucion_detalle,
                             );
                           } else if (particion && r.id_particion) {
                             printTicketBalanzaParticion(r.id_particion);
@@ -403,7 +422,10 @@ export const ResumenBalanzaPage = () => {
                           {origenLine.join(" · ")}
                         </Text>
                       )}
-                      <Text size="11px" className="text-cyan-400 font-mono leading-tight">
+                      <Text
+                        size="11px"
+                        className="text-cyan-400 font-mono leading-tight"
+                      >
                         {r.despacho_correlativo || "—"}
                       </Text>
                     </div>
@@ -415,7 +437,11 @@ export const ResumenBalanzaPage = () => {
                   return (
                     <div className="flex flex-col gap-0.5 items-center text-center">
                       <div className="flex items-center justify-center gap-1.5">
-                        <Text size="sm" className="font-semibold text-zinc-200" fw={500}>
+                        <Text
+                          size="sm"
+                          className="font-semibold text-zinc-200"
+                          fw={500}
+                        >
                           {r.lote_correlativo}
                         </Text>
                         <Badge
@@ -438,16 +464,17 @@ export const ResumenBalanzaPage = () => {
                           </Tooltip>
                         )}
                       </div>
-                      {r.particiones_total != null && r.particiones_total > 0 && (
-                        <Text
-                          size="10px"
-                          className="text-zinc-500 font-mono leading-tight"
-                          title={`Peso neto acumulado del lote ${r.lote_correlativo}`}
-                        >
-                          {r.particiones_total}P · Total{" "}
-                          {formatTonelada(r.lote_peso_neto_total)}
-                        </Text>
-                      )}
+                      {r.particiones_total != null &&
+                        r.particiones_total > 0 && (
+                          <Text
+                            size="10px"
+                            className="text-zinc-500 font-mono leading-tight"
+                            title={`Peso neto acumulado del lote ${r.lote_correlativo}`}
+                          >
+                            {r.particiones_total}P · Total{" "}
+                            {formatTonelada(r.lote_peso_neto_total)}
+                          </Text>
+                        )}
                     </div>
                   );
                 }
@@ -455,11 +482,21 @@ export const ResumenBalanzaPage = () => {
                 // Fila de lote regular
                 return (
                   <div className="flex items-center justify-center gap-1.5">
-                    <Text size="sm" className="font-semibold text-zinc-200" fw={500} ta="center">
+                    <Text
+                      size="sm"
+                      className="font-semibold text-zinc-200"
+                      fw={500}
+                      ta="center"
+                    >
                       {r.lote_correlativo}
                     </Text>
                     {bloqueado && (
-                      <Tooltip label={tooltipBloqueo(r)} withArrow multiline w={260}>
+                      <Tooltip
+                        label={tooltipBloqueo(r)}
+                        withArrow
+                        multiline
+                        w={260}
+                      >
                         <IconLock size={14} className="text-amber-400" />
                       </Tooltip>
                     )}
@@ -485,18 +522,28 @@ export const ResumenBalanzaPage = () => {
                 return (
                   <div className="flex flex-col gap-1 text-[11px]">
                     <div className="flex items-center justify-between gap-4">
-                      <span className="text-zinc-500 font-medium">Registro:</span>
+                      <span className="text-zinc-500 font-medium">
+                        Registro:
+                      </span>
                       <span className="text-zinc-300 font-mono">
                         {formatFecha(r.lote_fecha_creacion ?? null)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-4">
-                      <span className="text-zinc-500 font-medium">Pesaje Inicial:</span>
-                      <span className="text-zinc-300 font-mono">{formatFecha(fechaInicial)}</span>
+                      <span className="text-zinc-500 font-medium">
+                        Pesaje Inicial:
+                      </span>
+                      <span className="text-zinc-300 font-mono">
+                        {formatFecha(fechaInicial)}
+                      </span>
                     </div>
                     <div className="flex items-center justify-between gap-4">
-                      <span className="text-zinc-500 font-medium">Pesaje Final:</span>
-                      <span className="text-zinc-300 font-mono">{formatFecha(fechaFinal)}</span>
+                      <span className="text-zinc-500 font-medium">
+                        Pesaje Final:
+                      </span>
+                      <span className="text-zinc-300 font-mono">
+                        {formatFecha(fechaFinal)}
+                      </span>
                     </div>
                   </div>
                 );
@@ -513,9 +560,11 @@ export const ResumenBalanzaPage = () => {
                   r.tipo_ingreso ||
                   (esParticion(r) ? TipoIngreso.RecepcionMineral : "—");
                 const colorBadge =
-                  condicion === "Ficticio" ? "orange"
-                  : condicion === TipoIngreso.DespachoMineral ? "cyan"
-                  : "indigo";
+                  condicion === "Ficticio"
+                    ? "orange"
+                    : condicion === TipoIngreso.DespachoMineral
+                      ? "cyan"
+                      : "indigo";
                 return (
                   <div className="flex justify-center">
                     <Badge
@@ -558,9 +607,16 @@ export const ResumenBalanzaPage = () => {
               width: 200,
               textAlign: "center",
               render: (r: RES_ResumenBalanzaItem) => (
-                <Text size="sm" className="text-zinc-200 max-w-47.5 text-center" truncate title={r.empresa_transporte_razon_social || ""}>
+                <Text
+                  size="sm"
+                  className="text-zinc-200 max-w-47.5 text-center"
+                  truncate
+                  title={r.empresa_transporte_razon_social || ""}
+                >
                   {r.empresa_transporte_razon_social || (
-                    <span className="text-zinc-600 italic">Particular / Propio</span>
+                    <span className="text-zinc-600 italic">
+                      Particular / Propio
+                    </span>
                   )}
                 </Text>
               ),
@@ -573,7 +629,9 @@ export const ResumenBalanzaPage = () => {
               render: (r: RES_ResumenBalanzaItem) => (
                 <Text size="sm" className="text-zinc-400 font-mono text-center">
                   {r.lote_numero_contacto || (
-                    <span className="text-zinc-600 italic font-sans text-xs">Sin registro</span>
+                    <span className="text-zinc-600 italic font-sans text-xs">
+                      Sin registro
+                    </span>
                   )}
                 </Text>
               ),
@@ -606,7 +664,12 @@ export const ResumenBalanzaPage = () => {
               width: 200,
               textAlign: "center",
               render: (r: RES_ResumenBalanzaItem) => (
-                <Text size="sm" className="text-zinc-300 font-medium max-w-47.5 text-center" truncate title={r.proveedor_razon_social || ""}>
+                <Text
+                  size="sm"
+                  className="text-zinc-300 font-medium max-w-47.5 text-center"
+                  truncate
+                  title={r.proveedor_razon_social || ""}
+                >
                   {r.proveedor_razon_social || (
                     <span className="text-zinc-600 italic">
                       {esDespacho(r) && r.origen_tipo === "BLENDING"
@@ -667,23 +730,33 @@ export const ResumenBalanzaPage = () => {
                 const label1 = despacho ? "Tara" : "Bruto";
                 const label2 = despacho ? "Bruto" : "Tara";
                 const valorLabel1 = formatTonelada(
-                  despacho ? r.peso_tara : r.peso_bruto
+                  despacho ? r.peso_tara : r.peso_bruto,
                 );
                 const valorLabel2 = formatTonelada(
-                  despacho ? r.peso_bruto : r.peso_tara
+                  despacho ? r.peso_bruto : r.peso_tara,
                 );
                 return (
                   <div className="flex flex-col gap-1.5 items-end">
                     <div className="flex items-center justify-between gap-3 w-full">
-                      <span className="text-[11px] text-zinc-500 font-medium tracking-wide">{label1}</span>
-                      <span className="font-mono text-sm text-zinc-400">{valorLabel1}</span>
+                      <span className="text-[11px] text-zinc-500 font-medium tracking-wide">
+                        {label1}
+                      </span>
+                      <span className="font-mono text-sm text-zinc-400">
+                        {valorLabel1}
+                      </span>
                     </div>
                     <div className="flex items-center justify-between gap-3 w-full">
-                      <span className="text-[11px] text-zinc-500 font-medium tracking-wide">{label2}</span>
-                      <span className="font-mono text-sm text-zinc-400">{valorLabel2}</span>
+                      <span className="text-[11px] text-zinc-500 font-medium tracking-wide">
+                        {label2}
+                      </span>
+                      <span className="font-mono text-sm text-zinc-400">
+                        {valorLabel2}
+                      </span>
                     </div>
                     <div className="flex items-center justify-between gap-3 w-full pt-1 border-t border-zinc-800/60">
-                      <span className="text-[11px] text-emerald-400 font-bold tracking-wide">Neto</span>
+                      <span className="text-[11px] text-emerald-400 font-bold tracking-wide">
+                        Neto
+                      </span>
                       {r.peso_neto !== null ? (
                         <Badge
                           variant="gradient"
@@ -717,12 +790,20 @@ export const ResumenBalanzaPage = () => {
                 const evidenciasLote = r.lote_evidencias ?? [];
 
                 const tieneParticion =
-                  Array.isArray(evidenciasParticion) && evidenciasParticion.length > 0;
+                  Array.isArray(evidenciasParticion) &&
+                  evidenciasParticion.length > 0;
                 const tieneLote =
                   Array.isArray(evidenciasLote) && evidenciasLote.length > 0;
 
                 if (!tieneParticion && !tieneLote) {
-                  return <Text size="xs" className="text-zinc-500 italic text-center">Sin archivos</Text>;
+                  return (
+                    <Text
+                      size="xs"
+                      className="text-zinc-500 italic text-center"
+                    >
+                      Sin archivos
+                    </Text>
+                  );
                 }
 
                 return (
@@ -737,7 +818,7 @@ export const ResumenBalanzaPage = () => {
                         onClick={() =>
                           handleOpenEvidencias(
                             evidenciasParticion,
-                            `Evidencias · Partición ${r.particion_letra ?? ""}`.trim()
+                            `Evidencias · Partición ${r.particion_letra ?? ""}`.trim(),
                           )
                         }
                         className="bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-400 border border-indigo-500/10"
@@ -755,7 +836,7 @@ export const ResumenBalanzaPage = () => {
                         onClick={() =>
                           handleOpenEvidencias(
                             evidenciasLote,
-                            `Evidencias · Lote ${r.lote_correlativo ?? ""}`.trim()
+                            `Evidencias · Lote ${r.lote_correlativo ?? ""}`.trim(),
                           )
                         }
                         className="bg-zinc-500/10 hover:bg-zinc-500/20 text-zinc-300 border border-zinc-500/10"
@@ -790,20 +871,34 @@ export const ResumenBalanzaPage = () => {
                         <Stack gap={4} className="p-1">
                           {obs1 && (
                             <div>
-                              <Text size="11px" className="font-bold text-amber-400">
+                              <Text
+                                size="11px"
+                                className="font-bold text-amber-400"
+                              >
                                 Pesaje 1:
                               </Text>
-                              <Text size="11px" c="white" className="leading-snug">
+                              <Text
+                                size="11px"
+                                c="white"
+                                className="leading-snug"
+                              >
                                 {obs1}
                               </Text>
                             </div>
                           )}
                           {obs2 && (
                             <div>
-                              <Text size="11px" className="font-bold text-emerald-400">
+                              <Text
+                                size="11px"
+                                className="font-bold text-emerald-400"
+                              >
                                 Pesaje 2:
                               </Text>
-                              <Text size="11px" c="white" className="leading-snug">
+                              <Text
+                                size="11px"
+                                c="white"
+                                className="leading-snug"
+                              >
                                 {obs2}
                               </Text>
                             </div>
@@ -840,7 +935,13 @@ export const ResumenBalanzaPage = () => {
                         Las filas DISTRIBUCION_DETALLE se editan desde Despachos. */}
                     {!despacho && r.id_lote != null && (
                       <Tooltip
-                        label={bloqueado ? tooltipBloqueo(r) : particion ? "Editar Partición" : "Editar Lote"}
+                        label={
+                          bloqueado
+                            ? tooltipBloqueo(r)
+                            : particion
+                              ? "Editar Partición"
+                              : "Editar Lote"
+                        }
                         withArrow
                         multiline
                         w={280}
