@@ -218,7 +218,7 @@ export const AreaTexto = ({
       ) : null}
       <textarea
         id={inputId}
-        className={`${CONTROL_BASE} min-h-[80px] resize-y ${error ? "border-rose-500/60" : ""} ${className}`}
+        className={`${CONTROL_BASE} min-h-20 resize-y ${error ? "border-rose-500/60" : ""} ${className}`}
         {...props}
       />
       {error ? <p className="mt-1 text-xs text-rose-400">{error}</p> : null}
@@ -439,7 +439,7 @@ export const CampoSeleccion = ({
         width: posicion?.width ?? 0,
         maxHeight: posicion?.maxHeight ?? 260,
       }}
-      className="fixed z-[200] overflow-y-auto overscroll-contain rounded-lg border border-zinc-700 bg-zinc-900 py-1 shadow-2xl shadow-black/80"
+      className="fixed z-200 overflow-y-auto overscroll-contain rounded-lg border border-zinc-700 bg-zinc-900 py-1 shadow-2xl shadow-black/80"
     >
       {/* Deselección: siempre disponible */}
       <li>

@@ -67,7 +67,6 @@ const BotonVerArchivo = ({
     </a>
   ) : null;
 
-
 export const TablaRecepciones = ({
   recepciones,
   loading,
@@ -80,14 +79,23 @@ export const TablaRecepciones = ({
   onEditarGuiasSalida,
   onEditarFecha,
 }: Props) => {
-  const [modalSeleccionTicketOpen, setModalSeleccionTicketOpen] = useState(false);
-  const [ticketsDisponibles, setTicketsDisponibles] = useState<RES_TicketIngresoDisponible[]>([]);
-  const [recepcionSeleccionadaTicket, setRecepcionSeleccionadaTicket] = useState<RecepcionUnidadResponse | null>(null);
+  const [modalSeleccionTicketOpen, setModalSeleccionTicketOpen] =
+    useState(false);
+  const [ticketsDisponibles, setTicketsDisponibles] = useState<
+    RES_TicketIngresoDisponible[]
+  >([]);
+  const [recepcionSeleccionadaTicket, setRecepcionSeleccionadaTicket] =
+    useState<RecepcionUnidadResponse | null>(null);
   const [loadingTicketsIngreso, setLoadingTicketsIngreso] = useState(false);
-  const [idProveedorImprimiendo, setIdProveedorImprimiendo] = useState<number | null>(null);
+  const [idProveedorImprimiendo, setIdProveedorImprimiendo] = useState<
+    number | null
+  >(null);
 
-  const [exitRecord, setExitRecord] = useState<RecepcionUnidadResponse | null>(null);
-  const { printTicketIngreso, imprimirTicketPorProveedor, loadingTicket } = useTicketIngresoVehiculo();
+  const [exitRecord, setExitRecord] = useState<RecepcionUnidadResponse | null>(
+    null,
+  );
+  const { printTicketIngreso, imprimirTicketPorProveedor, loadingTicket } =
+    useTicketIngresoVehiculo();
   const { esPantallaPequena } = useDispositivo();
 
   /**
@@ -138,7 +146,8 @@ export const TablaRecepciones = ({
    */
   const ESTADO_UNIDAD_COLORS: Record<string, string> = {
     [EstadoUnidad.EnPlanta]: "border-teal-500/30 bg-teal-500/15 text-teal-300",
-    [EstadoUnidad.FueraDePlanta]: "border-zinc-600/40 bg-zinc-700/40 text-zinc-300",
+    [EstadoUnidad.FueraDePlanta]:
+      "border-zinc-600/40 bg-zinc-700/40 text-zinc-300",
   };
 
   const ESTADO_UNIDAD_VALUES = new Set<string>(
@@ -193,8 +202,7 @@ export const TablaRecepciones = ({
     _campo: string,
     grupo: GrupoEdicion,
   ) => {
-    const llegadaPendiente =
-      r.es_programacion && !r.id_empleado_recepcion;
+    const llegadaPendiente = r.es_programacion && !r.id_empleado_recepcion;
     const bloqueadoPorPesaje = estaPesada(r);
     const bloqueado = llegadaPendiente || bloqueadoPorPesaje;
 
@@ -282,9 +290,10 @@ export const TablaRecepciones = ({
             accessor: "acciones",
             title: "Acciones",
             textAlign: "center",
-            width: 260,
+            width: 230,
             render: (r: RecepcionUnidadResponse) => {
-              const noConfirmada = r.es_programacion && !r.id_empleado_recepcion;
+              const noConfirmada =
+                r.es_programacion && !r.id_empleado_recepcion;
 
               const puedeRegistrarSalida =
                 !noConfirmada && !r.fecha_hora_salida;
@@ -346,43 +355,10 @@ export const TablaRecepciones = ({
             },
           },
           {
-            accessor: "ticket_correlativo",
-            title: "Ticket",
-            textAlign: "center",
-            width: 180,
-            render: (r: RecepcionUnidadResponse) => {
-              const noConfirmada = r.es_programacion && !r.id_empleado_recepcion;
-
-              return (
-                <div className="flex flex-col items-center gap-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-sm font-bold text-white">
-                      {r.ticket_correlativo ?? "—"}
-                    </span>
-                    <button
-                      type="button"
-                      title="Imprimir Ticket de Ingreso"
-                      aria-label="Imprimir Ticket de Ingreso"
-                      disabled={noConfirmada || loadingTicket || loadingTicketsIngreso}
-                      onClick={() => handlePrintTicket(r)}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-amber-500/20 bg-amber-500/10 text-amber-400 transition-colors hover:bg-amber-500/20 disabled:opacity-40"
-                    >
-                      <IconPrinter size={16} />
-                    </button>
-                  </div>
-
-                  {/* El estado de la unidad va debajo del ticket: la columna
-                      propia se eliminó para no ensanchar la grilla. */}
-                  {estadoUnidadBadge(r.estado)}
-                </div>
-              );
-            },
-          },
-          {
             accessor: "vehiculo_placa",
             title: "Vehículo",
             textAlign: "center",
-            width: 190,
+            width: 150,
             render: (r: RecepcionUnidadResponse) => {
               if (!r.vehiculo_placa) {
                 return (
@@ -410,17 +386,96 @@ export const TablaRecepciones = ({
             },
           },
           {
+            accessor: "ticket_correlativo",
+            title: "Ticket",
+            textAlign: "center",
+            width: 110,
+            render: (r: RecepcionUnidadResponse) => {
+              const noConfirmada =
+                r.es_programacion && !r.id_empleado_recepcion;
+
+              return (
+                <div className="flex flex-col items-center gap-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-sm font-bold text-white">
+                      {r.ticket_correlativo ?? "—"}
+                    </span>
+                    <button
+                      type="button"
+                      title="Imprimir Ticket de Ingreso"
+                      aria-label="Imprimir Ticket de Ingreso"
+                      disabled={
+                        noConfirmada || loadingTicket || loadingTicketsIngreso
+                      }
+                      onClick={() => handlePrintTicket(r)}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-amber-500/20 bg-amber-500/10 text-amber-400 transition-colors hover:bg-amber-500/20 disabled:opacity-40"
+                    >
+                      <IconPrinter size={16} />
+                    </button>
+                  </div>
+
+                  {/* El estado de la unidad va debajo del ticket: la columna
+                      propia se eliminó para no ensanchar la grilla. */}
+                  {estadoUnidadBadge(r.estado)}
+                </div>
+              );
+            },
+          },
+          {
+            accessor: "fecha_hora_ingreso",
+            title: "Fechas",
+            textAlign: "left",
+            width: 130,
+            render: (r: RecepcionUnidadResponse) => (
+              <div className="flex flex-col gap-2">
+                {/* Ingreso */}
+                <div className="flex flex-col gap-1">
+                  <span className="text-emerald-400 font-semibold uppercase text-xs">
+                    Ingreso
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <span className="text-sm font-medium text-white">
+                      {formatFecha(r.fecha_hora_ingreso)}
+                    </span>
+                    {pencilFecha(r, "fecha_hora_ingreso")}
+                  </div>
+                  {badgeCarga(r.estado_ingreso)}
+                  {r.fecha_hora_ingreso ? (
+                    <span className="text-xs text-zinc-400">
+                      Por:{" "}
+                      {r.empleado_recepcion_nombre ??
+                        r.empleado_registro_nombre ??
+                        "—"}
+                    </span>
+                  ) : null}
+                </div>
+
+                {/* Salida */}
+                <div className="flex flex-col gap-1 ">
+                  <span className="text-yellow-400 font-semibold uppercase text-xs">
+                    Salida
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <span className="text-sm font-medium text-zinc-200">
+                      {r.fecha_hora_salida
+                        ? formatFecha(r.fecha_hora_salida)
+                        : "—"}
+                    </span>
+                    {pencilFecha(r, "fecha_hora_salida")}
+                  </div>
+                  {badgeCarga(r.estado_salida)}
+                </div>
+              </div>
+            ),
+          },
+          {
             accessor: "empresa_transporte_razon_social",
             title: "Transportista",
-            textAlign: "center",
-            width: 240,
+            textAlign: "left",
+            width: 220,
             render: (r: RecepcionUnidadResponse) => (
-              <div className="flex items-center justify-center gap-1">
-                <span
-                  className="text-sm text-white"
-                  style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}
-                  title={r.empresa_transporte_razon_social}
-                >
+              <div className="flex items-center gap-1">
+                <span className="text-sm text-white">
                   {r.empresa_transporte_razon_social}
                 </span>
                 {pencilCampo(r, "id_empresa_transporte", "transportista")}
@@ -430,11 +485,11 @@ export const TablaRecepciones = ({
           {
             accessor: "conductor_nombre_completo",
             title: "Conductor",
-            textAlign: "center",
-            width: 240,
+            textAlign: "left",
+            width: 200,
             render: (r: RecepcionUnidadResponse) => (
-              <div className="flex flex-col items-center gap-1">
-                <div className="flex items-center justify-center gap-1">
+              <div className="flex flex-col  gap-1">
+                <div className="flex items-center  gap-1">
                   <span
                     className="text-sm font-medium text-white"
                     style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}
@@ -450,58 +505,15 @@ export const TablaRecepciones = ({
               </div>
             ),
           },
-          {
-            accessor: "fecha_hora_ingreso",
-            title: "Fecha Ingreso",
-            textAlign: "center",
-            width: 210,
-            render: (r: RecepcionUnidadResponse) => (
-              <div className="flex flex-col items-center gap-1">
-                <div className="flex items-center gap-1">
-                  <span className="text-sm font-medium text-white">
-                    {formatFecha(r.fecha_hora_ingreso)}
-                  </span>
-                  {pencilFecha(r, "fecha_hora_ingreso")}
-                </div>
-                {badgeCarga(r.estado_ingreso)}
-                {r.fecha_hora_ingreso ? (
-                  <span className="text-sm text-white">
-                    Por:{" "}
-                    {r.empleado_recepcion_nombre ??
-                      r.empleado_registro_nombre ??
-                      "—"}
-                  </span>
-                ) : null}
-              </div>
-            ),
-          },
-          {
-            accessor: "fecha_hora_salida",
-            title: "F. Salida",
-            textAlign: "center",
-            width: 190,
-            // Columna secundaria: en pantallas pequeñas se oculta para que
-            // las columnas importantes quepan sin tanto scroll horizontal.
-            hidden: esPantallaPequena,
-            render: (r: RecepcionUnidadResponse) => (
-              <div className="flex flex-col items-center gap-1">
-                <div className="flex items-center gap-1">
-                  <span className="text-sm font-medium text-zinc-200">
-                    {r.fecha_hora_salida ? formatFecha(r.fecha_hora_salida) : "—"}
-                  </span>
-                  {pencilFecha(r, "fecha_hora_salida")}
-                </div>
-                {badgeCarga(r.estado_salida)}
-              </div>
-            ),
-          },
+
           {
             accessor: "guias",
             title: "Guías Ingreso",
             textAlign: "center",
-            width: 290,
+            width: 280,
             render: (r: RecepcionUnidadResponse) => {
-              const noConfirmada = r.es_programacion && !r.id_empleado_recepcion;
+              const noConfirmada =
+                r.es_programacion && !r.id_empleado_recepcion;
               const algunaBloqueada = noConfirmada || estaPesada(r);
 
               const proveedores = r.proveedores ?? [];
@@ -516,10 +528,13 @@ export const TablaRecepciones = ({
                   ) : (
                     guias.map((g, indice) => (
                       <div
-                        key={g.id ?? `${g.emisor ?? "P"}-${g.id_proveedor}-${indice}`}
+                        key={
+                          g.id ??
+                          `${g.emisor ?? "P"}-${g.id_proveedor}-${indice}`
+                        }
                         className="space-y-1 rounded-lg border border-zinc-800 bg-zinc-900/40 px-2.5 py-2 text-left"
                       >
-                        <p className="truncate text-xs font-bold text-zinc-200">
+                        <p className=" text-xs font-bold text-zinc-200">
                           {g.es_interno || g.emisor === "Empresa"
                             ? "Internas de la empresa"
                             : g.emisor === "Cliente"
@@ -591,7 +606,7 @@ export const TablaRecepciones = ({
             accessor: "guias_salida",
             title: "Guías Salida",
             textAlign: "center",
-            width: 290,
+            width: 280,
             render: (r: RecepcionUnidadResponse) => {
               const guiasSalida = r.guias_salida ?? [];
               const proveedores = r.proveedores ?? [];
@@ -605,10 +620,13 @@ export const TablaRecepciones = ({
                   ) : (
                     guiasSalida.map((g, indice) => (
                       <div
-                        key={g.id ?? `${g.emisor ?? "P"}-${g.id_proveedor}-${indice}`}
+                        key={
+                          g.id ??
+                          `${g.emisor ?? "P"}-${g.id_proveedor}-${indice}`
+                        }
                         className="space-y-1 rounded-lg border border-zinc-800 bg-zinc-900/40 px-2.5 py-2 text-left"
                       >
-                        <p className="truncate text-xs font-bold text-zinc-200">
+                        <p className=" text-xs font-bold text-zinc-200">
                           {g.es_interno || g.emisor === "Empresa"
                             ? "Internas de la empresa"
                             : g.emisor === "Cliente"
@@ -663,18 +681,16 @@ export const TablaRecepciones = ({
           },
           {
             accessor: "observacion",
-            title: "Observación",
-            textAlign: "center",
-            width: 220,
+            title: "Observación Ingreso",
+            textAlign: "left",
+            width: 200,
             render: (r: RecepcionUnidadResponse) => (
-              <div className="flex items-center justify-center gap-1">
+              <div className="flex items-center  gap-1">
                 {!r.observacion ? (
-                  <span className="max-w-45 truncate text-sm italic text-white">
-                    —
-                  </span>
+                  <span className="  text-sm italic text-white">—</span>
                 ) : (
                   <span
-                    className="max-w-45 truncate text-sm italic text-white"
+                    className="  text-sm italic text-white"
                     title={r.observacion}
                   >
                     {r.observacion}
@@ -684,7 +700,9 @@ export const TablaRecepciones = ({
                   type="button"
                   title="Editar observación"
                   aria-label="Editar observación"
-                  onClick={() => onEditarObservacionEvidencias(r, "observacion")}
+                  onClick={() =>
+                    onEditarObservacionEvidencias(r, "observacion")
+                  }
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-indigo-300 transition-colors hover:bg-indigo-500/10"
                 >
                   <IconPencil size={16} />
@@ -695,19 +713,17 @@ export const TablaRecepciones = ({
           {
             accessor: "observacion_salida",
             title: "Observación Salida",
-            textAlign: "center",
-            width: 220,
+            textAlign: "left",
+            width: 200,
             // Columna secundaria: se oculta en pantallas pequeñas.
             hidden: esPantallaPequena,
             render: (r: RecepcionUnidadResponse) => (
-              <div className="flex items-center justify-center gap-1">
+              <div className="flex items-center gap-1">
                 {!r.observacion_salida ? (
-                  <span className="max-w-45 truncate text-sm italic text-white">
-                    —
-                  </span>
+                  <span className="  text-sm italic text-white">—</span>
                 ) : (
                   <span
-                    className="max-w-45 truncate text-sm italic text-white"
+                    className=" text-sm italic text-white"
                     title={r.observacion_salida}
                   >
                     {r.observacion_salida}

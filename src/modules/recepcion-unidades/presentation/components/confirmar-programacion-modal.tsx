@@ -4,7 +4,6 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import {
-  Badge,
   FileInput,
   Loader,
   MultiSelect,
@@ -18,7 +17,6 @@ import {
   IconChevronRight,
   IconFileText,
   IconLock,
-
   IconPlus,
 } from "@tabler/icons-react";
 import { ModalTsx } from "../../../../presentation/utils/modal-tsx";
@@ -30,14 +28,24 @@ import {
   CampoTexto,
   Cargador,
   Insignia,
-} from "../../../../presentation/utils/ui-tsx";import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
+} from "../../../../presentation/utils/ui-tsx";
+import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { useConfirmarProgramacion } from "../../hooks/useConfirmarProgramacion";
 import { useNotify } from "../../../../hooks/useNotify";
 import { useDispositivo } from "../../../../hooks/useDispositivo";
 import type { RecepcionUnidadResponse } from "../../service/recepcion-unidades.responses";
-import { AgregarAcompananteModal, type DatosAcompananteForm } from "./agregar-acompanante-modal";
-import { AgregarVehiculoModal, type DatosVehiculoForm } from "./agregar-vehiculo-modal";
-import { RegistrarOcupanteModal, type DatosOcupanteSlot } from "./registrar-ocupante-modal";
+import {
+  AgregarAcompananteModal,
+  type DatosAcompananteForm,
+} from "./agregar-acompanante-modal";
+import {
+  AgregarVehiculoModal,
+  type DatosVehiculoForm,
+} from "./agregar-vehiculo-modal";
+import {
+  RegistrarOcupanteModal,
+  type DatosOcupanteSlot,
+} from "./registrar-ocupante-modal";
 import { VerFotosModal } from "./ver-fotos-modal";
 import { RegistroConductor } from "../../../../presentation/utils/registro-conductor";
 import { RegistroVehiculoSimple } from "../../../../presentation/utils/registro-vehiculo-simple";
@@ -237,9 +245,8 @@ export const ConfirmarProgramacionModal = ({
   const razonSocialProveedor = (idProveedor: number): string =>
     proveedoresProgramacion.find((p) => p.id_proveedor === idProveedor)
       ?.razon_social ??
-    (ctrl.proveedoresCatalog ?? []).find(
-      (p) => p.id_proveedor === idProveedor,
-    )?.razon_social ??
+    (ctrl.proveedoresCatalog ?? []).find((p) => p.id_proveedor === idProveedor)
+      ?.razon_social ??
     (idProveedor === 0 ? "Guías de la unidad" : "Proveedor de la carga");
 
   /**
@@ -283,7 +290,8 @@ export const ConfirmarProgramacionModal = ({
 
   // id_tipo_vehiculo del TipoVehiculo con es_carreta=1, para pre-asignar al sub-modal de registro.
   const idTipoVehiculoCarreta =
-    (ctrl.tiposVehiculoCatalog ?? []).find((t) => Number(t.es_carreta) === 1)?.id_tipo_vehiculo ?? null;
+    (ctrl.tiposVehiculoCatalog ?? []).find((t) => Number(t.es_carreta) === 1)
+      ?.id_tipo_vehiculo ?? null;
 
   const handleConfirmar = async () => {
     setConfirmando(true);
@@ -376,11 +384,7 @@ export const ConfirmarProgramacionModal = ({
       cargando={ctrl.loadingCatalogos}
       buscable
       requerido
-      onNuevo={
-        empresaBloqueada
-          ? undefined
-          : () => setOpenEmpresaModal(true)
-      }
+      onNuevo={empresaBloqueada ? undefined : () => setOpenEmpresaModal(true)}
       etiquetaNuevo="Nueva Empresa de Transporte"
     />
   );
@@ -399,18 +403,14 @@ export const ConfirmarProgramacionModal = ({
             ? String(ctrl.idVehiculoEditado)
             : null
       }
-      onChange={(val) =>
-        ctrl.setIdVehiculoEditado(val ? Number(val) : null)
-      }
+      onChange={(val) => ctrl.setIdVehiculoEditado(val ? Number(val) : null)}
       deshabilitado={confirmando || vehiculoBloqueado}
       bloqueado={vehiculoBloqueado}
       cargando={ctrl.loadingCatalogos}
       buscable
       requerido
       onNuevo={
-        vehiculoBloqueado
-          ? undefined
-          : () => setOpenVehiculoSimpleModal(true)
+        vehiculoBloqueado ? undefined : () => setOpenVehiculoSimpleModal(true)
       }
       etiquetaNuevo="Nuevo Vehículo"
     />
@@ -425,15 +425,15 @@ export const ConfirmarProgramacionModal = ({
       opciones={conductoresOptions}
       valor={ctrl.idConductor ? String(ctrl.idConductor) : null}
       onChange={(val) => ctrl.setIdConductor(val ? Number(val) : null)}
-      deshabilitado={ctrl.lockedConductor || ctrl.loadingCatalogos || confirmando}
+      deshabilitado={
+        ctrl.lockedConductor || ctrl.loadingCatalogos || confirmando
+      }
       bloqueado={ctrl.lockedConductor}
       cargando={ctrl.loadingCatalogos}
       buscable
       requerido
       onNuevo={
-        ctrl.lockedConductor
-          ? undefined
-          : () => setOpenConductorModal(true)
+        ctrl.lockedConductor ? undefined : () => setOpenConductorModal(true)
       }
       etiquetaNuevo="Registrar Nuevo Conductor"
     />
@@ -443,9 +443,7 @@ export const ConfirmarProgramacionModal = ({
     <CampoCatalogo
       etiqueta="Tipo de Vehículo"
       placeholder={
-        ctrl.loadingCatalogos
-          ? "Cargando..."
-          : "Seleccione tipo de vehículo"
+        ctrl.loadingCatalogos ? "Cargando..." : "Seleccione tipo de vehículo"
       }
       opciones={tiposVehiculoOptions}
       valor={
@@ -464,9 +462,7 @@ export const ConfirmarProgramacionModal = ({
       buscable={false}
       requerido
       onNuevo={
-        tipoVehiculoBloqueado
-          ? undefined
-          : () => setOpenTipoVehiculoModal(true)
+        tipoVehiculoBloqueado ? undefined : () => setOpenTipoVehiculoModal(true)
       }
       etiquetaNuevo="Registrar Tipo de Vehículo"
     />
@@ -490,9 +486,7 @@ export const ConfirmarProgramacionModal = ({
             ? String(ctrl.idVehiculoCarreta)
             : null
       }
-      onChange={(val) =>
-        ctrl.setIdVehiculoCarreta(val ? Number(val) : null)
-      }
+      onChange={(val) => ctrl.setIdVehiculoCarreta(val ? Number(val) : null)}
       deshabilitado={confirmando || carretaBloqueada}
       bloqueado={carretaBloqueada}
       cargando={ctrl.loadingCatalogos}
@@ -524,17 +518,6 @@ export const ConfirmarProgramacionModal = ({
    * En una PROGRAMACIÓN los proveedores vienen fijados por el documento
    * autorizado: se muestran pero no se pueden cambiar.
    */
-  const badgeTipoIngreso =
-    hayProgramacion && ctrl.programacion?.tipo_ingreso ? (
-      <div className="flex items-center gap-2 rounded-lg border border-indigo-500/20 bg-indigo-500/5 px-3 py-2">
-        <span className="text-xs font-semibold text-zinc-400">
-          Tipo asignado por programación:
-        </span>
-        <Badge size="xs" radius="lg" variant="light" color="indigo">
-          {ctrl.programacion.tipo_ingreso}
-        </Badge>
-      </div>
-    ) : null;
 
   const campoFechaHoraIngreso = !hayProgramacion ? (
     <TextInput
@@ -723,10 +706,10 @@ export const ConfirmarProgramacionModal = ({
             "guia_transportista",
           );
 
-          const archivoRemitente = ctrl.guiasArchivos[guia.id_proveedor]
-            ?.guia_remitente;
-          const archivoTransportista = ctrl.guiasArchivos[guia.id_proveedor]
-            ?.guia_transportista;
+          const archivoRemitente =
+            ctrl.guiasArchivos[guia.id_proveedor]?.guia_remitente;
+          const archivoTransportista =
+            ctrl.guiasArchivos[guia.id_proveedor]?.guia_transportista;
 
           return (
             <div
@@ -1272,7 +1255,6 @@ export const ConfirmarProgramacionModal = ({
     <>
       {paso === 0 && (
         <div className="space-y-3">
-          {badgeTipoIngreso}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {campoEmpresaTransporte}
             {campoConductor}
@@ -1408,8 +1390,6 @@ export const ConfirmarProgramacionModal = ({
         </form>
       ) : (
         <div className="flex flex-col gap-4">
-          {badgeTipoIngreso}
-
           {/* Datos de la unidad y el transporte */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {campoEmpresaTransporte}
