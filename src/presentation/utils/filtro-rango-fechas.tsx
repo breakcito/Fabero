@@ -43,7 +43,10 @@ export const DateRangeFilter = ({
   classNames,
 }: DateRangeFilterProps) => {
   const effectiveInicio =
-    fechaInicio || (defaultDaysBack !== undefined ? defaultFechaInicio(defaultDaysBack) : defaultFechaInicio());
+    fechaInicio ||
+    (defaultDaysBack !== undefined
+      ? defaultFechaInicio(defaultDaysBack)
+      : defaultFechaInicio());
   const effectiveFin = fechaFin || defaultFechaFin();
 
   const toDate = (s: string | null | undefined): Date | null =>
@@ -55,29 +58,29 @@ export const DateRangeFilter = ({
   };
 
   return (
-    <Group gap="xs" align="end" wrap="nowrap">
-      <div className="flex-1 min-w-[110px]">
-        <CustomDatePicker
-          label="Fecha Inicio"
-          placeholder="Fecha inicio"
-          value={toDate(effectiveInicio)}
-          onChange={(val) => onFechaInicioChange(val ? dayjs(val).format("YYYY-MM-DD") : "")}
-          radius="lg"
-          size="sm"
-          classNames={mergedClasses}
-        />
-      </div>
-      <div className="flex-1 min-w-[110px]">
-        <CustomDatePicker
-          label="Fecha Fin"
-          placeholder="Fecha fin"
-          value={toDate(effectiveFin)}
-          onChange={(val) => onFechaFinChange(val ? dayjs(val).format("YYYY-MM-DD") : "")}
-          radius="lg"
-          size="sm"
-          classNames={mergedClasses}
-        />
-      </div>
+    <Group gap="xs" wrap="nowrap">
+      <CustomDatePicker
+        label="Fecha Inicio"
+        placeholder="Fecha inicio"
+        value={toDate(effectiveInicio)}
+        onChange={(val) =>
+          onFechaInicioChange(val ? dayjs(val).format("YYYY-MM-DD") : "")
+        }
+        radius="lg"
+        size="sm"
+        classNames={mergedClasses}
+      />
+      <CustomDatePicker
+        label="Fecha Fin"
+        placeholder="Fecha fin"
+        value={toDate(effectiveFin)}
+        onChange={(val) =>
+          onFechaFinChange(val ? dayjs(val).format("YYYY-MM-DD") : "")
+        }
+        radius="lg"
+        size="sm"
+        classNames={mergedClasses}
+      />
     </Group>
   );
 };

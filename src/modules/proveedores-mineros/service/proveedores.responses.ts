@@ -11,8 +11,6 @@ export interface ProveedorResponse {
   direccion: string | null;
   telefono: string | null;
   correo: string | null;
-  origen_guias: string | null;
-  destino_guias: string | null;
   cantidad_cuentas_bancarias: number;
   cantidad_contactos: number;
   cantidad_puntos_partida: number;

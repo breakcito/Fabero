@@ -6,7 +6,7 @@ import type { IProveedorRecepcion } from "../../../../shared/interfaces/guia-rec
  * (los proveedores de la carga que trajo la unidad) para que el operador las
  * distinga del resto del catálogo.
  */
-const MARCA_SUGERIDO = " · de esta unidad";
+const MARCA_SUGERIDO = "★ ";
 
 export interface OpcionProveedor {
   value: string;
@@ -17,8 +17,7 @@ export interface OpcionProveedor {
  * Construye las opciones del selector de proveedor de los modales de pesaje.
  *
  * Las opciones sugeridas (los proveedores de `proveedor_recepcion` de la
- * unidad) van PRIMERO y marcadas; detrás queda el resto del catálogo, que
- * sigue disponible para que el operador elija otro proveedor.
+ * unidad) van PRIMERO y marcadas con estrella; detrás queda el resto del catálogo.
  */
 export const opcionesProveedor = (
   catalogo: RES_Proveedor[],
@@ -45,7 +44,7 @@ export const opcionesProveedor = (
     if (!base) {
       continue;
     }
-    sugeridas.push({ ...base, label: `${base.label}${MARCA_SUGERIDO}` });
+    sugeridas.push({ ...base, label: `${MARCA_SUGERIDO}${base.label}` });
     porId.delete(s.id_proveedor);
   }
 

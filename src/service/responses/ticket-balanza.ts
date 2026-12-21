@@ -8,6 +8,7 @@ export interface RES_TicketBalanzaData {
   tipo_producto: string | null;
   tipo_mineral: string | null;
   guia_remision: string | null;
+  peso_guia_remision?: number | null;
   ruc_proveedor: string | null;
   proveedor: string | null;
   conductor: string | null;
@@ -24,6 +25,10 @@ export interface RES_TicketBalanzaData {
   departamento_concesion: string | null;
   provincia_concesion: string | null;
   distrito_concesion: string | null;
+  punto_origen_direccion?: string | null;
+  departamento_punto_origen?: string | null;
+  provincia_punto_origen?: string | null;
+  distrito_punto_origen?: string | null;
   zona_origen_nombre?: string | null;
   observaciones?: string | null;
   observacion_peso_inicial: string | null;

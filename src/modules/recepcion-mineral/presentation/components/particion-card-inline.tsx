@@ -1,6 +1,18 @@
-import { Paper, Text, Group, Button, ActionIcon, Tooltip, Badge } from "@mantine/core";
-import { IconBarcode, IconTrash } from "@tabler/icons-react";
-import type { RES_ParticionBalanza, RES_LoteMineral } from "../../service/recepcion-mineral.responses";
+import {
+  Paper,
+  Text,
+  Group,
+  Button,
+  ActionIcon,
+  Tooltip,
+  Badge,
+  Stack,
+} from "@mantine/core";
+import { IconPrinter, IconTrash } from "@tabler/icons-react";
+import type {
+  RES_ParticionBalanza,
+  RES_LoteMineral,
+} from "../../service/recepcion-mineral.responses";
 
 // NOTA: el campo `vehiculo_placa` se mantiene en `RES_ParticionBalanza` (lo devuelve
 // el backend y se usa para el header del ticket de balanza de la partición y para el
@@ -44,125 +56,127 @@ export const ParticionCardInline = ({
   deletingParticionId,
 }: ParticionCardInlineProps) => {
   const tieneTicket = particion.id_ticket_balanza !== null;
+  const tienePesoInicial =
+    particion.peso_inicial !== null && particion.peso_inicial > 0;
+  const tienePesoFinal =
+    particion.peso_final !== null && particion.peso_final > 0;
 
   return (
     <Paper
       radius="md"
       p="xs"
-      className="bg-zinc-950/40 border border-zinc-800/80 border-l-2 border-l-indigo-500 shadow-md flex flex-col gap-2"
+      withBorder
+      className="border-l-2 border-l-sky-500"
     >
-      <div className="flex items-center justify-between gap-1.5">
-        <Group gap={4} wrap="nowrap" className="min-w-0">
-          <Badge
-            variant="filled"
-            color="indigo"
-            size="xs"
-            radius="sm"
-            className="font-bold font-mono shrink-0"
-            title={`Partición ${particion.particion} del lote padre`}
-          >
-            {particion.particion}
-          </Badge>
+      <Group justify="space-between" gap={6} wrap="nowrap">
+        <Group gap={4} wrap="nowrap" style={{ minWidth: 0 }}>
           <Badge
             variant="outline"
-            color="indigo"
-            size="sm"
+            color="cyan"
+            size="md"
             radius="sm"
-            className="font-mono font-bold text-[10px] truncate"
             title={particion.correlativo}
           >
             {particion.correlativo}
           </Badge>
           {tieneTicket && (
-            <Tooltip label="Imprimir ticket de la partición" withArrow>
+            <Tooltip label="Imprimir ticket" withArrow>
               <ActionIcon
                 variant="subtle"
                 color="indigo"
                 radius="sm"
                 size="sm"
                 onClick={() => onImprimirTicket(particion)}
-                className="text-indigo-300 hover:bg-indigo-500/10 shrink-0"
               >
-                <IconBarcode size={12} />
+                <IconPrinter size={16} />
               </ActionIcon>
             </Tooltip>
           )}
         </Group>
-        <Group gap={2} wrap="nowrap">
-          <Tooltip label="Eliminar partición (baja lógica)" withArrow>
-            <ActionIcon
-              color="red"
-              variant="subtle"
-              radius="sm"
-              size="sm"
-              loading={deletingParticionId === particion.id}
-              disabled={deletingParticionId === particion.id}
-              onClick={() => onEliminar(particion)}
-            >
-              <IconTrash size={12} />
-            </ActionIcon>
-          </Tooltip>
-        </Group>
-      </div>
+        <Tooltip label="Eliminar partición" withArrow>
+          <ActionIcon
+            color="red"
+            variant="subtle"
+            radius="sm"
+            size="sm"
+            loading={deletingParticionId === particion.id}
+            disabled={deletingParticionId === particion.id}
+            onClick={() => onEliminar(particion)}
+          >
+            <IconTrash size={14} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
 
-      <div className="grid grid-cols-2 gap-1.5">
-        <div className="flex items-center justify-between gap-1.5">
-          <Text size="9px" c="white" className="uppercase font-bold shrink-0">
-            Inicial
+      <Stack gap={"xs"} mt="xs">
+        <Group gap={6}>
+          <Text size="11px" fw={700} tt="uppercase">
+            Bruto:
           </Text>
-          {particion.peso_inicial !== null ? (
+          {tienePesoInicial ? (
             <Badge
-              variant="outline"
-              color="teal"
-              size="sm"
+              variant="gradient"
+              gradient={{ from: "teal", to: "green", deg: 45 }}
+              size="md"
               radius="sm"
-              className="font-mono font-bold text-[10px] text-teal-300"
             >
-              {formatNumber(particion.peso_inicial)} Kg
+              {formatNumber(particion.peso_inicial!)} Kg
             </Badge>
           ) : (
             <Button
               size="compact-xs"
               radius="sm"
-             
+              color="yellow"
               onClick={() => onPesarInicial(particion, lotePadreVirtual)}
-              className="bg-linear-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-zinc-950 font-extrabold shadow-sm shadow-amber-500/10 h-4 text-[9px] px-1.5"
             >
               Pesar
             </Button>
           )}
-        </div>
-        <div className="flex items-center justify-between gap-1.5">
-          <Text size="9px" c="white" className="uppercase font-bold shrink-0">
-            Final
+        </Group>
+        <Group gap={6}>
+          <Text size="xs" fw={700} tt="uppercase">
+            Final:
           </Text>
-          {particion.peso_final !== null ? (
+          {tienePesoFinal ? (
             <Badge
-              variant="outline"
-              color="teal"
-              size="sm"
+              variant="gradient"
+              gradient={{ from: "teal", to: "green", deg: 45 }}
+              size="md"
               radius="sm"
-              className="font-mono font-bold text-[10px] text-teal-300"
             >
-              {formatNumber(particion.peso_final)} Kg
+              {formatNumber(particion.peso_final!)} Kg
             </Badge>
-          ) : particion.peso_inicial !== null ? (
+          ) : tienePesoInicial ? (
             <Button
               size="compact-xs"
               radius="sm"
-              
+              color="yellow"
               onClick={() => onPesarFinal(particion, lotePadreVirtual)}
-              className="bg-linear-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-zinc-950 font-extrabold shadow-sm shadow-amber-500/10 h-4 text-[9px] px-1.5"
             >
               Pesar
             </Button>
           ) : (
-            <Text size="10px" c="white">
+            <Text size="xs" c="dimmed">
               ---
             </Text>
           )}
-        </div>
-      </div>
+        </Group>
+
+        <Group gap={6}>
+          <Text size="11px" fw={700} tt="uppercase">
+            Neto:
+          </Text>
+          {particion.peso_neto != null && particion.peso_neto > 0 ? (
+            <Badge variant="outline" color="cyan" size="md" radius="sm">
+              {formatNumber(particion.peso_neto!)} Kg
+            </Badge>
+          ) : (
+            <Text size="xs" c="dimmed">
+              ---
+            </Text>
+          )}
+        </Group>
+      </Stack>
     </Paper>
   );
 };

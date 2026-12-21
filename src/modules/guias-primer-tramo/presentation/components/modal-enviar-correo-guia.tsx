@@ -13,7 +13,6 @@ import {
 } from "@mantine/core";
 import {
   IconExternalLink,
-  IconMail,
   IconPaperclip,
   IconSend,
   IconTicket,
@@ -179,15 +178,10 @@ export const ModalEnviarCorreoGuia = ({
       close={onClose}
       validateClose={tieneCambios && !loading}
       size="lg"
-      title={
-        <Group gap={6}>
-          <IconMail size={18} className="text-indigo-400" />
-          <span>Enviar Guía y Tickets por Correo</span>
-        </Group>
-      }
+      title="Enviar Correo"
       rightSection={
         numeroGuia ? (
-          <Text size="xs" c="dimmed" fw={600} className="font-mono">
+          <Text size="xs" c="white" fw={600} className="font-mono">
             {numeroGuia}
           </Text>
         ) : undefined
@@ -195,30 +189,27 @@ export const ModalEnviarCorreoGuia = ({
     >
       <Stack gap="sm">
         {/* Tickets de balanza que se adjuntarán automáticamente */}
-        <Stack
-          gap={6}
-          className="rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2"
-        >
+        <Group gap={6}>
           <Group gap={6}>
             <IconTicket size={14} className="text-teal-400" />
             <Text size="xs" fw={600} c="gray.2">
-              Tickets de balanza a adjuntar ({itemsConTicket.length})
+              Tickets ({itemsConTicket.length}):
             </Text>
           </Group>
           <Group gap={6} wrap="wrap">
             {itemsConTicket.map((item) => (
               <Badge
                 key={item.id}
-                size="xs"
+                size="md"
                 radius="md"
                 variant="light"
                 color={item.tipo_item === "PARTICION" ? "violet" : "teal"}
               >
-                {item.ticket_correlativo || "S/T"} · {item.correlativo || "—"}
+                {item.ticket_correlativo || "S/T"}
               </Badge>
             ))}
           </Group>
-        </Stack>
+        </Group>
 
         {/* Ver / subir / actualizar documentos de la guía */}
         <Stack
@@ -236,9 +227,14 @@ export const ModalEnviarCorreoGuia = ({
           <Group justify="space-between" align="center" wrap="nowrap" gap="xs">
             <Stack gap={1} className="min-w-0 flex-1">
               <Text size="xs" fw={500} c="gray.3">
-                Guía Remitente {guia?.guia_remitente ? `(${guia.guia_remitente})` : ""}
+                Guía Remitente{" "}
+                {guia?.guia_remitente ? `(${guia.guia_remitente})` : ""}
               </Text>
-              <Text size="xs" c={archivoRemitente ? "teal.4" : "dimmed"} truncate>
+              <Text
+                size="xs"
+                c={archivoRemitente ? "teal.4" : "dimmed"}
+                truncate
+              >
                 {archivoRemitente
                   ? `Nuevo: ${archivoRemitente.name}`
                   : docRemitenteActual?.nombre_original ||
@@ -383,7 +379,7 @@ export const ModalEnviarCorreoGuia = ({
           error={
             correoInvalido ? "Ingrese un correo electrónico válido." : undefined
           }
-          size="xs"
+          size="sm"
           radius="lg"
           required
           disabled={loading}
@@ -398,33 +394,42 @@ export const ModalEnviarCorreoGuia = ({
           minRows={3}
           maxRows={5}
           maxLength={1000}
-          size="xs"
+          size="sm"
           radius="lg"
           disabled={loading}
         />
 
-        <Group justify="flex-end" gap="xs" mt="xs">
-          <Button
-            variant="subtle"
-            color="gray"
-            size="xs"
-            radius="lg"
-            onClick={onClose}
-            disabled={loading}
-          >
-            Cancelar
-          </Button>
-          <Button
-            color="indigo"
-            size="xs"
-            radius="lg"
-            leftSection={<IconSend size={14} />}
-            loading={loading}
-            disabled={!puedeEnviar}
-            onClick={() => void handleEnviar()}
-          >
-            Enviar correo
-          </Button>
+        <Group justify="space-between" gap="xs">
+          {guia?.correo_enviado ? (
+            <Badge color="teal" variant="light" size="sm" radius="md">
+              Último envío: {guia.fecha_hora_correo_enviado || "Enviado"}
+            </Badge>
+          ) : (
+            <span />
+          )}
+          <Group justify="flex-end" gap="xs">
+            <Button
+              variant="subtle"
+              color="gray"
+              size="xs"
+              radius="lg"
+              onClick={onClose}
+              disabled={loading}
+            >
+              Cancelar
+            </Button>
+            <Button
+              color="indigo"
+              size="xs"
+              radius="lg"
+              leftSection={<IconSend size={14} />}
+              loading={loading}
+              disabled={!puedeEnviar}
+              onClick={() => void handleEnviar()}
+            >
+              {guia?.correo_enviado ? "Reenviar correo" : "Enviar correo"}
+            </Button>
+          </Group>
         </Group>
       </Stack>
     </ModalEstandar>

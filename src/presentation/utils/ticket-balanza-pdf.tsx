@@ -250,29 +250,45 @@ const formatUbicacion = (
 const formatOrigen = (
   nombreConcesion?: string | null,
   codigoReinfo?: string | null,
-  distrito?: string | null,
-  provincia?: string | null,
-  departamento?: string | null,
-  zonaOrigen?: string | null
+  distritoConcesion?: string | null,
+  provinciaConcesion?: string | null,
+  departamentoConcesion?: string | null,
+  zonaOrigen?: string | null,
+  puntoOrigenDireccion?: string | null,
+  distritoPuntoOrigen?: string | null,
+  provinciaPuntoOrigen?: string | null,
+  departamentoPuntoOrigen?: string | null
 ): string => {
-  const ubigeo = [distrito, provincia, departamento]
+  const ubigeoPunto = [distritoPuntoOrigen, provinciaPuntoOrigen, departamentoPuntoOrigen]
+    .filter((p): p is string => Boolean(p && p.trim()))
+    .join(" - ");
+  const ubigeoConcesion = [distritoConcesion, provinciaConcesion, departamentoConcesion]
     .filter((p): p is string => Boolean(p && p.trim()))
     .join(" - ");
 
+  const punto = puntoOrigenDireccion && puntoOrigenDireccion.trim() ? puntoOrigenDireccion.trim() : null;
   const nombre = nombreConcesion && nombreConcesion.trim() ? nombreConcesion.trim() : null;
   const codigo = codigoReinfo && codigoReinfo.trim() ? codigoReinfo.trim() : null;
 
+  const partes: string[] = [];
+  if (punto) {
+    partes.push(ubigeoPunto ? `${punto} - ${ubigeoPunto}` : punto);
+  }
   if (nombre || codigo) {
     const identificador = [nombre, codigo].filter(Boolean).join(" - ");
     const cabecera = `${identificador} (CONCESION MINERA)`;
-    return ubigeo ? `${cabecera} - ${ubigeo}` : cabecera;
+    partes.push(ubigeoConcesion ? `${cabecera} - ${ubigeoConcesion}` : cabecera);
+  }
+
+  if (partes.length > 0) {
+    return partes.join(" / ");
   }
 
   if (zonaOrigen && zonaOrigen.trim()) {
-    return ubigeo ? `${zonaOrigen.trim()} - ${ubigeo}` : zonaOrigen.trim();
+    return ubigeoConcesion ? `${zonaOrigen.trim()} - ${ubigeoConcesion}` : zonaOrigen.trim();
   }
 
-  return ubigeo || "—";
+  return ubigeoPunto || ubigeoConcesion || "—";
 };
 
 export interface TicketBalanzaPdfProps {
@@ -333,7 +349,13 @@ export const TicketBalanzaPdf = ({ data }: TicketBalanzaPdfProps) => {
 
         <View style={styles.fieldRow}>
           <Text style={styles.fieldLabel}>CANT. GR..:</Text>
-          <Text style={styles.fieldValue}>{formatPeso(data.peso_neto ?? data.peso_bruto)}</Text>
+          <Text style={styles.fieldValue}>
+            {data.peso_guia_remision !== null &&
+            data.peso_guia_remision !== undefined &&
+            data.peso_guia_remision > 0
+              ? formatPeso(data.peso_guia_remision)
+              : "—"}
+          </Text>
         </View>
 
         <View style={styles.fieldRow}>
@@ -387,7 +409,11 @@ export const TicketBalanzaPdf = ({ data }: TicketBalanzaPdfProps) => {
               data.distrito_concesion,
               data.provincia_concesion,
               data.departamento_concesion,
-              data.zona_origen_nombre
+              data.zona_origen_nombre,
+              data.punto_origen_direccion,
+              data.distrito_punto_origen,
+              data.provincia_punto_origen,
+              data.departamento_punto_origen
             )}
           </Text>
         </View>

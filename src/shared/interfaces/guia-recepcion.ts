@@ -8,7 +8,15 @@ import type { IArchivo } from "./archivo";
  * adjuntos.
  */
 export interface IGuiaRecepcion {
+  id?: number | null;
   id_proveedor: number;
+  id_proveedor_emisor?: number | null;
+  id_cliente_emisor?: number | null;
+  id_punto_origen?: number | null;
+  punto_origen_direccion?: string | null;
+  momento?: "Entrada" | "Salida";
+  emisor?: "Empresa" | "Proveedor" | "Cliente";
+  numero_contacto?: string | null;
   guia_remitente: string;
   guia_transportista: string;
   guia_remitente_archivo: IArchivo | null;

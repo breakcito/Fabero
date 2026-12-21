@@ -48,7 +48,8 @@ const formSchema = z
     path: ["peso_final"],
   })
   .refine((d) => d.peso_final < d.peso_inicial, {
-    message: "El peso final (tara) no puede ser mayor o igual al peso inicial (bruto).",
+    message:
+      "El peso final (tara) no puede ser mayor o igual al peso inicial (bruto).",
     path: ["peso_final"],
   });
 
@@ -99,33 +100,33 @@ export const ModalEditarParticion = ({
 
   // Formulario — datos de la partición
   const [pesoInicial, setPesoInicial] = useState<number | string>(
-    particion.peso_inicial ?? ""
+    particion.peso_inicial ?? "",
   );
   const [pesoFinal, setPesoFinal] = useState<number | string>(
-    particion.peso_final ?? ""
+    particion.peso_final ?? "",
   );
 
   // Formulario — datos no-peso del lote padre (cascada)
   const [idProveedor, setIdProveedor] = useState<string | null>(
-    particion.id_proveedor ? String(particion.id_proveedor) : null
+    particion.id_proveedor ? String(particion.id_proveedor) : null,
   );
   const [idZona, setIdZona] = useState<string | null>(
-    particion.id_zona_origen ? String(particion.id_zona_origen) : null
+    particion.id_zona_origen ? String(particion.id_zona_origen) : null,
   );
   const [contacto, setContacto] = useState<string>(
-    particion.lote_numero_contacto || ""
+    particion.lote_numero_contacto || "",
   );
   const [producto, setProducto] = useState<string>(
-    particion.lote_tipo_producto || TipoProducto.Aurifero
+    particion.lote_tipo_producto || TipoProducto.Aurifero,
   );
   const [material, setMaterial] = useState<string>(
-    particion.lote_tipo_mineral || "Mixto"
+    particion.lote_tipo_mineral || "Mixto",
   );
 
   // Evidencias
   const [evidencias, setEvidencias] = useState<File[]>([]);
   const [evidenciasExistentes, setEvidenciasExistentes] = useState<IArchivo[]>(
-    particion.particion_evidencias || []
+    particion.particion_evidencias || [],
   );
 
   // Auditoría
@@ -143,7 +144,9 @@ export const ModalEditarParticion = ({
       setZonas(resZonas || []);
     } catch (e) {
       console.error("Error al cargar catálogos en edición de partición", e);
-      notifyError("Ocurrió un error al cargar la información de los catálogos.");
+      notifyError(
+        "Ocurrió un error al cargar la información de los catálogos.",
+      );
     } finally {
       setLoadingCatalogos(false);
     }
@@ -155,10 +158,10 @@ export const ModalEditarParticion = ({
     setPesoInicial(particion.peso_inicial ?? "");
     setPesoFinal(particion.peso_final ?? "");
     setIdProveedor(
-      particion.id_proveedor ? String(particion.id_proveedor) : null
+      particion.id_proveedor ? String(particion.id_proveedor) : null,
     );
     setIdZona(
-      particion.id_zona_origen ? String(particion.id_zona_origen) : null
+      particion.id_zona_origen ? String(particion.id_zona_origen) : null,
     );
     setContacto(particion.lote_numero_contacto || "");
     setProducto(particion.lote_tipo_producto || TipoProducto.Aurifero);
@@ -171,7 +174,7 @@ export const ModalEditarParticion = ({
 
   const handleRemoveExistente = (path_relativo: string) => {
     setEvidenciasExistentes((prev) =>
-      prev.filter((e) => e.path_relativo !== path_relativo)
+      prev.filter((e) => e.path_relativo !== path_relativo),
     );
   };
 
@@ -192,34 +195,35 @@ export const ModalEditarParticion = ({
     if (!parsed.success) {
       notifyError(
         parsed.error.issues[0]?.message ||
-          "Por favor revise los campos ingresados"
+          "Por favor revise los campos ingresados",
       );
       return;
     }
 
     setSubmitting(true);
     try {
-      await RecepcionMineralService.actualizar_particion(particion.id_particion, {
-        peso_inicial: parsed.data.peso_inicial,
-        peso_final: parsed.data.peso_final,
-        evidencias,
-        evidencias_existentes: evidenciasExistentes,
-        id_proveedor_minero: idProveedor ? Number(idProveedor) : null,
-        id_punto_origen: idZona ? Number(idZona) : null,
-        numero_contacto: contacto,
-        tipo_producto: producto,
-        tipo_mineral: material,
-        motivo: motivo || undefined,
-      });
+      await RecepcionMineralService.actualizar_particion(
+        particion.id_particion,
+        {
+          peso_inicial: parsed.data.peso_inicial,
+          peso_final: parsed.data.peso_final,
+          evidencias,
+          evidencias_existentes: evidenciasExistentes,
+          id_proveedor_minero: idProveedor ? Number(idProveedor) : null,
+          id_punto_origen: idZona ? Number(idZona) : null,
+          numero_contacto: contacto,
+          tipo_producto: producto,
+          tipo_mineral: material,
+          motivo: motivo || undefined,
+        },
+      );
       notifySuccess("Partición actualizada correctamente");
       onSuccess();
       onClose();
     } catch (e) {
       console.error(e);
       notifyError(
-        e instanceof Error
-          ? e.message
-          : "No se pudo actualizar la partición"
+        e instanceof Error ? e.message : "No se pudo actualizar la partición",
       );
     } finally {
       setSubmitting(false);
@@ -242,7 +246,11 @@ export const ModalEditarParticion = ({
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {/* Sección 1: Datos propios de la partición */}
-        <Paper radius="xl" p="md" className="bg-zinc-900/10 border border-zinc-900/80">
+        <Paper
+          radius="xl"
+          p="md"
+          className="bg-zinc-900/10 border border-zinc-900/80"
+        >
           <Text
             size="xs"
             fw={800}
@@ -270,7 +278,7 @@ export const ModalEditarParticion = ({
 
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
               <NumberInput
-                label="Peso Final / Tara (Kg):"
+                label="Peso Final (Kg):"
                 value={pesoFinal}
                 onChange={setPesoFinal}
                 min={0}
@@ -285,10 +293,7 @@ export const ModalEditarParticion = ({
             </Grid.Col>
 
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <Input.Wrapper
-                label="Peso Neto (Kg):"
-                classNames={fieldClasses}
-              >
+              <Input.Wrapper label="Peso Neto (Kg):" classNames={fieldClasses}>
                 <Tooltip
                   label="Calculado automáticamente (Peso Inicial − Tara)"
                   withArrow
@@ -315,7 +320,11 @@ export const ModalEditarParticion = ({
         </Paper>
 
         {/* Sección 2: Datos no-peso del lote padre (cascada) */}
-        <Paper radius="xl" p="md" className="bg-zinc-900/10 border border-zinc-900/80">
+        <Paper
+          radius="xl"
+          p="md"
+          className="bg-zinc-900/10 border border-zinc-900/80"
+        >
           <Text
             size="xs"
             fw={800}
@@ -369,7 +378,10 @@ export const ModalEditarParticion = ({
                 rightSection={
                   loadingCatalogos ? <Loader size={16} /> : undefined
                 }
-                data={zonas.map((z) => ({ value: String(z.id), label: z.nombre }))}
+                data={zonas.map((z) => ({
+                  value: String(z.id),
+                  label: z.nombre,
+                }))}
                 value={idZona}
                 onChange={setIdZona}
                 size="xs"
@@ -421,7 +433,11 @@ export const ModalEditarParticion = ({
         </Paper>
 
         {/* Sección 3: Transporte de la unidad (solo lectura) */}
-        <Paper radius="xl" p="md" className="bg-zinc-900/10 border border-zinc-900/80">
+        <Paper
+          radius="xl"
+          p="md"
+          className="bg-zinc-900/10 border border-zinc-900/80"
+        >
           <Text
             size="xs"
             fw={800}
@@ -444,7 +460,8 @@ export const ModalEditarParticion = ({
                 Empresa de Transporte
               </Text>
               <Text size="sm" className="text-zinc-200">
-                {particion.empresa_transporte_razon_social || "Particular / Propio"}
+                {particion.empresa_transporte_razon_social ||
+                  "Particular / Propio"}
               </Text>
             </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 4 }}>
@@ -476,7 +493,11 @@ export const ModalEditarParticion = ({
         </div>
 
         {/* Sección 5: Auditoría */}
-        <Paper radius="xl" p="md" className="bg-zinc-900/10 border border-zinc-900/80">
+        <Paper
+          radius="xl"
+          p="md"
+          className="bg-zinc-900/10 border border-zinc-900/80"
+        >
           <Text
             size="xs"
             fw={800}
@@ -496,7 +517,13 @@ export const ModalEditarParticion = ({
         </Paper>
 
         {/* Botones de acción */}
-        <Group justify="flex-end" gap="sm" mt="xs" pt="md" className="border-t border-zinc-800">
+        <Group
+          justify="flex-end"
+          gap="sm"
+          mt="xs"
+          pt="md"
+          className="border-t border-zinc-800"
+        >
           <Button
             variant="subtle"
             color="gray"

@@ -11,6 +11,8 @@ import type {
 import type {
   DTO_PesoInicial,
   DTO_PesoFinal,
+  DTO_PesoInicialParticion,
+  DTO_PesoFinalParticion,
   DTO_UpdateCamposNoPeso,
   DTO_ActualizarTipoIngreso,
 } from "../service/recepcion-mineral.requests";
@@ -39,7 +41,10 @@ function extractApiErrorMessage(e: unknown, fallback: string): string {
   return fallback;
 }
 
-export const useRecepcionMineral = () => {
+export const useRecepcionMineral = (
+  fechaInicio?: string | null,
+  fechaFin?: string | null,
+) => {
   const sucursal = useUIStore((state) => state.sucursal_elegida);
   const idSucursal = sucursal?.id_sucursal || null;
 
@@ -69,14 +74,13 @@ export const useRecepcionMineral = () => {
     field: string;
   } | null>(null);
   const [deletingLoteId, setDeletingLoteId] = useState<number | null>(null);
+  const [creatingLote, setCreatingLote] = useState(false);
   const [iniciandoProcesoId, setIniciandoProcesoId] = useState<number | null>(null);
   const [closingProcesoId, setClosingProcesoId] = useState<number | null>(null);
   const [deletingParticionId, setDeletingParticionId] = useState<number | null>(null);
   const [creatingParticionForLote, setCreatingParticionForLote] = useState<
     number | null
   >(null);
-
-  const TEMP_LOTE_CORRELATIVO = "···";
 
   const { notifySuccess, notifyError } = useNotify();
 
@@ -94,8 +98,13 @@ export const useRecepcionMineral = () => {
       setLoading(true);
     }
     try {
-      // Obtenemos todas las recepciones activas en planta de esta sucursal
-      const data = await RecepcionMineralService.get_recepciones_mineral(idSucursal);
+      // Obtenemos las recepciones activas en planta de esta sucursal filtradas por fecha
+      const data = await RecepcionMineralService.get_recepciones_mineral(
+        idSucursal,
+        undefined,
+        fechaInicio,
+        fechaFin,
+      );
 
       const sinPesar = data.filter((r) => r.estado_pesaje === "Sin Pesar");
       const enProceso = data.filter((r) => r.estado_pesaje === "En Proceso");
@@ -210,7 +219,7 @@ export const useRecepcionMineral = () => {
   useEffect(() => {
     loadRecepciones();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idSucursal]);
+  }, [idSucursal, fechaInicio, fechaFin]);
 
   const iniciarProceso = async (id: number) => {
     if (iniciandoProcesoId !== null) return;
@@ -291,106 +300,7 @@ export const useRecepcionMineral = () => {
       numero_correlativo?: number;
     },
   ): Promise<RES_LoteMineral | null> => {
-    const tempId = -Date.now();
-    const recepcionOrigen =
-      enProcesoList.find((r) => r.id === id) ??
-      (selectedRecepcion?.id === id ? selectedRecepcion : null);
-    const tempLote: RES_LoteMineral = {
-      id: tempId,
-      id_recepcion_unidad: id,
-      id_empleado_registro: 0,
-      id_empresa: idEmpresa,
-      id_proveedor_minero: null,
-      id_proveedor_minero_recepcion: recepcionOrigen?.id_proveedor_minero ?? null,
-      proveedores_recepcion: recepcionOrigen?.proveedores ?? [],
-      id_punto_origen: null,
-      correlativo: TEMP_LOTE_CORRELATIVO,
-      numero_correlativo: null,
-      numero_contacto: null,
-      tipo_producto: null,
-      tipo_mineral: null,
-      estado: "Activo",
-      log_cambios: null,
-      evidencias: null,
-      peso_inicial: null,
-      fecha_hora_peso_inicial: null,
-      observacion_peso_inicial: null,
-      peso_final: null,
-      fecha_hora_peso_final: null,
-      observacion_peso_final: null,
-      peso_neto: null,
-      peso_actual: null,
-      id_vehiculo: null,
-      vehiculo_placa: null,
-      id_empresa_transporte: null,
-      empresa_transporte_razon_social: null,
-      id_tipo_vehiculo: null,
-      tipo_vehiculo_nombre: null,
-      id_conductor: null,
-      conductor_nombre_completo: null,
-      conductor_dni: null,
-      created_at: new Date().toISOString(),
-      // Si se va a particionar, marcar el temp como padre desde el inicio
-      // para que el filtro `!particionado_desde_balanza` lo oculte del grid
-      // de lotes regulares; sólo se mostrará la PARTICIÓN resultante.
-      particionado_desde_balanza: flags?.particionar ?? false,
-      tiene_particiones: flags?.particionar ?? false,
-    };
-
-    setEnProcesoList((prev) =>
-      prev.map((r) =>
-        r.id === id
-          ? { ...r, lotes: [...(r.lotes || []), tempLote] }
-          : r,
-      ),
-    );
-    setSelectedRecepcion((prev) =>
-      prev?.id === id
-        ? { ...prev, lotes: [...(prev.lotes || []), tempLote] }
-        : prev,
-    );
-
-    // Si se va a particionar, empujar también una PARTICIÓN temp al cache
-    // para que el card de la partición "A" aparezca inmediatamente (no
-    // tener que esperar a `refreshParticionesLote`). El render usa el campo
-    // `correlativo: "···-A"` como placeholder.
-    const tempParticion: RES_ParticionBalanza | null = flags?.particionar
-      ? {
-          id: tempId - 1,
-          id_lote_mineral: tempId,
-          id_ticket_balanza: null,
-          ticket_correlativo: null,
-          id_recepcion_unidad: id,
-          vehiculo_placa: null,
-          correlativo: `${TEMP_LOTE_CORRELATIVO}-A`,
-          particion: "A",
-          peso_inicial: null,
-          fecha_hora_peso_inicial: null,
-          peso_final: null,
-          fecha_hora_peso_final: null,
-          peso_neto: null,
-          estado: "Activo",
-          es_bloqueado: false,
-          esta_validado: false,
-          evidencias: null,
-          id_proveedor_minero: null,
-          proveedor_nombre: null,
-          id_punto_origen: null,
-          punto_origen_direccion: null,
-          numero_contacto: null,
-          tipo_producto: null,
-          tipo_mineral: null,
-          lote_correlativo: TEMP_LOTE_CORRELATIVO,
-        }
-      : null;
-
-    if (tempParticion) {
-      setParticionesByLote((prev) => ({
-        ...prev,
-        [tempId]: [tempParticion],
-      }));
-    }
-
+    setCreatingLote(true);
     try {
       const nuevoLote = await RecepcionMineralService.crear_lote(id, {
         id_empresa: idEmpresa,
@@ -399,50 +309,35 @@ export const useRecepcionMineral = () => {
         numero_correlativo: flags?.numero_correlativo,
       });
 
-      // Re-fetch completo: garantiza que `enProcesoList` refleja el backend
-      // (incluye el nuevo lote). Sin esto, en flujos no particionados el
-      // temp optim nunca se renderizaba como card visible. `showLoading: false`
-      // evita que el grid desaparezca detrás del spinner global durante el
-      // re-fetch — la card del lote se actualiza in-place sin parpadeo.
-      //
-      // NO se espera: el refresco sigue en segundo plano para que el modal
-      // de primer pesaje se abra de inmediato tras crear el lote.
-      void loadRecepciones({ showLoading: false });
-
-      // Si se particionó, refrescar header global + cache de particiones.
       if (nuevoLote.particionado_desde_balanza) {
-        // Migrar el temp de partición de la clave `tempId` a la clave
-        // definitiva `nuevoLote.id` ANTES del refresh para que la card
-        // permanezca visible mientras viaja el GET.
-        setParticionesByLote((prev) => {
-          if (!(tempId in prev)) return prev;
-          const tempParticiones = prev[tempId];
-          const next = { ...prev };
-          delete next[tempId];
-          return { ...next, [nuevoLote.id]: tempParticiones };
-        });
         await Promise.all([
           refreshLotesPadreParticionados(),
-          refreshParticionesLote(nuevoLote.id), // sobrescribe particionesByLote[nuevoLote.id]
+          refreshParticionesLote(nuevoLote.id),
         ]);
+      } else {
+        const agregarLote = (ru: RecepcionMineralResponse) => {
+          if (ru.id !== id) return ru;
+          const lotesActuales = ru.lotes ?? [];
+          const existe = lotesActuales.some((l) => l.id === nuevoLote.id);
+          return {
+            ...ru,
+            lotes: existe
+              ? lotesActuales.map((l) => (l.id === nuevoLote.id ? nuevoLote : l))
+              : [...lotesActuales, nuevoLote],
+          };
+        };
+
+        setEnProcesoList((prev) => prev.map(agregarLote));
+        setSelectedRecepcion((prev) => (prev ? agregarLote(prev) : null));
       }
 
       return nuevoLote;
     } catch (e: unknown) {
       console.error(e);
       notifyError(extractApiErrorMessage(e, "No se pudo generar el lote"));
-      // Limpiar temp de partición si existía.
-      if (tempParticion) {
-        setParticionesByLote((prev) => {
-          if (!(tempId in prev)) return prev;
-          const next = { ...prev };
-          delete next[tempId];
-          return next;
-        });
-      }
-      // Re-fetch para limpiar cualquier estado optimista pendiente.
-      await loadRecepciones({ showLoading: false });
       return null;
+    } finally {
+      setCreatingLote(false);
     }
   };
 
@@ -525,29 +420,195 @@ export const useRecepcionMineral = () => {
     }
   };
 
+  const actualizarGuiaEnRecepcion = (
+    ru: RecepcionMineralResponse,
+    idProv: number | null,
+    idPunto: number | null,
+    numContacto: string | null,
+    guiaRemitente: string | null | undefined,
+    guiaTransportista: string | null | undefined,
+  ): RecepcionMineralResponse["guias"] => {
+    const guiasActuales = ru.guias ?? [];
+    if (
+      idPunto === null &&
+      numContacto === null &&
+      !(guiaRemitente && guiaRemitente.trim() !== "") &&
+      !(guiaTransportista && guiaTransportista.trim() !== "")
+    ) {
+      return guiasActuales;
+    }
+
+    let actualizada = false;
+    return guiasActuales.map((g) => {
+      const coincideProv =
+        idProv !== null &&
+        (g.id_proveedor_emisor === idProv || g.id_proveedor === idProv);
+      if (!actualizada && coincideProv) {
+        actualizada = true;
+        return {
+          ...g,
+          id_punto_origen: idPunto ?? g.id_punto_origen ?? null,
+          numero_contacto: numContacto ?? g.numero_contacto ?? null,
+          guia_remitente: guiaRemitente?.trim() || g.guia_remitente,
+          guia_transportista: guiaTransportista?.trim() || g.guia_transportista,
+        };
+      }
+      return g;
+    });
+  };
+
+  const aplicarLoteYGuaEnUnidad = (
+    ru: RecepcionMineralResponse,
+    loteId: number,
+    loteActualizado: RES_LoteMineral,
+    dto: DTO_PesoInicial | DTO_PesoFinal,
+  ): RecepcionMineralResponse => {
+    const lotes = (ru.lotes || []).map((l) =>
+      l.id === loteId ? loteActualizado : l,
+    );
+    const idProv =
+      loteActualizado.id_proveedor_minero ?? dto.id_proveedor_minero ?? null;
+    const idPunto =
+      loteActualizado.id_punto_origen ?? dto.id_punto_origen ?? null;
+    const numContacto =
+      dto.numero_contacto?.trim() ||
+      loteActualizado.numero_contacto?.trim() ||
+      null;
+
+    return {
+      ...ru,
+      lotes,
+      guias: actualizarGuiaEnRecepcion(
+        ru,
+        idProv,
+        idPunto,
+        numContacto,
+        dto.guia_remitente,
+        dto.guia_transportista,
+      ),
+    };
+  };
+
+  const actualizarParticionLocal = useCallback(
+    (
+      updated: RES_ParticionBalanza,
+      dto?: DTO_PesoInicialParticion | DTO_PesoFinalParticion,
+    ) => {
+      const idLotePadre = updated.id_lote_mineral;
+
+      let siguienteLista: RES_ParticionBalanza[] = [];
+      setParticionesByLote((prev) => {
+        const actuales = prev[idLotePadre] ?? [];
+        const existe = actuales.some((p) => p.id === updated.id);
+        siguienteLista = existe
+          ? actuales.map((p) => {
+              if (p.id === updated.id) {
+                return {
+                  ...p,
+                  ...updated,
+                  recepcion_estado_pesaje:
+                    updated.recepcion_estado_pesaje ?? p.recepcion_estado_pesaje,
+                  vehiculo_placa: updated.vehiculo_placa ?? p.vehiculo_placa,
+                };
+              }
+              // Propagar campos heredados del lote padre si se actualizaron.
+              return {
+                ...p,
+                id_proveedor_minero:
+                  updated.id_proveedor_minero ?? p.id_proveedor_minero,
+                proveedor_nombre:
+                  updated.proveedor_nombre ?? p.proveedor_nombre,
+                observaciones: updated.observaciones ?? p.observaciones,
+              };
+            })
+          : [...actuales, updated];
+        return { ...prev, [idLotePadre]: siguienteLista };
+      });
+
+      setLotesPadreParticionados((prev) =>
+        prev.map((padre) => {
+          if (padre.id !== idLotePadre) return padre;
+          const sinPesoFinal = siguienteLista.filter(
+            (p) => p.peso_final === null || p.peso_final <= 0,
+          ).length;
+          return {
+            ...padre,
+            total_particiones:
+              siguienteLista.length > 0
+                ? siguienteLista.length
+                : padre.total_particiones,
+            particiones_sin_peso_final: sinPesoFinal,
+          };
+        }),
+      );
+
+      if (updated.id_recepcion_unidad !== null && dto) {
+        const idProv =
+          updated.id_proveedor_minero ?? dto.id_proveedor_minero ?? null;
+        const idPunto =
+          updated.id_punto_origen ?? dto.id_punto_origen ?? null;
+        const numContacto =
+          dto.numero_contacto?.trim() ||
+          updated.numero_contacto?.trim() ||
+          null;
+        const idRu = updated.id_recepcion_unidad;
+
+        setEnProcesoList((prev) =>
+          prev.map((r) =>
+            r.id === idRu
+              ? {
+                  ...r,
+                  guias: actualizarGuiaEnRecepcion(
+                    r,
+                    idProv,
+                    idPunto,
+                    numContacto,
+                    dto.guia_remitente,
+                    dto.guia_transportista,
+                  ),
+                }
+              : r,
+          ),
+        );
+        setSelectedRecepcion((prev) =>
+          prev?.id === idRu
+            ? {
+                ...prev,
+                guias: actualizarGuiaEnRecepcion(
+                  prev,
+                  idProv,
+                  idPunto,
+                  numContacto,
+                  dto.guia_remitente,
+                  dto.guia_transportista,
+                ),
+              }
+            : prev,
+        );
+      }
+    },
+    [],
+  );
+
   const registrarPesoInicial = async (recepcionId: number, loteId: number, dto: DTO_PesoInicial) => {
     try {
       const loteActualizado = await RecepcionMineralService.registrar_peso_inicial(loteId, dto);
       notifySuccess("Peso inicial registrado correctamente");
 
       setEnProcesoList((prev) =>
-        prev.map((r) => {
-          if (r.id === recepcionId) {
-            const lotes = (r.lotes || []).map((l) => (l.id === loteId ? loteActualizado : l));
-            return { ...r, lotes };
-          }
-          return r;
-        })
+        prev.map((r) =>
+          r.id === recepcionId
+            ? aplicarLoteYGuaEnUnidad(r, loteId, loteActualizado, dto)
+            : r,
+        ),
       );
 
       if (selectedRecepcion?.id === recepcionId) {
-        setSelectedRecepcion((prev) => {
-          if (!prev) return null;
-          return {
-            ...prev,
-            lotes: (prev.lotes || []).map((l) => (l.id === loteId ? loteActualizado : l)),
-          };
-        });
+        setSelectedRecepcion((prev) =>
+          prev
+            ? aplicarLoteYGuaEnUnidad(prev, loteId, loteActualizado, dto)
+            : null,
+        );
       }
       return loteActualizado;
     } catch (e: unknown) {
@@ -563,23 +624,19 @@ export const useRecepcionMineral = () => {
       notifySuccess("Peso final y neto registrado correctamente");
 
       setEnProcesoList((prev) =>
-        prev.map((r) => {
-          if (r.id === recepcionId) {
-            const lotes = (r.lotes || []).map((l) => (l.id === loteId ? loteActualizado : l));
-            return { ...r, lotes };
-          }
-          return r;
-        })
+        prev.map((r) =>
+          r.id === recepcionId
+            ? aplicarLoteYGuaEnUnidad(r, loteId, loteActualizado, dto)
+            : r,
+        ),
       );
 
       if (selectedRecepcion?.id === recepcionId) {
-        setSelectedRecepcion((prev) => {
-          if (!prev) return null;
-          return {
-            ...prev,
-            lotes: (prev.lotes || []).map((l) => (l.id === loteId ? loteActualizado : l)),
-          };
-        });
+        setSelectedRecepcion((prev) =>
+          prev
+            ? aplicarLoteYGuaEnUnidad(prev, loteId, loteActualizado, dto)
+            : null,
+        );
       }
       return loteActualizado;
     } catch (e: unknown) {
@@ -629,6 +686,14 @@ export const useRecepcionMineral = () => {
   // ─── Acciones de particiones desde Balanza ────────────────────────────────
 
   const crearParticion = async (idLote: number, idRecepcionUnidad: number) => {
+    const yaExiste = (particionesByLote[idLote] ?? []).some(
+      (p) => p.id_recepcion_unidad === idRecepcionUnidad,
+    );
+    if (yaExiste) {
+      notifyError("Ya existe una partición de este lote en esa unidad.");
+      return null;
+    }
+
     setCreatingParticionForLote(idLote);
     try {
       const data = await RecepcionMineralService.crear_particion(idLote, {
@@ -829,8 +894,8 @@ export const useRecepcionMineral = () => {
       const tieneContenido = tieneLotesRegulares || particionesDeUnidad.length > 0;
       if (!tieneContenido) return false;
 
-      if (lotesRegulares.some((l) => l.peso_final === null)) return false;
-      if (particionesDeUnidad.some((p) => p.peso_final === null)) return false;
+      if (lotesRegulares.some((l) => l.peso_final === null || l.peso_final <= 0)) return false;
+      if (particionesDeUnidad.some((p) => p.peso_final === null || p.peso_final <= 0)) return false;
 
       return true;
     },
@@ -879,7 +944,8 @@ export const useRecepcionMineral = () => {
 
       const particiones = particionesByLote[padre.id] ?? [];
       const cargando = particiones.length !== total;
-      const cumplioPeso = !cargando && particiones.every((p) => p.peso_final !== null);
+      const cumplioPeso =
+        !cargando && particiones.every((p) => p.peso_final !== null && p.peso_final > 0);
       const cumplioPesado =
         !cargando &&
         particiones.length > 0 &&
@@ -902,7 +968,9 @@ export const useRecepcionMineral = () => {
       } else if (!cumplio2) {
         motivo = `Se requieren al menos 2 particiones (hay ${total}).`;
       } else if (!cumplioPeso) {
-        const sinPesoFinal = particiones.filter((p) => p.peso_final === null).length;
+        const sinPesoFinal = particiones.filter(
+          (p) => p.peso_final === null || p.peso_final <= 0,
+        ).length;
         motivo = `Faltan ${sinPesoFinal} partición(es) por pesar.`;
       } else if (!cumplioPesado) {
         const sinCerrar = particiones.filter(
@@ -949,6 +1017,7 @@ export const useRecepcionMineral = () => {
     setSelectedRecepcion,
     validatingField,
     deletingLoteId,
+    creatingLote,
     iniciandoProcesoId,
     closingProcesoId,
     lotesPadreParticionados,
@@ -966,6 +1035,7 @@ export const useRecepcionMineral = () => {
     eliminarLote,
     registrarPesoInicial,
     registrarPesoFinal,
+    actualizarParticionLocal,
     actualizarDetalleDistribucion,
     cerrarProceso,
     crearParticion,

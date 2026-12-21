@@ -9,9 +9,14 @@ import {
   ActionIcon,
   Group,
   Divider,
+  Paper,
+  Table,
+  ThemeIcon,
 } from "@mantine/core";
 import {
+  IconFileText,
   IconMail,
+  IconMailCheck,
   IconPlus,
   IconPencil,
   IconPrinter,
@@ -19,6 +24,7 @@ import {
 } from "@tabler/icons-react";
 import { useTitlePage } from "../../../hooks/useTitlePage";
 import { useUIStore } from "../../../stores/ui.store";
+import { useTicketBalanza } from "../../recepcion-mineral/hooks/useTicketBalanza";
 import { useGuiasPrimerTramo } from "../hooks/useGuiasPrimerTramo";
 import { ModalGuiaPrimerTramo } from "./components/modal-guia-primer-tramo";
 import { HistorialModal } from "./components/historial-modal";
@@ -36,7 +42,6 @@ import type {
   DTO_ActualizarGuiaPrimerTramo,
 } from "../service/guias-primer-tramo.requests";
 import type { RES_GuiaPrimerTramo } from "../service/guias-primer-tramo.responses";
-import { MotivoTraslado } from "../../../shared/enums/_generic/motivo-traslado";
 import { EstadoBase } from "../../../shared/enums/_generic/estado-base";
 
 export const GuiasPrimerTramoPage = () => {
@@ -44,6 +49,8 @@ export const GuiasPrimerTramoPage = () => {
 
   const sucursal = useUIStore((state) => state.sucursal_elegida);
   const idSucursal = sucursal?.id_sucursal ?? null;
+  const { printTicketBalanza, printTicketBalanzaParticion } =
+    useTicketBalanza();
 
   const {
     guias,
@@ -73,6 +80,9 @@ export const GuiasPrimerTramoPage = () => {
   const [guiaCorreo, setGuiaCorreo] = useState<RES_GuiaPrimerTramo | null>(
     null,
   );
+  const [expandedRecordIds, setExpandedRecordIds] = useState<
+    (string | number)[]
+  >([]);
 
   useEffect(() => {
     if (idSucursal) {
@@ -169,17 +179,6 @@ export const GuiasPrimerTramoPage = () => {
   //     },
   //   });
   // };
-
-  const motivoColor = (m: string | null): string => {
-    switch (m) {
-      case MotivoTraslado.VentaSujetaConfirmacion:
-        return "indigo";
-      case MotivoTraslado.TrasladoMismaEmpresa:
-        return "orange";
-      default:
-        return "gray";
-    }
-  };
 
   const emisorColor = (emisor: string | undefined): string => {
     switch (emisor) {
@@ -287,6 +286,23 @@ export const GuiasPrimerTramoPage = () => {
         idAccessor="id"
         records={guias}
         loading={loading}
+        expandedRecordIds={expandedRecordIds}
+        onExpandedChange={setExpandedRecordIds}
+        rowStyle={(record: RES_GuiaPrimerTramo) => {
+          if (expandedRecordIds.length === 0) return undefined;
+          const estaExpandida = expandedRecordIds.includes(record.id);
+          if (estaExpandida) {
+            return {
+              backgroundColor: "rgba(99, 102, 241, 0.1)",
+              transition: "opacity 180ms ease, filter 180ms ease",
+            };
+          }
+          return {
+            opacity: 0.3,
+            filter: "blur(1.2px)",
+            transition: "opacity 180ms ease, filter 180ms ease",
+          };
+        }}
         columns={[
           {
             accessor: "index",
@@ -304,54 +320,39 @@ export const GuiasPrimerTramoPage = () => {
                 ? g.vehiculo_placa.toUpperCase()
                 : "—";
               return (
-                <>
+                <Stack gap={2}>
                   <Text size="sm" c={"white"} fw={700}>
                     {tractor}
                   </Text>
-                  <Text size="xs" c={"gray"} mt={2}>
+                  <Text size="xs" c={"gray"}>
                     {g.vehiculo_carreta_placa ?? "—"}
-                  </Text>
-                </>
-              );
-            },
-          },
-          {
-            accessor: "fechas",
-            title: "Fechas",
-            width: 160,
-            render: (g: RES_GuiaPrimerTramo) => {
-              const fechaEmision = g.fecha_emision || g.created_at;
-              if (
-                !fechaEmision &&
-                !g.fecha_inicio_traslado &&
-                !g.fecha_en_planta
-              ) {
-                return (
-                  <Text size="xs" className="text-zinc-400 font-mono">
-                    —
-                  </Text>
-                );
-              }
-              return (
-                <Stack gap={4}>
-                  <Text size="xs" c="teal" fw={500}>
-                    Emisión: {fechaEmision || "-"}
-                  </Text>
-                  <Text size="xs" c="yellow" fw={500}>
-                    Traslado: {g.fecha_inicio_traslado || "-"}
-                  </Text>
-                  <Text size="xs" c="cyan" fw={500}>
-                    Planta: {g.fecha_en_planta || "-"}
                   </Text>
                 </Stack>
               );
             },
           },
+
+          {
+            accessor: "motivo",
+            title: "Motivo",
+            textAlign: "center",
+            width: 200,
+            render: (g: RES_GuiaPrimerTramo) => (
+              <Stack gap={12} align="center">
+                <Badge size="sm" radius={"md"} variant="outline" color="">
+                  {g.recepcion_tipo_ingreso}
+                </Badge>
+                <Text size="12px" className="italic" fw={500}>
+                  {g.motivo_traslado ?? "—"}
+                </Text>
+              </Stack>
+            ),
+          },
           {
             accessor: "guias",
             title: "Guías",
             textAlign: "center",
-            width: 160,
+            width: 150,
             render: (g: RES_GuiaPrimerTramo) => {
               const docRemitente = g.documentos?.guia_remitente ?? null;
               const docTransportista = g.documentos?.guia_transportista ?? null;
@@ -367,9 +368,10 @@ export const GuiasPrimerTramoPage = () => {
                   >
                     {g.momento || "-"}
                   </Badge>
+                  <Divider w="80%" orientation="horizontal" />
                   <Group gap="xs" justify="center" wrap="nowrap">
                     <Text size="xs" fw={500} c="gray.2" ff="monospace">
-                      {g.guia_remitente || "—"}
+                      GRR: {g.guia_remitente || "—"}
                     </Text>
                     {docRemitente?.url && (
                       <Tooltip label="Ver Guía Remitente" withArrow>
@@ -387,8 +389,6 @@ export const GuiasPrimerTramoPage = () => {
                     )}
                   </Group>
 
-                  <Divider w="100%" orientation="horizontal" />
-
                   {g.sin_guia_transportista ? (
                     <Badge
                       color="yellow"
@@ -401,7 +401,7 @@ export const GuiasPrimerTramoPage = () => {
                   ) : (
                     <Group gap="xs" justify="center" wrap="nowrap">
                       <Text size="xs" c="gray.4" ff="monospace">
-                        {g.guia_transportista || "—"}
+                        GRT: {g.guia_transportista || "—"}
                       </Text>
                       {docTransportista?.url && (
                         <Tooltip label="Ver Guía Transportista" withArrow>
@@ -419,6 +419,37 @@ export const GuiasPrimerTramoPage = () => {
                       )}
                     </Group>
                   )}
+                </Stack>
+              );
+            },
+          },
+          {
+            accessor: "fechas",
+            title: "Fechas",
+            width: 150,
+            render: (g: RES_GuiaPrimerTramo) => {
+              if (
+                !g.fecha_emision &&
+                !g.fecha_inicio_traslado &&
+                !g.fecha_en_planta
+              ) {
+                return (
+                  <Text size="xs" className="text-zinc-400 font-mono">
+                    —
+                  </Text>
+                );
+              }
+              return (
+                <Stack gap={4}>
+                  <Text size="xs" c="teal" fw={500}>
+                    Emisión: {g.fecha_emision || "-"}
+                  </Text>
+                  <Text size="xs" c="yellow" fw={500}>
+                    Traslado: {g.fecha_inicio_traslado || "-"}
+                  </Text>
+                  <Text size="xs" c="cyan" fw={500}>
+                    Planta: {g.fecha_en_planta || "-"}
+                  </Text>
                 </Stack>
               );
             },
@@ -489,22 +520,6 @@ export const GuiasPrimerTramoPage = () => {
             ),
           },
 
-          {
-            accessor: "motivo",
-            title: "Motivo",
-            textAlign: "center",
-            width: 220,
-            render: (g: RES_GuiaPrimerTramo) => (
-              <Badge
-                color={motivoColor(g.motivo_traslado)}
-                variant="light"
-                size="sm"
-                radius="md"
-              >
-                {g.motivo_traslado ?? "—"}
-              </Badge>
-            ),
-          },
           {
             accessor: "estado",
             title: "Estado",
@@ -587,7 +602,9 @@ export const GuiasPrimerTramoPage = () => {
                   ? "Solo disponible para Recepción de Mineral"
                   : !tieneTicketsBalanza
                     ? "Sin tickets de balanza"
-                    : "Enviar guía y tickets por correo";
+                    : g.correo_enviado
+                      ? `Correo enviado${g.fecha_hora_correo_enviado ? ` (${g.fecha_hora_correo_enviado})` : ""} — clic para reenviar`
+                      : "Enviar guía y tickets por correo";
 
               return (
                 <div className="flex gap-2 justify-center">
@@ -596,15 +613,23 @@ export const GuiasPrimerTramoPage = () => {
                       <ActionIcon
                         size="sm"
                         variant="subtle"
-                        color="indigo"
+                        color={g.correo_enviado ? "teal" : "indigo"}
                         disabled={!puedeEnviarCorreo}
                         onClick={() => {
                           setGuiaCorreo(g);
                           setCorreoModalOpen(true);
                         }}
-                        className="text-zinc-400 hover:text-indigo-400 disabled:opacity-20"
+                        className={
+                          g.correo_enviado
+                            ? "disabled:opacity-20"
+                            : "text-zinc-400 hover:text-indigo-400 disabled:opacity-20"
+                        }
                       >
-                        <IconMail size={18} />
+                        {g.correo_enviado ? (
+                          <IconMailCheck size={18} />
+                        ) : (
+                          <IconMail size={18} />
+                        )}
                       </ActionIcon>
                     </span>
                   </Tooltip>
@@ -655,91 +680,186 @@ export const GuiasPrimerTramoPage = () => {
             },
           },
         ]}
-        rowExpansion={{
-          content: ({ record: g }: { record: RES_GuiaPrimerTramo }) => (
-            <div className=" border border-zinc-800/80 rounded-xl bg-transparent p-2">
-              <Text
-                size="xs"
-                fw={700}
-                c="blue.4"
-                tt="uppercase"
-                lts="0.1em"
-                mb="xs"
-              >
-                Items Asociados
-              </Text>
-              {g.lotes && g.lotes.length > 0 ? (
-                <div className="rounded-lg border border-zinc-800/85 overflow-hidden">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="text-zinc-400 text-[10px] uppercase tracking-wider">
-                        <th
-                          style={{ width: 50 }}
-                          className="text-center py-2 pl-4"
-                        >
-                          #
-                        </th>
-                        <th className="text-center py-2">Tipo</th>
-                        <th className="text-center py-2">Correlativo</th>
-                        <th className="text-center py-2">P. Bruto</th>
-                        <th className="text-center py-2">Tara</th>
-                        <th className="text-center py-2 pr-4">P. Neto</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {g.lotes.map((l, idx) => (
-                        <tr
-                          key={l.id}
-                          className="border-b border-zinc-900/40 bg-transparent hover:bg-transparent"
-                        >
-                          <td className="text-zinc-400 font-mono text-xs text-center py-2 pl-4">
+        renderExpandedRow={(g: RES_GuiaPrimerTramo) => {
+          const lotes = g.lotes ?? [];
+
+          return (
+            <Paper withBorder radius="lg" p="sm" mb="xs">
+              {lotes.length > 0 ? (
+                <Table highlightOnHover={false} withRowBorders>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th ta="center" w={50}>
+                        #
+                      </Table.Th>
+                      <Table.Th ta="center" w={120}>
+                        Tipo
+                      </Table.Th>
+                      <Table.Th ta="center">Correlativo</Table.Th>
+                      <Table.Th ta="center">Ticket</Table.Th>
+                      <Table.Th ta="center">Pesos Balanza</Table.Th>
+                      <Table.Th ta="center" w={130}>
+                        P. Bruto
+                      </Table.Th>
+                      <Table.Th ta="center" w={130}>
+                        Tara
+                      </Table.Th>
+                      <Table.Th ta="center" w={130}>
+                        P. Neto
+                      </Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {lotes.map((l, idx) => (
+                      <Table.Tr key={l.id}>
+                        <Table.Td ta="center">
+                          <Text size="xs" c="dimmed" ff="monospace">
                             {idx + 1}
-                          </td>
-                          <td className="py-2 text-xs text-center">
-                            <Badge
-                              variant="light"
-                              color={
-                                l.tipo_item === "PARTICION" ? "violet" : "teal"
-                              }
+                          </Text>
+                        </Table.Td>
+                        <Table.Td ta="center">
+                          <Badge
+                            variant="light"
+                            color={
+                              l.tipo_item === "PARTICION" ? "violet" : "teal"
+                            }
+                            size="sm"
+                            radius="md"
+                            tt="uppercase"
+                          >
+                            {l.tipo_item}
+                          </Badge>
+                        </Table.Td>
+
+                        <Table.Td>
+                          <Group gap="xs" justify="center" wrap="nowrap">
+                            <ThemeIcon
                               size="sm"
                               radius="md"
-                              className="font-bold uppercase"
+                              variant="light"
+                              color="teal"
                             >
-                              {l.tipo_item}
-                            </Badge>
-                          </td>
-                          <td className="py-2 text-center">
-                            <div className="flex items-center justify-center gap-2 w-full">
-                              <Text
-                                size="xs"
-                                fw={600}
-                                className="text-zinc-100 font-mono"
+                              <IconFileText size={14} />
+                            </ThemeIcon>
+                            <Text size="xs" fw={700} ff="monospace">
+                              {l.correlativo ?? "—"}
+                            </Text>
+                          </Group>
+                        </Table.Td>
+                        <Table.Td ta="center">
+                          {l.id_ticket_balanza ? (
+                            <Group gap={6} justify="center" wrap="nowrap">
+                              <Badge
+                                variant="filled"
+                                color="grape"
+                                size="md"
+                                radius="md"
                               >
-                                {l.correlativo ?? "—"}
-                              </Text>
-                            </div>
-                          </td>
-                          <td className="text-center font-mono text-zinc-200 text-xs py-2">
-                            {l.peso_inicial?.toFixed(2) ?? "—"}
-                          </td>
-                          <td className="text-center font-mono text-zinc-200 text-xs py-2">
-                            {l.peso_final?.toFixed(2) ?? "—"}
-                          </td>
-                          <td className="text-center font-mono text-emerald-400 text-xs py-2 pr-4 fw-semibold">
-                            {l.peso_neto?.toFixed(2) ?? "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                                {l.ticket_correlativo || "S/T"}
+                              </Badge>
+                              <Tooltip
+                                label="Ver / Imprimir ticket de balanza"
+                                withArrow
+                              >
+                                <ActionIcon
+                                  size="sm"
+                                  variant="subtle"
+                                  color="indigo"
+                                  onClick={() => {
+                                    if (
+                                      l.tipo_item === "PARTICION" &&
+                                      l.id_particion_lote_mineral
+                                    ) {
+                                      printTicketBalanzaParticion(
+                                        l.id_particion_lote_mineral,
+                                      );
+                                    } else if (l.id_lote_mineral) {
+                                      printTicketBalanza(l.id_lote_mineral);
+                                    }
+                                  }}
+                                >
+                                  <IconPrinter size={15} />
+                                </ActionIcon>
+                              </Tooltip>
+                            </Group>
+                          ) : (
+                            <Text size="xs" c="dimmed">
+                              —
+                            </Text>
+                          )}
+                        </Table.Td>
+                        <Table.Td>
+                          <Group gap={20} justify="center" wrap="wrap">
+                            <Badge
+                              variant="light"
+                              color="blue"
+                              size="md"
+                              radius="sm"
+                            >
+                              BRUTO:{" "}
+                              {(l.balanza_peso_inicial ?? 0).toLocaleString(
+                                "es-PE",
+                              )}{" "}
+                              KG
+                            </Badge>
+                            <Badge
+                              variant="light"
+                              color="gray"
+                              size="md"
+                              radius="sm"
+                            >
+                              TARA:{" "}
+                              {(l.balanza_peso_final ?? 0).toLocaleString(
+                                "es-PE",
+                              )}{" "}
+                              KG
+                            </Badge>
+                            <Badge
+                              variant="light"
+                              color="teal"
+                              size="md"
+                              radius="sm"
+                            >
+                              NETO:{" "}
+                              {(l.balanza_peso_neto ?? 0).toLocaleString(
+                                "es-PE",
+                              )}{" "}
+                              KG
+                            </Badge>
+                          </Group>
+                        </Table.Td>
+
+                        <Table.Td ta="center">
+                          <Badge variant="default" size="md" radius="xl">
+                            {(l.peso_inicial ?? 0).toFixed(2)}
+                          </Badge>
+                        </Table.Td>
+                        <Table.Td ta="center">
+                          <Badge variant="default" size="md" radius="xl">
+                            {(l.peso_final ?? 0).toFixed(2)}
+                          </Badge>
+                        </Table.Td>
+                        <Table.Td ta="center">
+                          <Badge
+                            variant="light"
+                            color="teal"
+                            size="md"
+                            radius="xl"
+                          >
+                            {(l.peso_neto ?? 0).toFixed(2)}
+                          </Badge>
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
               ) : (
                 <Text size="xs" c="dimmed">
                   Esta guía no tiene items asociados.
                 </Text>
               )}
-            </div>
-          ),
+            </Paper>
+          );
         }}
       />
 

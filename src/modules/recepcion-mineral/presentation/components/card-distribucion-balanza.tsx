@@ -41,7 +41,9 @@ import { CampoPesoBalanza } from "../../../../presentation/utils/campo-peso-bala
 
 interface CardDistribucionBalanzaProps {
   ru: RecepcionMineralResponse;
-  onDetalleUpdated: (detalleActualizado: RES_DistribucionDetalleBalanza) => void;
+  onDetalleUpdated: (
+    detalleActualizado: RES_DistribucionDetalleBalanza,
+  ) => void;
   actualizarTipoIngreso: (
     id: number,
     tipoIngreso: DTO_ActualizarTipoIngreso["tipo_ingreso"],
@@ -72,7 +74,11 @@ const formatPeso = (n: unknown): string => {
 
 const DataRow = ({ label, value }: { label: string; value: string }) => (
   <Group gap={6} wrap="nowrap" align="baseline">
-    <Text size="10px" c="dimmed" className="uppercase font-semibold shrink-0 min-w-20">
+    <Text
+      size="10px"
+      c="dimmed"
+      className="uppercase font-semibold shrink-0 min-w-20"
+    >
       {label}
     </Text>
     <Text size="11px" fw={600} c="zinc.100" className="truncate">
@@ -89,7 +95,8 @@ export const CardDistribucionBalanza = ({
   closingProcesoId,
 }: CardDistribucionBalanzaProps) => {
   const { notifyError, notifySuccess } = useNotify();
-  const { printTicketBalanzaByDistribucionDetalle, loadingTicket } = useTicketBalanza();
+  const { printTicketBalanzaByDistribucionDetalle, loadingTicket } =
+    useTicketBalanza();
 
   const detalles = ru.distribucion_detalles ?? [];
   const todosPesados =
@@ -129,8 +136,11 @@ export const CardDistribucionBalanza = ({
 
   // Cambiar tipo de ingreso / despacho.
   const [modalCambiarTipoOpen, setModalCambiarTipoOpen] = useState(false);
-  const [nuevoTipo, setNuevoTipo] = useState<DTO_ActualizarTipoIngreso["tipo_ingreso"]>(
-    (ru.tipo_ingreso as DTO_ActualizarTipoIngreso["tipo_ingreso"]) || "Despacho de Mineral",
+  const [nuevoTipo, setNuevoTipo] = useState<
+    DTO_ActualizarTipoIngreso["tipo_ingreso"]
+  >(
+    (ru.tipo_ingreso as DTO_ActualizarTipoIngreso["tipo_ingreso"]) ||
+      "Despacho de Mineral",
   );
   const [nuevoDespachoId, setNuevoDespachoId] = useState<string | null>(
     ru.id_despacho ? String(ru.id_despacho) : null,
@@ -140,18 +150,22 @@ export const CardDistribucionBalanza = ({
   // Modal Agregar Carga (Paso 1: Pesar Tara -> Paso 2: Seleccionar Carga).
   const [modalAgregarCargaOpen, setModalAgregarCargaOpen] = useState(false);
   const [cargaTara, setCargaTara] = useState("");
-  const [cargaDespachoDetalleId, setCargaDespachoDetalleId] = useState<string | null>(null);
+  const [cargaDespachoDetalleId, setCargaDespachoDetalleId] = useState<
+    string | null
+  >(null);
   const [cargaPesoAprox, setCargaPesoAprox] = useState<string | number>("");
   const [cargaObservaciones, setCargaObservaciones] = useState("");
   const [agregandoCarga, setAgregandoCarga] = useState(false);
 
   // Modal Pesar Tara / Bruto sobre una carga existente.
-  const [modalTaraDetalle, setModalTaraDetalle] = useState<RES_DistribucionDetalleBalanza | null>(null);
+  const [modalTaraDetalle, setModalTaraDetalle] =
+    useState<RES_DistribucionDetalleBalanza | null>(null);
   const [taraValor, setTaraValor] = useState("");
   const [taraObs, setTaraObs] = useState("");
   const [savingTara, setSavingTara] = useState(false);
 
-  const [modalBrutoDetalle, setModalBrutoDetalle] = useState<RES_DistribucionDetalleBalanza | null>(null);
+  const [modalBrutoDetalle, setModalBrutoDetalle] =
+    useState<RES_DistribucionDetalleBalanza | null>(null);
   const [brutoValor, setBrutoValor] = useState("");
   const [brutoObs, setBrutoObs] = useState("");
   const [savingBruto, setSavingBruto] = useState(false);
@@ -192,12 +206,15 @@ export const CardDistribucionBalanza = ({
 
     setAgregandoCarga(true);
     try {
-      const creado = await RecepcionMineralService.agregar_carga_despacho(ru.id, {
-        id_despacho_detalle: Number(cargaDespachoDetalleId),
-        peso_tomado: aproxNum,
-        peso_tara: taraNum,
-        observaciones: cargaObservaciones.trim() || null,
-      });
+      const creado = await RecepcionMineralService.agregar_carga_despacho(
+        ru.id,
+        {
+          id_despacho_detalle: Number(cargaDespachoDetalleId),
+          peso_tomado: aproxNum,
+          peso_tara: taraNum,
+          observaciones: cargaObservaciones.trim() || null,
+        },
+      );
       onDetalleUpdated(creado);
       notifySuccess(
         taraNum !== null
@@ -207,7 +224,8 @@ export const CardDistribucionBalanza = ({
       setModalAgregarCargaOpen(false);
       void cargarDespachos();
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "No se pudo agregar la carga.";
+      const msg =
+        e instanceof Error ? e.message : "No se pudo agregar la carga.";
       notifyError(msg);
     } finally {
       setAgregandoCarga(false);
@@ -223,18 +241,20 @@ export const CardDistribucionBalanza = ({
     }
     setSavingTara(true);
     try {
-      const actualizado = await RecepcionMineralService.registrar_peso_tara_despacho(
-        modalTaraDetalle.id,
-        {
-          peso_tara: num,
-          observaciones: taraObs.trim() || null,
-        },
-      );
+      const actualizado =
+        await RecepcionMineralService.registrar_peso_tara_despacho(
+          modalTaraDetalle.id,
+          {
+            peso_tara: num,
+            observaciones: taraObs.trim() || null,
+          },
+        );
       onDetalleUpdated(actualizado);
       notifySuccess("Peso tara confirmado correctamente.");
       setModalTaraDetalle(null);
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "No se pudo confirmar la tara.";
+      const msg =
+        e instanceof Error ? e.message : "No se pudo confirmar la tara.";
       notifyError(msg);
     } finally {
       setSavingTara(false);
@@ -255,13 +275,14 @@ export const CardDistribucionBalanza = ({
     }
     setSavingBruto(true);
     try {
-      const actualizado = await RecepcionMineralService.registrar_peso_bruto_despacho(
-        modalBrutoDetalle.id,
-        {
-          peso_bruto: num,
-          observaciones: brutoObs.trim() || null,
-        },
-      );
+      const actualizado =
+        await RecepcionMineralService.registrar_peso_bruto_despacho(
+          modalBrutoDetalle.id,
+          {
+            peso_bruto: num,
+            observaciones: brutoObs.trim() || null,
+          },
+        );
       onDetalleUpdated(actualizado);
       notifySuccess("Peso bruto confirmado y neto calculado correctamente.");
       setModalBrutoDetalle(null);
@@ -270,7 +291,8 @@ export const CardDistribucionBalanza = ({
         printTicketBalanzaByDistribucionDetalle(actualizado.id);
       }
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "No se pudo confirmar el peso bruto.";
+      const msg =
+        e instanceof Error ? e.message : "No se pudo confirmar el peso bruto.";
       notifyError(msg);
     } finally {
       setSavingBruto(false);
@@ -307,7 +329,9 @@ export const CardDistribucionBalanza = ({
     ru.despacho_cliente_nombre ?? despachoActual?.cliente_razon_social ?? null;
 
   const destinoDireccion =
-    ru.despacho_destino_direccion ?? despachoActual?.punto_destino_direccion ?? null;
+    ru.despacho_destino_direccion ??
+    despachoActual?.punto_destino_direccion ??
+    null;
 
   const opcionesCargas = (despachoActual?.detalles ?? []).map((det) => {
     const labelItem =
@@ -322,7 +346,8 @@ export const CardDistribucionBalanza = ({
   });
 
   const netoPreview =
-    modalBrutoDetalle && Number(brutoValor) > Number(modalBrutoDetalle.peso_tara ?? 0)
+    modalBrutoDetalle &&
+    Number(brutoValor) > Number(modalBrutoDetalle.peso_tara ?? 0)
       ? Number(brutoValor) - Number(modalBrutoDetalle.peso_tara ?? 0)
       : 0;
 
@@ -356,7 +381,9 @@ export const CardDistribucionBalanza = ({
                   radius="lg"
                   onClick={() => {
                     setNuevoTipo("Despacho de Mineral");
-                    setNuevoDespachoId(ru.id_despacho ? String(ru.id_despacho) : null);
+                    setNuevoDespachoId(
+                      ru.id_despacho ? String(ru.id_despacho) : null,
+                    );
                     setModalCambiarTipoOpen(true);
                     void cargarDespachos();
                   }}
@@ -367,13 +394,28 @@ export const CardDistribucionBalanza = ({
             </Group>
 
             <Stack gap={4} className="px-1">
-              <DataRow label="Tipo" value={ru.tipo_ingreso || "Despacho de Mineral"} />
-              <DataRow label="Despacho" value={despachoCorrelativo || "Sin asignar"} />
+              <DataRow
+                label="Tipo"
+                value={ru.tipo_ingreso || "Despacho de Mineral"}
+              />
+              <DataRow
+                label="Despacho"
+                value={despachoCorrelativo || "Sin asignar"}
+              />
               <DataRow label="Cliente" value={clienteNombre || "—"} />
               <DataRow label="Destino" value={destinoDireccion || "—"} />
-              <DataRow label="Empresa" value={ru.empresa_transporte_razon_social || "—"} />
-              <DataRow label="Tipo Veh." value={ru.tipo_vehiculo_nombre || "—"} />
-              <DataRow label="Acople" value={ru.vehiculo_carreta_placa || "—"} />
+              <DataRow
+                label="Empresa"
+                value={ru.empresa_transporte_razon_social || "—"}
+              />
+              <DataRow
+                label="Tipo Veh."
+                value={ru.tipo_vehiculo_nombre || "—"}
+              />
+              <DataRow
+                label="Acople"
+                value={ru.vehiculo_carreta_placa || "—"}
+              />
               <DataRow
                 label="Conductor"
                 value={
@@ -397,11 +439,22 @@ export const CardDistribucionBalanza = ({
             <Group justify="space-between" className="px-1" wrap="wrap" gap={6}>
               <Group gap={6} wrap="nowrap">
                 <IconScale size={14} className="text-yellow-400" />
-                <Text size="xs" fw={700} className="text-yellow-300 uppercase tracking-wider">
-                  Despacho en Balanza ({detalles.length} {detalles.length === 1 ? "carga" : "cargas"})
+                <Text
+                  size="xs"
+                  fw={700}
+                  className="text-yellow-300 uppercase tracking-wider"
+                >
+                  Despacho en Balanza ({detalles.length}{" "}
+                  {detalles.length === 1 ? "carga" : "cargas"})
                 </Text>
                 {despachoCorrelativo && (
-                  <Badge size="xs" variant="light" color="indigo" radius="sm" className="font-mono">
+                  <Badge
+                    size="xs"
+                    variant="light"
+                    color="indigo"
+                    radius="sm"
+                    className="font-mono"
+                  >
                     {despachoCorrelativo}
                   </Badge>
                 )}
@@ -428,7 +481,9 @@ export const CardDistribucionBalanza = ({
                   onClick={() => {
                     cerrarProceso(ru.id).catch((e: unknown) => {
                       const message =
-                        e instanceof Error ? e.message : "Error al cerrar el proceso";
+                        e instanceof Error
+                          ? e.message
+                          : "Error al cerrar el proceso";
                       notifyError(message);
                     });
                   }}
@@ -446,17 +501,32 @@ export const CardDistribucionBalanza = ({
 
             {/* Paso a paso visual */}
             <div className="px-2 py-2 rounded-lg bg-zinc-950/40 border border-zinc-800/70">
-              <Stepper active={pasoActivo} size="xs" color="indigo" allowNextStepsSelect={false}>
-                <Stepper.Step label="1. Pesar Tara" description="Vehículo vacío" />
-                <Stepper.Step label="2. Seleccionar Carga" description="Ítem del despacho" />
-                <Stepper.Step label="3. Pesar Bruto" description="Vehículo cargado" />
+              <Stepper
+                active={pasoActivo}
+                size="xs"
+                color="indigo"
+                allowNextStepsSelect={false}
+              >
+                <Stepper.Step
+                  label="1. Pesar Tara"
+                  description="Vehículo vacío"
+                />
+                <Stepper.Step
+                  label="2. Seleccionar Carga"
+                  description="Ítem del despacho"
+                />
+                <Stepper.Step
+                  label="3. Pesar Bruto"
+                  description="Vehículo cargado"
+                />
                 <Stepper.Step label="4. Neto" description="Calculado" />
               </Stepper>
             </div>
 
             {!ru.id_despacho && (
               <Alert color="yellow" radius="lg" title="Sin despacho vinculado">
-                Asigne un despacho disponible usando el botón de edición en la ficha de la unidad para cargar lotes o blends.
+                Asigne un despacho disponible usando el botón de edición en la
+                ficha de la unidad para cargar lotes o blends.
               </Alert>
             )}
 
@@ -467,7 +537,8 @@ export const CardDistribucionBalanza = ({
                   Aún no hay cargas registradas en esta unidad.
                 </Text>
                 <Text size="xs" c="dimmed">
-                  Haz clic en &quot;Agregar Carga&quot; para pesar la tara del vehículo vacío y elegir el lote o blend del despacho.
+                  Haz clic en &quot;Agregar Carga&quot; para pesar la tara del
+                  vehículo vacío y elegir el lote o blend del despacho.
                 </Text>
               </div>
             ) : (
@@ -481,11 +552,20 @@ export const CardDistribucionBalanza = ({
                       ? (detalle.blending_ley_humedad ?? 0)
                       : (detalle.lote_ley_humedad ?? 0),
                   );
-                  const taraOk = Boolean(detalle.peso_tara_confirmado) && Number(detalle.peso_tara ?? 0) > 0;
-                  const brutoOk = Boolean(detalle.peso_bruto_confirmado) && Number(detalle.peso_bruto ?? 0) > 0;
+                  const taraOk =
+                    Boolean(detalle.peso_tara_confirmado) &&
+                    Number(detalle.peso_tara ?? 0) > 0;
+                  const brutoOk =
+                    Boolean(detalle.peso_bruto_confirmado) &&
+                    Number(detalle.peso_bruto ?? 0) > 0;
                   const neto = Number(detalle.peso_neto ?? 0);
-                  const pesoRef = Number(detalle.despacho_detalle_peso_tomado ?? detalle.peso_tomado ?? 0);
-                  const pesoSeco = (neto > 0 ? neto : pesoRef) * (1 - humedad / 100);
+                  const pesoRef = Number(
+                    detalle.despacho_detalle_peso_tomado ??
+                      detalle.peso_tomado ??
+                      0,
+                  );
+                  const pesoSeco =
+                    (neto > 0 ? neto : pesoRef) * (1 - humedad / 100);
 
                   return (
                     <Paper
@@ -496,10 +576,20 @@ export const CardDistribucionBalanza = ({
                     >
                       <Group justify="space-between" wrap="nowrap">
                         <Group gap={4} wrap="nowrap">
-                          <Badge variant="filled" color={esBlending ? "violet" : "indigo"} size="xs" radius="sm">
+                          <Badge
+                            variant="filled"
+                            color={esBlending ? "violet" : "indigo"}
+                            size="xs"
+                            radius="sm"
+                          >
                             {esBlending ? "BLEND" : "LOTE"}
                           </Badge>
-                          <Text size="xs" fw={700} c="white" className="font-mono">
+                          <Text
+                            size="xs"
+                            fw={700}
+                            c="white"
+                            className="font-mono"
+                          >
                             {detalle.lote_correlativo ??
                               detalle.blending_correlativo ??
                               detalle.codigo_preliminar ??
@@ -535,7 +625,11 @@ export const CardDistribucionBalanza = ({
                               size="md"
                               radius="lg"
                               loading={loadingTicket}
-                              onClick={() => printTicketBalanzaByDistribucionDetalle(detalle.id)}
+                              onClick={() =>
+                                printTicketBalanzaByDistribucionDetalle(
+                                  detalle.id,
+                                )
+                              }
                             >
                               <IconBarcode size={16} />
                             </ActionIcon>
@@ -546,13 +640,32 @@ export const CardDistribucionBalanza = ({
                       <Grid gutter="xs">
                         {/* Paso 1: Tara */}
                         <Grid.Col span={4}>
-                          <Paper p={6} radius="md" className="bg-zinc-900/50 border border-zinc-800">
-                            <Text size="10px" c="dimmed" fw={700} tt="uppercase">
+                          <Paper
+                            p={6}
+                            radius="md"
+                            className="bg-zinc-900/50 border border-zinc-800"
+                          >
+                            <Text
+                              size="10px"
+                              c="dimmed"
+                              fw={700}
+                              tt="uppercase"
+                            >
                               1. Tara
                             </Text>
                             {taraOk ? (
-                              <Group justify="space-between" gap={4} wrap="nowrap" mt={2}>
-                                <Text size="xs" fw={700} c="teal.3" className="font-mono">
+                              <Group
+                                justify="space-between"
+                                gap={4}
+                                wrap="nowrap"
+                                mt={2}
+                              >
+                                <Text
+                                  size="xs"
+                                  fw={700}
+                                  c="teal.3"
+                                  className="font-mono"
+                                >
                                   {formatPeso(detalle.peso_tara)} Kg
                                 </Text>
                                 <Tooltip label="Editar tara" withArrow>
@@ -562,7 +675,9 @@ export const CardDistribucionBalanza = ({
                                     size="sm"
                                     radius="md"
                                     onClick={() => {
-                                      setTaraValor(String(detalle.peso_tara ?? ""));
+                                      setTaraValor(
+                                        String(detalle.peso_tara ?? ""),
+                                      );
                                       setTaraObs(detalle.observaciones ?? "");
                                       setModalTaraDetalle(detalle);
                                     }}
@@ -597,13 +712,32 @@ export const CardDistribucionBalanza = ({
 
                         {/* Paso 3: Bruto */}
                         <Grid.Col span={4}>
-                          <Paper p={6} radius="md" className="bg-zinc-900/50 border border-zinc-800">
-                            <Text size="10px" c="dimmed" fw={700} tt="uppercase">
+                          <Paper
+                            p={6}
+                            radius="md"
+                            className="bg-zinc-900/50 border border-zinc-800"
+                          >
+                            <Text
+                              size="10px"
+                              c="dimmed"
+                              fw={700}
+                              tt="uppercase"
+                            >
                               3. Bruto
                             </Text>
                             {brutoOk ? (
-                              <Group justify="space-between" gap={4} wrap="nowrap" mt={2}>
-                                <Text size="xs" fw={700} c="teal.3" className="font-mono">
+                              <Group
+                                justify="space-between"
+                                gap={4}
+                                wrap="nowrap"
+                                mt={2}
+                              >
+                                <Text
+                                  size="xs"
+                                  fw={700}
+                                  c="teal.3"
+                                  className="font-mono"
+                                >
                                   {formatPeso(detalle.peso_bruto)} Kg
                                 </Text>
                                 <Tooltip label="Editar bruto" withArrow>
@@ -613,7 +747,9 @@ export const CardDistribucionBalanza = ({
                                     size="sm"
                                     radius="md"
                                     onClick={() => {
-                                      setBrutoValor(String(detalle.peso_bruto ?? ""));
+                                      setBrutoValor(
+                                        String(detalle.peso_bruto ?? ""),
+                                      );
                                       setBrutoObs(detalle.observaciones ?? "");
                                       setModalBrutoDetalle(detalle);
                                     }}
@@ -647,11 +783,26 @@ export const CardDistribucionBalanza = ({
 
                         {/* Paso 4: Neto */}
                         <Grid.Col span={4}>
-                          <Paper p={6} radius="md" className="bg-green-950/20 border border-green-800/40">
-                            <Text size="10px" c="green.4" fw={700} tt="uppercase">
+                          <Paper
+                            p={6}
+                            radius="md"
+                            className="bg-green-950/20 border border-green-800/40"
+                          >
+                            <Text
+                              size="10px"
+                              c="green.4"
+                              fw={700}
+                              tt="uppercase"
+                            >
                               4. Neto
                             </Text>
-                            <Text size="xs" fw={800} c={neto > 0 ? "green.3" : "dimmed"} className="font-mono" mt={2}>
+                            <Text
+                              size="xs"
+                              fw={800}
+                              c={neto > 0 ? "green.3" : "dimmed"}
+                              className="font-mono"
+                              mt={2}
+                            >
                               {neto > 0 ? `${formatPeso(neto)} Kg` : "—"}
                             </Text>
                           </Paper>
@@ -660,7 +811,10 @@ export const CardDistribucionBalanza = ({
 
                       {detalle.observaciones && (
                         <Group gap={4} wrap="nowrap">
-                          <IconNote size={12} className="text-zinc-500 shrink-0" />
+                          <IconNote
+                            size={12}
+                            className="text-zinc-500 shrink-0"
+                          />
                           <Text size="11px" c="dimmed" className="truncate">
                             {detalle.observaciones}
                           </Text>
@@ -710,9 +864,15 @@ export const CardDistribucionBalanza = ({
             value={cargaDespachoDetalleId}
             onChange={(val) => {
               setCargaDespachoDetalleId(val);
-              const det = (despachoActual?.detalles ?? []).find((d) => String(d.id) === val);
+              const det = (despachoActual?.detalles ?? []).find(
+                (d) => String(d.id) === val,
+              );
               if (det) {
-                setCargaPesoAprox(det.peso_pendiente > 0 ? det.peso_pendiente : det.peso_aproximado);
+                setCargaPesoAprox(
+                  det.peso_pendiente > 0
+                    ? det.peso_pendiente
+                    : det.peso_aproximado,
+                );
               }
             }}
             comboboxProps={{ withinPortal: true }}
@@ -828,9 +988,15 @@ export const CardDistribucionBalanza = ({
         validateClose
       >
         <Stack gap="md">
-          <Paper p="xs" radius="md" className="bg-zinc-900/50 border border-zinc-800">
+          <Paper
+            p="xs"
+            radius="md"
+            className="bg-zinc-900/50 border border-zinc-800"
+          >
             <Group justify="space-between">
-              <Text size="xs" c="dimmed">Tara confirmada:</Text>
+              <Text size="xs" c="dimmed">
+                Tara confirmada:
+              </Text>
               <Text size="xs" fw={700} c="teal.3" className="font-mono">
                 {formatPeso(modalBrutoDetalle?.peso_tara ?? 0)} Kg
               </Text>
@@ -842,9 +1008,15 @@ export const CardDistribucionBalanza = ({
             onChange={setBrutoValor}
             placeholder="Ingrese peso bruto en Kilos"
           />
-          <Paper p="xs" radius="md" className="bg-green-950/25 border border-green-800/40">
+          <Paper
+            p="xs"
+            radius="md"
+            className="bg-green-950/25 border border-green-800/40"
+          >
             <Group justify="space-between">
-              <Text size="xs" fw={700} c="green.3">Peso Neto calculado:</Text>
+              <Text size="xs" fw={700} c="green.3">
+                Peso Neto calculado:
+              </Text>
               <Text size="sm" fw={900} c="green.3" className="font-mono">
                 {formatPeso(netoPreview)} Kg
               </Text>
@@ -916,7 +1088,9 @@ export const CardDistribucionBalanza = ({
           {nuevoTipo === "Despacho de Mineral" && (
             <Select
               label="Despacho disponible"
-              placeholder={loadingDespachos ? "Cargando..." : "Seleccione despacho"}
+              placeholder={
+                loadingDespachos ? "Cargando..." : "Seleccione despacho"
+              }
               searchable
               size="xs"
               radius="lg"

@@ -10,11 +10,12 @@ import {
   Badge,
   Tooltip,
   Loader,
+  Stack,
 } from "@mantine/core";
 import {
   IconTrash,
   IconPlus,
-  IconBarcode,
+  IconPrinter,
   IconCalendarTime,
   IconUserPlus,
   IconTruck,
@@ -451,109 +452,115 @@ export const CardProcesoBalanza = ({
    * Renderiza un card de LOTE regular dentro del grid unificado.
    * Equivalente al antiguo bloque inline de `lotesAMostrar.map`.
    */
-  const renderLoteCard = (lote: RES_LoteMineral) => (
-    <Paper
-      key={`lote-${lote.id}`}
-      radius="md"
-      p="xs"
-      className="bg-zinc-950/30 border border-zinc-800/80"
-    >
-      <div className="flex items-center justify-between gap-1.5">
-        <Group gap={2}>
-          <Badge
-            variant="light"
-            color="indigo"
-            size="sm"
-            radius="sm"
-            className="font-mono font-bold text-[10px]"
-          >
-            {lote.correlativo}
-          </Badge>
-          <Tooltip label="Imprimir ticket" withArrow>
+  const renderLoteCard = (lote: RES_LoteMineral) => {
+    const tienePesoInicial =
+      lote.peso_inicial !== null && lote.peso_inicial > 0;
+    const tienePesoFinal = lote.peso_final !== null && lote.peso_final > 0;
+
+    return (
+      <Paper key={`lote-${lote.id}`} radius="md" p="xs" withBorder>
+        <Group justify="space-between" gap="xs" wrap="nowrap">
+          <Group gap={4} wrap="nowrap">
+            <Badge variant="light" color="lime" size="md" radius="md">
+              {lote.correlativo}
+            </Badge>
+            <Tooltip label="Imprimir ticket" withArrow>
+              <ActionIcon
+                variant="subtle"
+                color="indigo"
+                radius="sm"
+                size="sm"
+                onClick={() => printTicketBalanza(lote.id)}
+              >
+                <IconPrinter size={16} />
+              </ActionIcon>
+            </Tooltip>
+          </Group>
+          <Tooltip label="Eliminar lote" withArrow>
             <ActionIcon
+              color="red"
               variant="subtle"
-              color="indigo"
               radius="sm"
               size="sm"
-              onClick={() => printTicketBalanza(lote.id)}
-              className="text-indigo-300 hover:bg-indigo-500/10"
+              loading={deletingLoteId === lote.id}
+              onClick={() => eliminarLote(ru.id, lote.id)}
             >
-              <IconBarcode size={12} />
+              <IconTrash size={14} />
             </ActionIcon>
           </Tooltip>
         </Group>
-        <Tooltip label="Eliminar lote" withArrow>
-          <ActionIcon
-            color="red"
-            variant="subtle"
-            radius="sm"
-            size="sm"
-            loading={deletingLoteId === lote.id}
-            onClick={() => eliminarLote(ru.id, lote.id)}
-          >
-            <IconTrash size={12} />
-          </ActionIcon>
-        </Tooltip>
-      </div>
 
-      <div className="grid grid-cols-2 gap-1.5 mt-1.5">
-        <div className="flex items-center justify-between gap-1.5">
-          <Text size="9px" c="white" className="uppercase font-bold shrink-0">
-            Inicial
-          </Text>
-          {lote.peso_inicial !== null ? (
-            <Badge
-              variant="gradient"
-              gradient={{ from: "teal", to: "green", deg: 45 }}
-              size="sm"
-              radius="sm"
-              className="font-bold text-zinc-950 px-1.5 py-1 shadow-sm shadow-emerald-500/10"
-            >
-              {formatNumber(lote.peso_inicial)} Kg
-            </Badge>
-          ) : (
-            <Button
-              size="compact-xs"
-              radius="sm"
-              onClick={() => setActiveLotePesoInicial(lote)}
-              className="bg-linear-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-zinc-950 font-extrabold shadow-sm shadow-amber-500/10 h-4 text-[9px] px-1.5"
-            >
-              Pesar
-            </Button>
-          )}
-        </div>
-        <div className="flex items-center justify-between gap-1.5">
-          <Text size="9px" c="white" className="uppercase font-bold shrink-0">
-            Final
-          </Text>
-          {lote.peso_final !== null ? (
-            <Badge
-              variant="gradient"
-              gradient={{ from: "teal", to: "green", deg: 45 }}
-              size="sm"
-              radius="sm"
-              className="font-bold text-zinc-950 px-1.5 py-1 shadow-sm shadow-emerald-500/10"
-            >
-              {formatNumber(lote.peso_final)} Kg
-            </Badge>
-          ) : lote.peso_inicial !== null ? (
-            <Button
-              size="compact-xs"
-              radius="sm"
-              onClick={() => setActiveLotePesoFinal(lote)}
-              className="bg-linear-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-zinc-950 font-extrabold shadow-sm shadow-amber-500/10 h-4 text-[9px] px-1.5"
-            >
-              Pesar
-            </Button>
-          ) : (
-            <Text size="10px" c="white">
-              ---
+        <Stack gap="xs" mt="xs">
+          <Group gap={6}>
+            <Text size="11px" fw={700} tt="uppercase">
+              Bruto:
             </Text>
-          )}
-        </div>
-      </div>
-    </Paper>
-  );
+            {tienePesoInicial ? (
+              <Badge
+                variant="gradient"
+                gradient={{ from: "teal", to: "green", deg: 45 }}
+                size="md"
+                radius="sm"
+              >
+                {formatNumber(lote.peso_inicial!)} Kg
+              </Badge>
+            ) : (
+              <Button
+                size="compact-xs"
+                radius="sm"
+                color="yellow"
+                onClick={() => setActiveLotePesoInicial(lote)}
+              >
+                Pesar
+              </Button>
+            )}
+          </Group>
+          <Group gap={6}>
+            <Text size="11px" fw={700} tt="uppercase">
+              Tara:
+            </Text>
+            {tienePesoFinal ? (
+              <Badge
+                variant="gradient"
+                gradient={{ from: "teal", to: "green", deg: 45 }}
+                size="md"
+                radius="sm"
+              >
+                {formatNumber(lote.peso_final!)} Kg
+              </Badge>
+            ) : tienePesoInicial ? (
+              <Button
+                size="compact-xs"
+                radius="sm"
+                color="yellow"
+                onClick={() => setActiveLotePesoFinal(lote)}
+              >
+                Pesar
+              </Button>
+            ) : (
+              <Text size="xs" c="dimmed">
+                ---
+              </Text>
+            )}
+          </Group>
+          <Group gap={6}>
+            <Text size="11px" fw={700} tt="uppercase">
+              Neto:
+            </Text>
+            {lote.peso_neto != null && lote.peso_neto > 0 ? (
+              <Badge variant="outline" color="green" size="md" radius="sm">
+                {formatNumber(lote.peso_neto!)} Kg
+              </Badge>
+            ) : (
+              <Text size="xs" c="dimmed">
+                ---
+              </Text>
+            )}
+          </Group>
+        </Stack>
+      </Paper>
+    );
+  };
 
   /**
    * Renderiza un card de PARTICIÓN dentro del grid unificado (mismo grid que los
@@ -791,7 +798,7 @@ export const CardProcesoBalanza = ({
                     />
                     <Group justify="flex-end" gap={4}>
                       <Button
-                        size="compact-xs"
+                        size="xs"
                         variant="subtle"
                         color="gray"
                         radius="lg"
@@ -806,7 +813,7 @@ export const CardProcesoBalanza = ({
                         Cancelar
                       </Button>
                       <Button
-                        size="compact-xs"
+                        size="xs"
                         color="yellow"
                         radius="lg"
                         loading={savingTipoIngreso}
@@ -1085,20 +1092,16 @@ export const CardProcesoBalanza = ({
             {/* Header interno: contador de lotes/particiones + botones de acción.
                 El subtítulo "Proceso de Pesaje y Lotes" vive en el header GLOBAL
                 del panel (en recepcion-mineral.page.tsx), no aquí. */}
-            <Group justify="space-between" mb="xs" className="px-1">
+            <Group justify="space-between" className="px-1">
               <Group gap={4}>
-                <Text
-                  size="10px"
-                  fw={700}
-                  className="text-indigo-400 uppercase tracking-wider"
-                >
+                <Text size="xs" fw={700} c={"blue"} className="uppercase">
                   Lotes ({totalAMostrar})
                 </Text>
               </Group>
               <Group gap={4}>
                 <Button
-                  size="compact-xs"
-                  radius="lg"
+                  size="xs"
+                  radius="md"
                   leftSection={<IconPlus size={12} />}
                   disabled={
                     unitClosed ||
@@ -1109,7 +1112,7 @@ export const CardProcesoBalanza = ({
                     setSelectedRecepcionIdForLote(ru.id);
                     setCondicionModalOpen(true);
                   }}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold h-6 px-2 text-[11px]"
+                  className="bg-emerald-600 hover:bg-emerald-700 "
                 >
                   Lote
                 </Button>
@@ -1118,10 +1121,10 @@ export const CardProcesoBalanza = ({
                   disabled={!canCloseProceso(ru)}
                   loading={closingProcesoId === ru.id}
                   onClick={() => cerrarProceso(ru.id)}
-                  size="compact-xs"
-                  className={`font-semibold h-6 px-2.5 text-[11px] ${
+                  size="xs"
+                  className={`${
                     canCloseProceso(ru)
-                      ? "bg-indigo-600 hover:bg-indigo-700 text-white"
+                      ? "bg-red-600 hover:bg-red-700 "
                       : "bg-zinc-800 text-zinc-500 cursor-not-allowed border border-zinc-800"
                   }`}
                 >
@@ -1136,13 +1139,13 @@ export const CardProcesoBalanza = ({
                 <Text size="sm" c="blue.3" fw={700}>
                   No hay lotes.
                 </Text>
-                <Text size="10px" c="dimmed" fw={500}>
+                <Text size="12px" c="dimmed" fw={500}>
                   Haz clic en &quot;+ Lote&quot; para registrar el primer lote
                   de esta unidad.
                 </Text>
               </div>
             ) : (
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
                 {itemsAMostrar.map((item) =>
                   item.tipo === "LOTE"
                     ? renderLoteCard(item.lote)

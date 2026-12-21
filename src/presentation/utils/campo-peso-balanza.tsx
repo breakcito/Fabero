@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Switch, Text, TextInput } from "@mantine/core";
+import { Group, Switch, Text, TextInput } from "@mantine/core";
 import { usePesoBalanza } from "../../hooks/usePesoBalanza";
 
 interface CampoPesoBalanzaProps {
@@ -68,33 +68,35 @@ export const CampoPesoBalanza = ({
   };
 
   return (
-    <div className="bg-zinc-950/40 p-4 rounded-2xl border border-zinc-900/80">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <Text className="text-zinc-300 font-bold text-sm">{label}</Text>
+    <div>
+      <Group justify="space-between" gap="xs" mb="xs">
+        <Text size="xs" fw={700}>
+          {label}
+        </Text>
         <Switch
           label="Peso automático"
           checked={automatico}
           onChange={(e) => handleToggle(e.currentTarget.checked)}
           color="indigo"
-          size="sm"
+          size="xs"
           disabled={disabled}
-          classNames={{
-            label: "text-xs text-zinc-300 font-medium",
-          }}
         />
-      </div>
+      </Group>
 
       <TextInput
         placeholder={placeholder}
         value={valor}
         onChange={(e) => handleChange(e.currentTarget.value)}
         disabled={disabled}
-        classNames={{
-          input:
-            "bg-zinc-900/60 border-zinc-800 text-center font-bold text-white focus:border-zinc-300 transition-all",
-        }}
+        size="xs"
         radius="lg"
+        styles={{
+          input: { textAlign: "center", fontWeight: 700 },
+        }}
         autoFocus
+        classNames={{
+          input: "!text-sm !font-bold !text-white !opacity-100",
+        }}
         required
         error={error}
       />

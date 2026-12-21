@@ -26,9 +26,14 @@ export const CardLotePadreParticionado = ({
   onEliminar,
   onDragEnd,
 }: CardLotePadreParticionadoProps) => {
-  const [popoverOpened, { open: openPopover, close: closePopover }] = useDisclosure(false);
+  const [popoverOpened, { open: openPopover, close: closePopover }] =
+    useDisclosure(false);
 
-  const { ok: puedeFinalizar, motivo: motivoBloqueo, requisitos } = validacionFinalizar;
+  const {
+    ok: puedeFinalizar,
+    motivo: motivoBloqueo,
+    requisitos,
+  } = validacionFinalizar;
   const total = padre.total_particiones;
 
   return (
@@ -36,19 +41,17 @@ export const CardLotePadreParticionado = ({
       draggable
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("application/lote-particionar", String(padre.id));
+        e.dataTransfer.setData(
+          "application/lote-particionar",
+          String(padre.id),
+        );
       }}
+      p={3}
       onDragEnd={onDragEnd}
       className="bg-linear-to-br from-indigo-950/40 to-zinc-900/40 border border-indigo-800/60 cursor-grab active:cursor-grabbing select-none transition-all hover:border-indigo-400 shadow-sm"
     >
       <Group gap={4} wrap="nowrap" className="px-1.5 py-0.5">
-        <Badge
-          variant="light"
-          color="indigo"
-          size="xs"
-          radius="sm"
-          className="font-mono font-bold text-[10px]"
-        >
+        <Badge variant="light" color="grape" size="md" radius="sm">
           {padre.correlativo}
         </Badge>
 
@@ -71,14 +74,14 @@ export const CardLotePadreParticionado = ({
                 color={puedeFinalizar ? "green" : "zinc"}
                 variant={puedeFinalizar ? "filled" : "subtle"}
                 radius="md"
-                size="xs"
+                size="sm"
                 loading={isFinalizando}
                 disabled={!puedeFinalizar || isFinalizando}
                 onClick={() => onFinalizar(padre.id, total)}
                 className={
                   puedeFinalizar
                     ? "bg-green-600 hover:bg-green-700 text-white"
-                    : "text-zinc-600"
+                    : "text-zinc-300"
                 }
                 aria-label="Finalizar lote particionado"
               >
@@ -97,7 +100,7 @@ export const CardLotePadreParticionado = ({
                   Requisitos para finalizar
                 </Text>
                 <Badge
-                  size="xs"
+                  size="sm"
                   variant="light"
                   color={puedeFinalizar ? "green" : "yellow"}
                   className="font-semibold"
@@ -110,12 +113,15 @@ export const CardLotePadreParticionado = ({
                 {requisitos.map((req, idx) => (
                   <div key={idx} className="flex items-center gap-2">
                     {req.cumplido ? (
-                      <IconCheck size={13} className="text-emerald-400 shrink-0" />
+                      <IconCheck
+                        size={16}
+                        className="text-emerald-400 shrink-0"
+                      />
                     ) : (
-                      <IconX size={13} className="text-zinc-500 shrink-0" />
+                      <IconX size={16} className="text-zinc-400 shrink-0" />
                     )}
                     <span
-                      className={`text-[11px] ${
+                      className={`text-xs ${
                         req.cumplido ? "text-zinc-200" : "text-zinc-400"
                       }`}
                     >
@@ -126,11 +132,12 @@ export const CardLotePadreParticionado = ({
               </div>
 
               {puedeFinalizar ? (
-                <Text size="10px" className="text-emerald-400 font-medium pt-1">
-                  Listo para finalizar. Haz clic en el botón de check para sumar pesos y cerrar el lote.
+                <Text size="xs" className="text-emerald-400 font-medium pt-1">
+                  Listo para finalizar. Haz clic en el botón de check para sumar
+                  pesos y cerrar el lote.
                 </Text>
               ) : motivoBloqueo ? (
-                <Text size="10px" className="text-amber-400 font-medium pt-1">
+                <Text size="xs" className="text-amber-400 font-medium pt-1">
                   Bloqueado: {motivoBloqueo}
                 </Text>
               ) : null}
@@ -150,11 +157,11 @@ export const CardLotePadreParticionado = ({
             e.stopPropagation();
             onEliminar(padre.id, padre.correlativo);
           }}
-          className="text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+          className="text-zinc-400 hover:text-red-400 hover:bg-red-400/10 transition-colors"
           aria-label="Eliminar lote padre y particiones"
           title="Eliminar lote padre y todas sus particiones"
         >
-          <IconTrash size={12} />
+          <IconTrash size={16} />
         </ActionIcon>
       </Group>
     </Paper>

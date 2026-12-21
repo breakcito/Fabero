@@ -44,7 +44,12 @@ interface Props {
   onSuccess: () => void;
 }
 
-export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Props) => {
+export const ModalEditarResumenLote = ({
+  opened,
+  lote,
+  onClose,
+  onSuccess,
+}: Props) => {
   const { notifySuccess, notifyError } = useNotify();
 
   // Estados Catálogos
@@ -53,7 +58,9 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
   const [conductores, setConductores] = useState<RES_Conductor[]>([]);
   const [vehiculos, setVehiculos] = useState<RES_Vehiculo[]>([]);
   const [tiposVehiculo, setTiposVehiculo] = useState<RES_TipoVehiculo[]>([]);
-  const [empresasTransporte, setEmpresasTransporte] = useState<RES_EmpresaTransporte[]>([]);
+  const [empresasTransporte, setEmpresasTransporte] = useState<
+    RES_EmpresaTransporte[]
+  >([]);
   const [loadingCatalogos, setLoadingCatalogos] = useState(false);
 
   // Estados Sub-Modals
@@ -62,47 +69,71 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
   const [openVehiculoModal, setOpenVehiculoModal] = useState(false);
   const [openProveedorModal, setOpenProveedorModal] = useState(false);
   const [openConductorModal, setOpenConductorModal] = useState(false);
-  const [openEmpresaTransporteModal, setOpenEmpresaTransporteModal] = useState(false);
+  const [openEmpresaTransporteModal, setOpenEmpresaTransporteModal] =
+    useState(false);
 
   // Estados Formulario
   const [motivo, setMotivo] = useState<string>("");
-  const [idProveedor, setIdProveedor] = useState<string | null>(lote.id_proveedor ? String(lote.id_proveedor) : null);
-  const [idZona, setIdZona] = useState<string | null>(lote.id_zona_origen ? String(lote.id_zona_origen) : null);
-  const [contacto, setContacto] = useState<string>(lote.lote_numero_contacto || "");
-  const [producto, setProducto] = useState<string>(lote.lote_tipo_producto || TipoProducto.Aurifero);
-  const [material, setMaterial] = useState<string>(lote.lote_tipo_mineral || "Mixto");
-  const [pesoInicial, setPesoInicial] = useState<string>(lote.peso_inicial ? String(lote.peso_inicial) : "");
-  
-  const [pesoFinal, setPesoFinal] = useState<string>(lote.peso_final ? String(lote.peso_final) : "");
+  const [idProveedor, setIdProveedor] = useState<string | null>(
+    lote.id_proveedor ? String(lote.id_proveedor) : null,
+  );
+  const [idZona, setIdZona] = useState<string | null>(
+    lote.id_zona_origen ? String(lote.id_zona_origen) : null,
+  );
+  const [contacto, setContacto] = useState<string>(
+    lote.lote_numero_contacto || "",
+  );
+  const [producto, setProducto] = useState<string>(
+    lote.lote_tipo_producto || TipoProducto.Aurifero,
+  );
+  const [material, setMaterial] = useState<string>(
+    lote.lote_tipo_mineral || "Mixto",
+  );
+  const [pesoInicial, setPesoInicial] = useState<string>(
+    lote.peso_inicial ? String(lote.peso_inicial) : "",
+  );
+
+  const [pesoFinal, setPesoFinal] = useState<string>(
+    lote.peso_final ? String(lote.peso_final) : "",
+  );
 
   // Transporte
-  const [idVehiculo, setIdVehiculo] = useState<string | null>(lote.id_vehiculo ? String(lote.id_vehiculo) : null);
-  const [idEmpresaTransporte, setIdEmpresaTransporte] = useState<string | null>(
-    lote.id_empresa_transporte ? String(lote.id_empresa_transporte) : null
+  const [idVehiculo, setIdVehiculo] = useState<string | null>(
+    lote.id_vehiculo ? String(lote.id_vehiculo) : null,
   );
-  const [idConductor, setIdConductor] = useState<string | null>(lote.id_conductor ? String(lote.id_conductor) : null);
+  const [idEmpresaTransporte, setIdEmpresaTransporte] = useState<string | null>(
+    lote.id_empresa_transporte ? String(lote.id_empresa_transporte) : null,
+  );
+  const [idConductor, setIdConductor] = useState<string | null>(
+    lote.id_conductor ? String(lote.id_conductor) : null,
+  );
 
   // Evidencias
   const [evidencias, setEvidencias] = useState<File[]>([]);
-  const [evidenciasExistentes, setEvidenciasExistentes] = useState<IArchivo[]>(lote.lote_evidencias || []);
+  const [evidenciasExistentes, setEvidenciasExistentes] = useState<IArchivo[]>(
+    lote.lote_evidencias || [],
+  );
   const [submitting, setSubmitting] = useState(false);
 
   const handleRemoveExistente = (path_relativo: string) => {
-    setEvidenciasExistentes((prev) => prev.filter((e) => e.path_relativo !== path_relativo));
+    setEvidenciasExistentes((prev) =>
+      prev.filter((e) => e.path_relativo !== path_relativo),
+    );
   };
 
   // Carga de catálogos
   const fetchCatalogos = async () => {
     setLoadingCatalogos(true);
     try {
-      const [resProv, resZonas, resCond, resVeh, resTipos, resEmp] = await Promise.all([
-        AuxService.get_proveedores(),
-        AuxService.get_zonas_origen(),
-        AuxService.get_conductores(),
-        AuxService.get_vehiculos(),
-        AuxService.get_tipos_vehiculo(),
-        AuxService.get_empresas_transporte(),
-      ]);
+      const [resProv, resZonas, resCond, resVeh, resTipos, resEmp] =
+        await Promise.all([
+          AuxService.get_proveedores(),
+          AuxService.get_zonas_origen(),
+          AuxService.get_conductores(),
+          AuxService.get_vehiculos(),
+          AuxService.get_tipos_vehiculo(),
+          AuxService.get_empresas_transporte(),
+        ]);
 
       setProveedores(resProv.data || []);
       setZonas(resZonas || []);
@@ -112,7 +143,9 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
       setEmpresasTransporte(resEmp || []);
     } catch (e) {
       console.error("Error al cargar catálogos en edición de lote", e);
-      notifyError("Ocurrió un error al cargar la información de los catálogos.");
+      notifyError(
+        "Ocurrió un error al cargar la información de los catálogos.",
+      );
     } finally {
       setLoadingCatalogos(false);
     }
@@ -130,7 +163,9 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
       setPesoInicial(lote.peso_inicial ? String(lote.peso_inicial) : "");
       setPesoFinal(lote.peso_final ? String(lote.peso_final) : "");
       setIdVehiculo(lote.id_vehiculo ? String(lote.id_vehiculo) : null);
-      setIdEmpresaTransporte(lote.id_empresa_transporte ? String(lote.id_empresa_transporte) : null);
+      setIdEmpresaTransporte(
+        lote.id_empresa_transporte ? String(lote.id_empresa_transporte) : null,
+      );
       setIdConductor(lote.id_conductor ? String(lote.id_conductor) : null);
       setEvidenciasExistentes(lote.lote_evidencias || []);
       setEvidencias([]);
@@ -151,7 +186,9 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
 
   const handleCreatedProveedor = (nuevo: RES_Proveedor) => {
     setProveedores((prev) => {
-      const sinDuplicado = prev.filter((p) => p.id_proveedor !== nuevo.id_proveedor);
+      const sinDuplicado = prev.filter(
+        (p) => p.id_proveedor !== nuevo.id_proveedor,
+      );
       return [nuevo, ...sinDuplicado];
     });
     setIdProveedor(String(nuevo.id_proveedor));
@@ -163,7 +200,9 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
 
   const handleCreatedConductor = (nuevo: RES_Conductor) => {
     setConductores((prev) => {
-      const sinDuplicado = prev.filter((c) => c.id_conductor !== nuevo.id_conductor);
+      const sinDuplicado = prev.filter(
+        (c) => c.id_conductor !== nuevo.id_conductor,
+      );
       return [nuevo, ...sinDuplicado];
     });
     setIdConductor(String(nuevo.id_conductor));
@@ -178,7 +217,9 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
       estado: nuevo.estado,
     };
     setEmpresasTransporte((prev) => {
-      const sinDuplicado = prev.filter((et) => et.id_empresa_transporte !== mapped.id_empresa_transporte);
+      const sinDuplicado = prev.filter(
+        (et) => et.id_empresa_transporte !== mapped.id_empresa_transporte,
+      );
       return [mapped, ...sinDuplicado];
     });
     setIdEmpresaTransporte(String(nuevo.id));
@@ -202,7 +243,9 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
     }
 
     if (pesoFinal && Number(pesoFinal) >= pesoBruto) {
-      notifyError("El peso final (tara) no puede ser mayor o igual al peso inicial (bruto).");
+      notifyError(
+        "El peso final (tara) no puede ser mayor o igual al peso inicial (bruto).",
+      );
       return;
     }
 
@@ -219,7 +262,9 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
         tipo_producto: producto,
         tipo_mineral: material,
         id_vehiculo: idVehiculo ? Number(idVehiculo) : null,
-        id_empresa_transporte: idEmpresaTransporte ? Number(idEmpresaTransporte) : null,
+        id_empresa_transporte: idEmpresaTransporte
+          ? Number(idEmpresaTransporte)
+          : null,
         id_conductor: idConductor ? Number(idConductor) : null,
         motivo: motivo || undefined,
       };
@@ -267,14 +312,26 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
       size="xl"
       validateClose
     >
-      <Stack gap="md" className="max-h-[80vh] overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-            {/* Sección 1: Detalles del Lote y Mineral (3 columnas, todas md:4) */}
-            <Paper radius="xl" p="md" className="bg-zinc-900/10 border border-zinc-900/80">
-              <Text size="xs" fw={800} className="text-indigo-400 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900">
-                Detalles del Lote y Mineral
-              </Text>
+      <Stack
+        gap="md"
+        className="max-h-[80vh] overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+      >
+        {/* Sección 1: Detalles del Lote y Mineral (3 columnas, todas md:4) */}
+        <Paper
+          radius="xl"
+          p="md"
+          className="bg-zinc-900/10 border border-zinc-900/80"
+        >
+          <Text
+            size="xs"
+            fw={800}
+            className="text-indigo-400 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900"
+          >
+            Detalles del Lote y Mineral
+          </Text>
 
-              <Grid gutter="sm">
+          <Grid gutter="sm">
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
               <Group gap="xs" align="flex-end" wrap="nowrap">
                 <Select
@@ -282,8 +339,13 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
                   placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
                   searchable
                   disabled={loadingCatalogos}
-                  rightSection={loadingCatalogos ? <Loader size={16} /> : undefined}
-                  data={proveedores.map((p) => ({ value: String(p.id_proveedor), label: `${p.razon_social} (${p.documento})` }))}
+                  rightSection={
+                    loadingCatalogos ? <Loader size={16} /> : undefined
+                  }
+                  data={proveedores.map((p) => ({
+                    value: String(p.id_proveedor),
+                    label: `${p.razon_social} (${p.documento})`,
+                  }))}
                   value={idProveedor}
                   onChange={handleProveedorChange}
                   classNames={selectClassNames}
@@ -337,11 +399,18 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
               <Group gap="xs" align="flex-end" wrap="nowrap">
                 <Select
                   label="Zona Origen:"
-                  placeholder={loadingCatalogos ? "Cargando..." : "Seleccione..."}
+                  placeholder={
+                    loadingCatalogos ? "Cargando..." : "Seleccione..."
+                  }
                   searchable
                   disabled={loadingCatalogos}
-                  rightSection={loadingCatalogos ? <Loader size={16} /> : undefined}
-                  data={zonas.map((z) => ({ value: String(z.id), label: z.nombre }))}
+                  rightSection={
+                    loadingCatalogos ? <Loader size={16} /> : undefined
+                  }
+                  data={zonas.map((z) => ({
+                    value: String(z.id),
+                    label: z.nombre,
+                  }))}
                   value={idZona}
                   onChange={setIdZona}
                   classNames={selectClassNames}
@@ -378,7 +447,9 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
               <TextInput
                 label="Peso Inicial (Kg):"
                 value={pesoInicial}
-                onChange={(e) => setPesoInicial(e.currentTarget.value.replace(/\D/g, ""))}
+                onChange={(e) =>
+                  setPesoInicial(e.currentTarget.value.replace(/\D/g, ""))
+                }
                 classNames={fieldClasses}
                 radius="lg"
                 required
@@ -386,18 +457,28 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
             </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
               <TextInput
-                label="Peso Final / Tara (Kg):"
+                label="Peso Final (Kg):"
                 value={pesoFinal}
-                onChange={(e) => setPesoFinal(e.currentTarget.value.replace(/\D/g, ""))}
+                onChange={(e) =>
+                  setPesoFinal(e.currentTarget.value.replace(/\D/g, ""))
+                }
                 classNames={fieldClasses}
                 radius="lg"
               />
             </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
               <Input.Wrapper label="Peso Neto (Kg):" classNames={fieldClasses}>
-                <Tooltip label="Calculado automáticamente (Peso Inicial − Tara)" withArrow>
+                <Tooltip
+                  label="Calculado automáticamente (Peso Inicial − Tara)"
+                  withArrow
+                >
                   <div className="bg-gradient from-emerald-950/40 to-zinc-950/60 border border-emerald-500/30 rounded-xl flex flex-col items-center justify-center h-9.5 shadow-inner shadow-emerald-900/20">
-                    <Text size="sm" fw={900} c="emerald.3" className="font-mono leading-none">
+                    <Text
+                      size="sm"
+                      fw={900}
+                      c="emerald.3"
+                      className="font-mono leading-none"
+                    >
                       {pesoNeto >= 0 ? pesoNeto.toLocaleString() : "0"}
                     </Text>
                   </div>
@@ -408,8 +489,16 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
         </Paper>
 
         {/* Sección 2: Datos de Transporte (3 columnas) */}
-        <Paper radius="xl" p="md" className="bg-zinc-900/10 border border-zinc-900/80">
-          <Text size="xs" fw={800} className="text-amber-500 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900">
+        <Paper
+          radius="xl"
+          p="md"
+          className="bg-zinc-900/10 border border-zinc-900/80"
+        >
+          <Text
+            size="xs"
+            fw={800}
+            className="text-amber-500 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900"
+          >
             Datos de Transporte
           </Text>
 
@@ -418,10 +507,14 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
               <Group gap="xs" align="flex-end" wrap="nowrap">
                 <Select
                   label="Vehículo / Placa:"
-                  placeholder={loadingCatalogos ? "Cargando..." : "Seleccione placa"}
+                  placeholder={
+                    loadingCatalogos ? "Cargando..." : "Seleccione placa"
+                  }
                   searchable
                   disabled={loadingCatalogos}
-                  rightSection={loadingCatalogos ? <Loader size={16} /> : undefined}
+                  rightSection={
+                    loadingCatalogos ? <Loader size={16} /> : undefined
+                  }
                   data={vehiculos.map((v) => ({
                     value: String(v.id_vehiculo),
                     label: String(v.placa || `Vehículo #${v.id_vehiculo}`),
@@ -452,11 +545,15 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
               <Group gap="xs" align="flex-end" wrap="nowrap">
                 <Select
                   label="Empresa de Transporte:"
-                  placeholder={loadingCatalogos ? "Cargando..." : "Particular / Propio"}
+                  placeholder={
+                    loadingCatalogos ? "Cargando..." : "Particular / Propio"
+                  }
                   searchable
                   clearable
                   disabled={loadingCatalogos}
-                  rightSection={loadingCatalogos ? <Loader size={16} /> : undefined}
+                  rightSection={
+                    loadingCatalogos ? <Loader size={16} /> : undefined
+                  }
                   data={empresasTransporte.map((et) => ({
                     value: String(et.id_empresa_transporte),
                     label: et.razon_social,
@@ -487,10 +584,14 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
               <Group gap="xs" align="flex-end" wrap="nowrap">
                 <Select
                   label="Conductor:"
-                  placeholder={loadingCatalogos ? "Cargando..." : "Seleccione conductor"}
+                  placeholder={
+                    loadingCatalogos ? "Cargando..." : "Seleccione conductor"
+                  }
                   searchable
                   disabled={loadingCatalogos}
-                  rightSection={loadingCatalogos ? <Loader size={16} /> : undefined}
+                  rightSection={
+                    loadingCatalogos ? <Loader size={16} /> : undefined
+                  }
                   data={conductores.map((c) => ({
                     value: String(c.id_conductor),
                     label: `${c.nombre_completo} (${c.numero_licencia || "Sin Licencia"})`,
@@ -533,8 +634,16 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
         </div>
 
         {/* Sección 4: Auditoría */}
-        <Paper radius="xl" p="md" className="bg-zinc-900/10 border border-zinc-900/80">
-          <Text size="xs" fw={800} className="text-amber-500 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900">
+        <Paper
+          radius="xl"
+          p="md"
+          className="bg-zinc-900/10 border border-zinc-900/80"
+        >
+          <Text
+            size="xs"
+            fw={800}
+            className="text-amber-500 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900"
+          >
             Auditoría
           </Text>
           <TextInput
@@ -601,8 +710,13 @@ export const ModalEditarResumenLote = ({ opened, lote, onClose, onSuccess }: Pro
         validateClose
       >
         <RegistroVehiculoSimple
-          idEmpresaTransporte={idEmpresaTransporte ? Number(idEmpresaTransporte) : null}
-          idTipoVehiculo={tiposVehiculo.find((t) => t.estado === EstadoBase.Activo)?.id_tipo_vehiculo ?? null}
+          idEmpresaTransporte={
+            idEmpresaTransporte ? Number(idEmpresaTransporte) : null
+          }
+          idTipoVehiculo={
+            tiposVehiculo.find((t) => t.estado === EstadoBase.Activo)
+              ?.id_tipo_vehiculo ?? null
+          }
           onCancel={() => setOpenVehiculoModal(false)}
           onSuccess={(nuevo) => {
             setVehiculos((prev) => {

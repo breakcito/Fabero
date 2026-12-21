@@ -8,7 +8,7 @@ import type {
  * Construye un lote padre "virtual" con los campos heredados que el backend
  * hidrata en cada partición.
  *
- * Se usa para pasar a `ModalPesoInicial` / `ModalPesoFinal`, que requieren un
+ * Se usa para pasar a `ModalPesajeLote`, que requiere un
  * `RES_LoteMineral` completo aunque el objetivo real sea una partición.
  *
  * `idProveedorUnidad` es el proveedor de la UNIDAD donde vive la partición
@@ -43,7 +43,7 @@ export const buildLotePadreVirtual = (
   tipo_producto: p.tipo_producto ?? null,
   tipo_mineral: p.tipo_mineral ?? null,
   evidencias: null,
-  // Pesos reales de LA PARTICIÓN (no del lote virtual) para que ModalPesoFinal
+  // Pesos reales de LA PARTICIÓN (no del lote virtual) para que ModalPesajeLote
   // los muestre correctamente al reusarse con targetIdOverride.
   peso_inicial: p.peso_inicial ?? null,
   fecha_hora_peso_inicial: p.fecha_hora_peso_inicial ?? null,

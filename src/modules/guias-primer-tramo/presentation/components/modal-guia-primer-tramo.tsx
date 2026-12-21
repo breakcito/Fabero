@@ -21,9 +21,11 @@ import {
   IconPlus,
   IconTrash,
   IconFileText,
+  IconPrinter,
   IconSearch,
   IconAlertTriangle,
 } from "@tabler/icons-react";
+import { useTicketBalanza } from "../../../recepcion-mineral/hooks/useTicketBalanza";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
 import type { IArchivo } from "../../../../shared/interfaces/archivo";
@@ -100,6 +102,8 @@ interface ItemFormItem {
   balanza_peso_inicial?: number | null;
   balanza_peso_final?: number | null;
   balanza_peso_neto?: number | null;
+  id_ticket_balanza?: number | null;
+  ticket_correlativo?: string | null;
 }
 
 const fieldClasses = {
@@ -126,7 +130,6 @@ const itemKey = (i: {
   }
   return `LOTE:${i.id_lote_mineral ?? ""}`;
 };
-
 
 /**
  * Un item pertenece a la unidad cuando su recepción (o la de su lote padre,
@@ -228,6 +231,8 @@ export const ModalGuiaPrimerTramo = ({
   onUpdate,
 }: Props) => {
   const { notifyError, notifyInfo } = useNotify();
+  const { printTicketBalanza, printTicketBalanzaParticion } =
+    useTicketBalanza();
 
   const [proveedores, setProveedores] = useState<RES_Proveedor[]>([]);
   const [clientes, setClientes] = useState<RES_Cliente[]>([]);
@@ -269,9 +274,6 @@ export const ModalGuiaPrimerTramo = ({
   const [idVehiculoCarreta, setIdVehiculoCarreta] = useState<string | null>(
     null,
   );
-  const [idEmpresaTransporteCarreta, setIdEmpresaTransporteCarreta] = useState<
-    string | null
-  >(null);
 
   const [motivoTraslado, setMotivoTraslado] = useState<string | null>(null);
   const [fechaInicioTraslado, setFechaInicioTraslado] = useState<string | null>(
@@ -329,9 +331,7 @@ export const ModalGuiaPrimerTramo = ({
   const [proveedoresUnidad, setProveedoresUnidad] = useState<
     RES_ProveedorUnidad[]
   >([]);
-  const [clientesUnidad, setClientesUnidad] = useState<RES_ClienteUnidad[]>(
-    [],
-  );
+  const [clientesUnidad, setClientesUnidad] = useState<RES_ClienteUnidad[]>([]);
 
   // Clave de la recepción activa seleccionada en la guía ("PLACA|FECHA_INGRESO").
   const [recepcionActivaKey, setRecepcionActivaKey] = useState<string | null>(
@@ -367,30 +367,15 @@ export const ModalGuiaPrimerTramo = ({
   }, [hayDiscrepancia]);
 
   const totalBruto = useMemo(() => {
-    return round2(
-      items.reduce(
-        (acc, it) => acc + (it.peso_inicial ?? 0),
-        0,
-      ),
-    );
+    return round2(items.reduce((acc, it) => acc + (it.peso_inicial ?? 0), 0));
   }, [items]);
 
   const totalTara = useMemo(() => {
-    return round2(
-      items.reduce(
-        (acc, it) => acc + (it.peso_final ?? 0),
-        0,
-      ),
-    );
+    return round2(items.reduce((acc, it) => acc + (it.peso_final ?? 0), 0));
   }, [items]);
 
   const totalNeto = useMemo(() => {
-    return round2(
-      items.reduce(
-        (acc, it) => acc + (it.peso_neto ?? 0),
-        0,
-      ),
-    );
+    return round2(items.reduce((acc, it) => acc + (it.peso_neto ?? 0), 0));
   }, [items]);
 
   /**
@@ -405,7 +390,8 @@ export const ModalGuiaPrimerTramo = ({
     return itemsCatalogo.filter((i) => {
       if (i.en_guia) return false;
       if (yaSeleccionados.has(itemKey(i))) return false;
-      if (idUnidadNum !== null && !perteneceAUnidad(i, idUnidadNum)) return false;
+      if (idUnidadNum !== null && !perteneceAUnidad(i, idUnidadNum))
+        return false;
       return true;
     });
   }, [itemsCatalogo, items, idUnidad]);
@@ -414,17 +400,21 @@ export const ModalGuiaPrimerTramo = ({
   const unidadesOptions = useMemo(() => {
     const opciones = unidades.map((u) => ({
       value: String(u.id),
-      label: `${(u.placa ?? `Unidad #${u.id}`).toUpperCase()} · ${formatFechaCorta(u.fecha_hora_ingreso)}${u.tipo_ingreso ? ` (${u.tipo_ingreso})` : ""}`,
+      label: `${(u.placa ?? "Sin placa").toUpperCase()} · ${formatFechaCorta(u.fecha_hora_ingreso)}${u.tipo_ingreso ? ` (${u.tipo_ingreso})` : ""}`,
     }));
 
     // En edición la unidad puede ya tener guía y por tanto no figurar entre
-    // las disponibles: se agrega una opción sintética para no perder el valor.
+    // las disponibles: se agrega una opción sintética con la placa (nunca el ID).
     if (idUnidad !== null && !unidades.some((u) => String(u.id) === idUnidad)) {
-      opciones.unshift({ value: idUnidad, label: `Unidad #${idUnidad}` });
+      const placa = (guia?.vehiculo_placa ?? "Sin placa").toUpperCase();
+      const tipo = guia?.recepcion_tipo_ingreso
+        ? ` (${guia.recepcion_tipo_ingreso})`
+        : "";
+      opciones.unshift({ value: idUnidad, label: `${placa}${tipo}` });
     }
 
     return opciones;
-  }, [unidades, idUnidad]);
+  }, [unidades, idUnidad, guia]);
 
   /**
    * Catálogo de proveedores del selector. Con unidad seleccionada se muestran
@@ -531,9 +521,7 @@ export const ModalGuiaPrimerTramo = ({
   // Submodal de registro de vehículo carreta. El tractor ya no se registra
   // desde acá: se autocompleta desde la unidad.
   const [openedModalVehiculo, setOpenedModalVehiculo] = useState(false);
-  const [openedModalEmpresa, setOpenedModalEmpresa] = useState<
-    null | "tractor" | "carreta"
-  >(null);
+  const [openedModalEmpresa, setOpenedModalEmpresa] = useState(false);
   const [openedModalConductor, setOpenedModalConductor] = useState(false);
 
   // Resolución perezosa del TipoVehiculo con es_carreta=1. Se carga la primera
@@ -601,6 +589,8 @@ export const ModalGuiaPrimerTramo = ({
     balanza_peso_inicial: i.balanza_peso_inicial ?? i.peso_inicial ?? null,
     balanza_peso_final: i.balanza_peso_final ?? i.peso_final ?? null,
     balanza_peso_neto: i.balanza_peso_neto ?? i.peso_neto ?? null,
+    id_ticket_balanza: i.id_ticket_balanza ?? null,
+    ticket_correlativo: i.ticket_correlativo ?? null,
   });
 
   /**
@@ -827,7 +817,9 @@ export const ModalGuiaPrimerTramo = ({
         setIdConcesion(null);
         setIdEmpresaEmisora(null);
         setIdPuntoDestino(null);
-        setIdClienteEmisor(clis.length === 1 ? String(clis[0].id_cliente) : null);
+        setIdClienteEmisor(
+          clis.length === 1 ? String(clis[0].id_cliente) : null,
+        );
         reemplazarItems([], new Map(), null, null, false, false);
       } else {
         setIdProveedor(null);
@@ -975,23 +967,18 @@ export const ModalGuiaPrimerTramo = ({
     setOpenedModalVehiculo(true);
   };
 
-  const handleEmpresaCreada = async (
-    empresa: { id: number; razon_social?: string },
-    destino: "tractor" | "carreta",
-  ) => {
+  const handleEmpresaCreada = async (empresa: {
+    id: number;
+    razon_social?: string;
+  }) => {
     try {
       const lista = await AuxService.get_empresas_transporte();
       setEmpresasTransporte(lista);
     } catch (e) {
       console.error("Error al refrescar empresas de transporte", e);
     }
-    const idStr = String(empresa.id);
-    if (destino === "tractor") {
-      setIdEmpresaTransporte(idStr);
-    } else {
-      setIdEmpresaTransporteCarreta(idStr);
-    }
-    setOpenedModalEmpresa(null);
+    setIdEmpresaTransporte(String(empresa.id));
+    setOpenedModalEmpresa(false);
   };
 
   const handleConductorCreado = (conductor: { id_conductor: number }) => {
@@ -1046,11 +1033,6 @@ export const ModalGuiaPrimerTramo = ({
         setIdVehiculoCarreta(
           guia.id_vehiculo_carreta ? String(guia.id_vehiculo_carreta) : null,
         );
-        setIdEmpresaTransporteCarreta(
-          guia.id_empresa_transporte_carreta
-            ? String(guia.id_empresa_transporte_carreta)
-            : null,
-        );
         setMotivoTraslado(guia.motivo_traslado || null);
         setFechaInicioTraslado(
           guia.fecha_inicio_traslado
@@ -1072,12 +1054,14 @@ export const ModalGuiaPrimerTramo = ({
         setDocumentoGuiaTransportista(null);
         setConNoConformidad(!!guia.con_no_conformidad);
         setPesoGuiaRemision(
-          guia.peso_guia_remision !== null && guia.peso_guia_remision !== undefined
+          guia.peso_guia_remision !== null &&
+            guia.peso_guia_remision !== undefined
             ? Number(guia.peso_guia_remision)
             : null,
         );
         setPesoVehicularTotal(
-          guia.peso_vehicular_total !== null && guia.peso_vehicular_total !== undefined
+          guia.peso_vehicular_total !== null &&
+            guia.peso_vehicular_total !== undefined
             ? Number(guia.peso_vehicular_total)
             : null,
         );
@@ -1098,9 +1082,12 @@ export const ModalGuiaPrimerTramo = ({
           peso_neto: l.peso_neto,
           tipo_producto: l.tipo_producto,
           tipo_mineral: l.tipo_mineral,
-          balanza_peso_inicial: l.balanza_peso_inicial ?? l.peso_inicial ?? null,
+          balanza_peso_inicial:
+            l.balanza_peso_inicial ?? l.peso_inicial ?? null,
           balanza_peso_final: l.balanza_peso_final ?? l.peso_final ?? null,
           balanza_peso_neto: l.balanza_peso_neto ?? l.peso_neto ?? null,
+          id_ticket_balanza: l.id_ticket_balanza ?? null,
+          ticket_correlativo: l.ticket_correlativo ?? null,
         }));
         setItems(mappedItems);
       } else {
@@ -1153,9 +1140,8 @@ export const ModalGuiaPrimerTramo = ({
     const loadUnidades = async () => {
       setLoadingUnidades(true);
       try {
-        const res = await GuiasPrimerTramoService.get_unidades_disponibles(
-          idSucursal,
-        );
+        const res =
+          await GuiasPrimerTramoService.get_unidades_disponibles(idSucursal);
         if (isMounted) setUnidades(res);
       } catch (e) {
         console.error("Error al cargar unidades disponibles", e);
@@ -1299,21 +1285,6 @@ export const ModalGuiaPrimerTramo = ({
       );
     }
   }, [idVehiculo, vehiculos]);
-
-  useEffect(() => {
-    if (!idVehiculoCarreta) {
-      setIdEmpresaTransporteCarreta(null);
-      return;
-    }
-    const vehiculo = carretas.find(
-      (v) => v.id_vehiculo === Number(idVehiculoCarreta),
-    );
-    if (vehiculo && vehiculo.id_empresa_transporte) {
-      setIdEmpresaTransporteCarreta((prev) =>
-        prev ? prev : String(vehiculo.id_empresa_transporte),
-      );
-    }
-  }, [idVehiculoCarreta, carretas]);
 
   const setFechas = (value: string | null) => {
     setFechaInicioTraslado(value);
@@ -1527,12 +1498,19 @@ export const ModalGuiaPrimerTramo = ({
       textoTransportista,
       archivoRemitente,
       archivoTransportista,
-    } = guiasDelProveedor(dataRecepcion, proveedorGuia === null ? null : Number(proveedorGuia));
+    } = guiasDelProveedor(
+      dataRecepcion,
+      proveedorGuia === null ? null : Number(proveedorGuia),
+    );
 
     if (textoRemitente !== null && textoRemitente !== undefined) {
       setGuiaRemitente(textoRemitente);
     }
-    if (!sinGuiaTransportista && textoTransportista !== null && textoTransportista !== undefined) {
+    if (
+      !sinGuiaTransportista &&
+      textoTransportista !== null &&
+      textoTransportista !== undefined
+    ) {
       setGuiaTransportista(textoTransportista);
     }
 
@@ -1761,7 +1739,6 @@ export const ModalGuiaPrimerTramo = ({
     setIdVehiculo(null);
     setIdEmpresaTransporte(null);
     setIdVehiculoCarreta(null);
-    setIdEmpresaTransporteCarreta(null);
     setMotivoTraslado(MotivoTraslado.VentaSujetaConfirmacion);
     setFechaInicioTraslado(todayIso());
     setFechaEmision(todayIso());
@@ -1919,9 +1896,6 @@ export const ModalGuiaPrimerTramo = ({
           id_vehiculo_carreta: idVehiculoCarreta
             ? Number(idVehiculoCarreta)
             : null,
-          id_empresa_transporte_carreta: idEmpresaTransporteCarreta
-            ? Number(idEmpresaTransporteCarreta)
-            : null,
           motivo_traslado: motivoTraslado,
           fecha_inicio_traslado: getFinalDateTime(
             fechaInicioTraslado,
@@ -1977,9 +1951,6 @@ export const ModalGuiaPrimerTramo = ({
           id_vehiculo_carreta: idVehiculoCarreta
             ? Number(idVehiculoCarreta)
             : null,
-          id_empresa_transporte_carreta: idEmpresaTransporteCarreta
-            ? Number(idEmpresaTransporteCarreta)
-            : null,
           motivo_traslado: motivoTraslado,
           fecha_inicio_traslado: getFinalDateTime(fechaInicioTraslado, null),
           fecha_emision: getFinalDateTime(fechaEmision, null),
@@ -2012,7 +1983,7 @@ export const ModalGuiaPrimerTramo = ({
   const fechasHeader = (
     <div className="flex items-center gap-3">
       <div className="flex items-center gap-1.5">
-        <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap">
+        <span className="text-xs font-semibold text-zinc-300 whitespace-nowrap">
           Inicio Traslado: <span className="text-red-400">*</span>
         </span>
         <TextInput
@@ -2027,7 +1998,7 @@ export const ModalGuiaPrimerTramo = ({
         />
       </div>
       <div className="flex items-center gap-1.5">
-        <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap">
+        <span className="text-xs font-semibold text-zinc-300 whitespace-nowrap">
           Emisión:
         </span>
         <TextInput
@@ -2041,7 +2012,7 @@ export const ModalGuiaPrimerTramo = ({
         />
       </div>
       <div className="flex items-center gap-1.5">
-        <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap">
+        <span className="text-xs font-semibold text-zinc-300 whitespace-nowrap">
           En Planta:
         </span>
         <TextInput
@@ -2059,7 +2030,7 @@ export const ModalGuiaPrimerTramo = ({
 
   const unidadHeader = (
     <div className="flex items-center gap-1.5">
-      <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap">
+      <span className="text-xs font-semibold text-zinc-300 whitespace-nowrap">
         Unidad:
       </span>
       <Select
@@ -2109,7 +2080,9 @@ export const ModalGuiaPrimerTramo = ({
                   <Group gap="xs" align="flex-end" wrap="nowrap">
                     <Select
                       label="Proveedor:"
-                      placeholder={loadingProveedores ? "Cargando..." : "Seleccione"}
+                      placeholder={
+                        loadingProveedores ? "Cargando..." : "Seleccione"
+                      }
                       searchable
                       clearable
                       data={proveedoresDisponibles.map((p) => ({
@@ -2153,7 +2126,9 @@ export const ModalGuiaPrimerTramo = ({
                     <Select
                       label={labelConcesion}
                       placeholder={
-                        loadingConcesiones ? "Cargando..." : "Seleccione (opcional)"
+                        loadingConcesiones
+                          ? "Cargando..."
+                          : "Seleccione (opcional)"
                       }
                       searchable
                       clearable
@@ -2272,7 +2247,7 @@ export const ModalGuiaPrimerTramo = ({
                   <span className="text-zinc-300 font-medium text-xs whitespace-nowrap">
                     N° Guía Transportista:
                   </span>
-                  <label className="flex items-center gap-1.5 cursor-pointer text-xs text-zinc-400 select-none hover:text-zinc-200 transition-colors">
+                  <label className="flex items-center gap-1.5 cursor-pointer text-xs text-zinc-300 select-none hover:text-zinc-200 transition-colors">
                     <span>Sin guía</span>
                     <Switch
                       checked={sinGuiaTransportista}
@@ -2321,8 +2296,8 @@ export const ModalGuiaPrimerTramo = ({
           )}
 
           {/* ========== 2. Vehículos y Conductor ========== */}
-          <Grid columns={8} gutter="xs">
-            <Grid.Col span={{ base: 12, sm: 2 }}>
+          <Grid gutter="xs">
+            <Grid.Col span={{ base: 12, sm: 4 }}>
               <Group gap={6} align="flex-end" wrap="nowrap">
                 <Select
                   label="Empresa Transporte:"
@@ -2356,7 +2331,7 @@ export const ModalGuiaPrimerTramo = ({
                     radius="lg"
                     variant="filled"
                     color="indigo"
-                    onClick={() => setOpenedModalEmpresa("tractor")}
+                    onClick={() => setOpenedModalEmpresa(true)}
                     className="mb-0.5 shrink-0"
                   >
                     <IconPlus size={16} />
@@ -2364,7 +2339,7 @@ export const ModalGuiaPrimerTramo = ({
                 </Tooltip>
               </Group>
             </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 2 }}>
+            <Grid.Col span={{ base: 12, sm: 4 }}>
               <Group gap={6} align="flex-end" wrap="nowrap">
                 <Select
                   label="Vehículo Carreta:"
@@ -2408,51 +2383,7 @@ export const ModalGuiaPrimerTramo = ({
                 </Tooltip>
               </Group>
             </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 2 }}>
-              <Group gap={6} align="flex-end" wrap="nowrap">
-                <Select
-                  label="Empresa Carreta:"
-                  placeholder={
-                    loadingEmpresasTransporte
-                      ? "Cargando..."
-                      : "Seleccione (opcional)"
-                  }
-                  searchable
-                  clearable
-                  data={empresasTransporte.map((e) => ({
-                    value: String(e.id_empresa_transporte),
-                    label: e.razon_social,
-                  }))}
-                  value={idEmpresaTransporteCarreta}
-                  onChange={setIdEmpresaTransporteCarreta}
-                  classNames={fieldClasses}
-                  radius="lg"
-                  size="sm"
-                  disabled={loadingEmpresasTransporte}
-                  rightSection={
-                    loadingEmpresasTransporte ? <Loader size={16} /> : undefined
-                  }
-                  className="flex-1 min-w-0"
-                />
-                <Tooltip
-                  label="Registrar nueva Empresa de Transporte Carreta"
-                  withArrow
-                  radius="md"
-                >
-                  <ActionIcon
-                    size="32px"
-                    radius="lg"
-                    variant="filled"
-                    color="indigo"
-                    onClick={() => setOpenedModalEmpresa("carreta")}
-                    className="mb-0.5 shrink-0"
-                  >
-                    <IconPlus size={16} />
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 2 }}>
+            <Grid.Col span={{ base: 12, sm: 4 }}>
               <Group gap={6} align="flex-end" wrap="nowrap">
                 <Select
                   label="Conductor:"
@@ -2596,7 +2527,11 @@ export const ModalGuiaPrimerTramo = ({
           {/* ========== 6. Documentos de las Guías ========== */}
           <div className="flex items-center justify-between mt-1">
             <div className="flex items-center gap-3">
-              <Text size="xs" fw={700} className="text-zinc-200 uppercase tracking-wide">
+              <Text
+                size="xs"
+                fw={700}
+                className="text-zinc-200 uppercase tracking-wide"
+              >
                 Documentos de la Guía
               </Text>
               {hayDiscrepancia && (
@@ -2606,7 +2541,8 @@ export const ModalGuiaPrimerTramo = ({
                   variant="light"
                   leftSection={<IconAlertTriangle size={12} />}
                 >
-                  Discrepancia: {(diferenciaKg / 1000).toFixed(2)} TN ({diferenciaKg.toLocaleString("es-PE")} kg)
+                  Discrepancia: {(diferenciaKg / 1000).toFixed(2)} TN (
+                  {diferenciaKg.toLocaleString("es-PE")} kg)
                 </Badge>
               )}
             </div>
@@ -2741,18 +2677,18 @@ export const ModalGuiaPrimerTramo = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
               <Text size="sm" fw={700} className="text-zinc-200">
-                Items Asociados (Lotes o Particiones)
+                Items
               </Text>
               {items.length > 0 && (
                 <Group gap="xs">
-                  <Badge variant="outline" color="blue" size="xs">
-                    Bruto Total: {totalBruto.toLocaleString("es-PE")} kg
+                  <Badge variant="outline" color="blue" size="sm">
+                    Bruto: {totalBruto.toLocaleString("es-PE")} kg
                   </Badge>
-                  <Badge variant="outline" color="gray" size="xs">
-                    Tara Total: {totalTara.toLocaleString("es-PE")} kg
+                  <Badge variant="outline" color="gray" size="sm">
+                    Tara: {totalTara.toLocaleString("es-PE")} kg
                   </Badge>
-                  <Badge variant="outline" color="teal" size="xs">
-                    Neto Total: {totalNeto.toLocaleString("es-PE")} kg
+                  <Badge variant="outline" color="teal" size="sm">
+                    Neto: {totalNeto.toLocaleString("es-PE")} kg
                   </Badge>
                 </Group>
               )}
@@ -2779,29 +2715,29 @@ export const ModalGuiaPrimerTramo = ({
                   <th className="text-center py-3 w-28 whitespace-nowrap">
                     Tipo
                   </th>
-                  <th className="text-center py-3 min-w-85 whitespace-nowrap">
+                  <th className="text-center py-3 w-60 whitespace-nowrap">
                     Correlativo
                   </th>
                   <th className="text-center py-3 w-36 whitespace-nowrap">
+                    Ticket
+                  </th>
+                  <th className="text-center py-3 w-30   whitespace-nowrap">
                     P. Bruto
                   </th>
-                  <th className="text-center py-3 w-36 whitespace-nowrap">
+                  <th className="text-center py-3 w-30   whitespace-nowrap">
                     Tara
                   </th>
-                  <th className="text-center py-3 w-36 whitespace-nowrap">
+                  <th className="text-center py-3 w-30   whitespace-nowrap">
                     P. Neto
                   </th>
-                  <th
-                    className="text-center py-3 w-12"
-                    style={{ width: 48 }}
-                  ></th>
+                  <th className="text-center py-3 w-12"></th>
                 </tr>
               </thead>
               <tbody>
                 {items.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={7}
                       className="text-center py-6 text-zinc-500 text-xs"
                     >
                       No hay items agregados. Haga clic en "+ Agregar Item" para
@@ -2827,6 +2763,7 @@ export const ModalGuiaPrimerTramo = ({
                           {it.tipo_item}
                         </Badge>
                       </td>
+
                       <td className="py-2.5 text-center whitespace-nowrap align-middle">
                         <div className="flex flex-col items-center justify-center gap-1.5">
                           <div className="flex items-center justify-center gap-2">
@@ -2843,38 +2780,88 @@ export const ModalGuiaPrimerTramo = ({
                           </div>
 
                           {/* Badges de pesos en balanza del lote o partición */}
-                          <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                          <div className="flex items-center justify-center gap-2 flex-wrap">
                             <Badge
                               variant="light"
                               color="blue"
-                              size="xs"
+                              size="sm"
                               radius="sm"
-                              className="font-mono text-[10px] px-1.5 py-0.5 border border-blue-500/20"
                             >
-                              Bruto: {(it.balanza_peso_inicial ?? 0).toLocaleString("es-PE")} kg
+                              Bruto:{" "}
+                              {(it.balanza_peso_inicial ?? 0).toLocaleString(
+                                "es-PE",
+                              )}{" "}
+                              kg
                             </Badge>
                             <Badge
                               variant="light"
                               color="gray"
-                              size="xs"
+                              size="sm"
                               radius="sm"
-                              className="font-mono text-[10px] px-1.5 py-0.5 border border-zinc-700"
                             >
-                              Tara: {(it.balanza_peso_final ?? 0).toLocaleString("es-PE")} kg
+                              Tara:{" "}
+                              {(it.balanza_peso_final ?? 0).toLocaleString(
+                                "es-PE",
+                              )}{" "}
+                              kg
                             </Badge>
                             <Badge
                               variant="light"
                               color="teal"
-                              size="xs"
+                              size="sm"
                               radius="sm"
-                              className="font-mono text-[10px] px-1.5 py-0.5 border border-teal-500/20 font-semibold"
                             >
-                              Neto: {(it.balanza_peso_neto ?? 0).toLocaleString("es-PE")} kg
+                              Neto:{" "}
+                              {(it.balanza_peso_neto ?? 0).toLocaleString(
+                                "es-PE",
+                              )}{" "}
+                              kg
                             </Badge>
                           </div>
                         </div>
                       </td>
-
+                      <td className="py-2.5 text-center whitespace-nowrap align-middle">
+                        {it.id_ticket_balanza ? (
+                          <Group gap={6} justify="center" wrap="nowrap">
+                            <Badge
+                              variant="filled"
+                              color="grape"
+                              size="md"
+                              radius="md"
+                            >
+                              {it.ticket_correlativo || "S/T"}
+                            </Badge>
+                            <Tooltip
+                              label="Ver / Imprimir ticket de balanza"
+                              withArrow
+                            >
+                              <ActionIcon
+                                size="sm"
+                                variant="subtle"
+                                color="indigo"
+                                onClick={() => {
+                                  if (
+                                    it.tipo_item === "PARTICION" &&
+                                    it.id_particion_lote_mineral
+                                  ) {
+                                    printTicketBalanzaParticion(
+                                      it.id_particion_lote_mineral,
+                                    );
+                                  } else if (it.id_lote_mineral) {
+                                    printTicketBalanza(it.id_lote_mineral);
+                                  }
+                                }}
+                              >
+                                <IconPrinter size={15} />
+                              </ActionIcon>
+                            </Tooltip>
+                          </Group>
+                        ) : (
+                          <Text size="xs" c="dimmed">
+                            —
+                          </Text>
+                        )}
+                      </td>
                       <td className="py-2.5 text-center align-middle whitespace-nowrap">
                         <PesoGuiaInput
                           label={`Peso inicial ${it.correlativo}`}
@@ -3036,23 +3023,17 @@ export const ModalGuiaPrimerTramo = ({
         />
       </ModalEstandar>
 
-      {/* Submodal para registrar una empresa de transporte (tractor o carreta) */}
+      {/* Submodal para registrar una empresa de transporte */}
       <ModalEstandar
-        opened={openedModalEmpresa !== null}
-        close={() => setOpenedModalEmpresa(null)}
-        title={
-          openedModalEmpresa === "carreta"
-            ? "Registrar Empresa de Transporte (Carreta)"
-            : "Registrar Empresa de Transporte"
-        }
+        opened={openedModalEmpresa}
+        close={() => setOpenedModalEmpresa(false)}
+        title="Registrar Empresa de Transporte"
         size="lg"
         validateClose
       >
         <RegistroEmpresaTransporte
-          onCancel={() => setOpenedModalEmpresa(null)}
-          onSuccess={(e) =>
-            handleEmpresaCreada(e, openedModalEmpresa ?? "tractor")
-          }
+          onCancel={() => setOpenedModalEmpresa(false)}
+          onSuccess={(e) => handleEmpresaCreada(e)}
         />
       </ModalEstandar>
 
@@ -3429,8 +3410,9 @@ const ModalSeleccionarItem = ({
         todos.find((i) => i.fecha_hora_ingreso_vehiculo)
           ?.fecha_hora_ingreso_vehiculo ?? null,
       fechaHoraIngresoTs: (() => {
-        const fh = todos.find((i) => i.fecha_hora_ingreso_vehiculo)
-          ?.fecha_hora_ingreso_vehiculo;
+        const fh = todos.find(
+          (i) => i.fecha_hora_ingreso_vehiculo,
+        )?.fecha_hora_ingreso_vehiculo;
         return fh ? Date.parse(fh) || 0 : 0;
       })(),
       proveedores,
@@ -3549,7 +3531,7 @@ const ModalSeleccionarItem = ({
                 <tr>
                   <td
                     colSpan={8}
-                    className="text-center py-4 text-zinc-400 text-xs"
+                    className="text-center py-4 text-zinc-300 text-xs"
                   >
                     Cargando items...
                   </td>
@@ -3666,7 +3648,7 @@ const ModalSeleccionarItem = ({
                                         <span className="font-mono text-[10px] tabular-nums text-zinc-200">
                                           {fhIngreso.fecha}
                                         </span>
-                                        <span className="font-mono text-[11px] font-semibold tabular-nums text-zinc-200">
+                                        <span className="font-mono text-xs font-semibold tabular-nums text-zinc-200">
                                           {fhIngreso.hora}
                                         </span>
                                       </span>
@@ -3707,41 +3689,41 @@ const ModalSeleccionarItem = ({
                                   </div>
                                 </Tooltip>
                               </td>
-                            <td className="text-center">
-                              <Badge
-                                variant="light"
-                                color={
-                                  i.tipo_item === "PARTICION"
-                                    ? "violet"
-                                    : "teal"
-                                }
-                                size="sm"
-                                radius="md"
-                                className="font-bold uppercase"
-                              >
-                                {i.tipo_item}
-                              </Badge>
-                            </td>
-                            <td className="text-center font-mono text-zinc-100 text-xs">
-                              {i.correlativo}
-                            </td>
-                            <td className="text-center font-mono text-zinc-200 text-xs">
-                              {i.peso_inicial?.toFixed(2) ?? "—"}
-                            </td>
-                            <td className="text-center font-mono text-zinc-200 text-xs">
-                              {i.peso_final?.toFixed(2) ?? "—"}
-                            </td>
-                            <td className="text-center font-mono text-emerald-300 text-xs">
-                              {i.peso_neto?.toFixed(2) ?? "—"}
-                            </td>
-                          </tr>
-                        );
-                      }),
-                    )}
-                  </Fragment>
-                );
-              })
-            )}
+                              <td className="text-center">
+                                <Badge
+                                  variant="light"
+                                  color={
+                                    i.tipo_item === "PARTICION"
+                                      ? "violet"
+                                      : "teal"
+                                  }
+                                  size="sm"
+                                  radius="md"
+                                  className="font-bold uppercase"
+                                >
+                                  {i.tipo_item}
+                                </Badge>
+                              </td>
+                              <td className="text-center font-mono text-zinc-100 text-xs">
+                                {i.correlativo}
+                              </td>
+                              <td className="text-center font-mono text-zinc-200 text-xs">
+                                {i.peso_inicial?.toFixed(2) ?? "—"}
+                              </td>
+                              <td className="text-center font-mono text-zinc-200 text-xs">
+                                {i.peso_final?.toFixed(2) ?? "—"}
+                              </td>
+                              <td className="text-center font-mono text-emerald-300 text-xs">
+                                {i.peso_neto?.toFixed(2) ?? "—"}
+                              </td>
+                            </tr>
+                          );
+                        }),
+                      )}
+                    </Fragment>
+                  );
+                })
+              )}
             </tbody>
           </Table>
         </div>

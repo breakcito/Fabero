@@ -95,8 +95,6 @@ export interface RES_GuiaPrimerTramo {
   id_vehiculo_carreta: number | null;
   vehiculo_carreta_serie?: string | null;
   vehiculo_carreta_placa?: string | null;
-  id_empresa_transporte_carreta: number | null;
-  empresa_transporte_carreta_razon_social?: string | null;
   motivo_traslado: MotivoTraslado | string | null;
   fecha_inicio_traslado: string | null;
   fecha_emision: string | null;
@@ -109,6 +107,8 @@ export interface RES_GuiaPrimerTramo {
   con_no_conformidad?: boolean;
   peso_guia_remision?: number | null;
   peso_vehicular_total?: number | null;
+  correo_enviado?: boolean;
+  fecha_hora_correo_enviado?: string | null;
   id_empleado_registro: number | null;
   log_cambios: RES_CambiosLog[] | null;
   estado: EstadoGuiaPrimerTramo | EstadoBase | string;
@@ -140,6 +140,8 @@ export interface RES_ItemMineralDisponible {
   balanza_peso_inicial?: number | null;
   balanza_peso_final?: number | null;
   balanza_peso_neto?: number | null;
+  id_ticket_balanza?: number | null;
+  ticket_correlativo?: string | null;
   created_at: string;
   proveedor_nombre: string | null;
   id_vehiculo?: number | null;

@@ -1,19 +1,28 @@
-import { useState, useMemo, useEffect } from "react";
-import { Select, Button, Checkbox, TextInput, NumberInput, Stack, Grid, Text } from "@mantine/core";
+import { useState, useEffect } from "react";
+import {
+  Button,
+  Checkbox,
+  TextInput,
+  NumberInput,
+  Stack,
+  Grid,
+  Group,
+} from "@mantine/core";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import {
   payloadCorrelativoLote,
   reconstruirCorrelativo as reconstruirCorrelativoBase,
 } from "../../../../shared/functions/correlativo-lote";
 import { RecepcionMineralService } from "../../service/recepcion-mineral.service";
-import type { RES_Empresa } from "../../../../service/responses/empresa";
+
+const ID_EMPRESA_DEFAULT = 1;
 
 interface ModalCondicionIngresoProps {
   opened: boolean;
   onClose: () => void;
-  empresasTitulares: RES_Empresa[];
   /** tipo_ingreso de la unidad: determina el prefijo del correlativo (FB / LT). */
   tipoIngresoUnidad?: string | null;
+  loading?: boolean;
   onConfirm: (
     idEmpresa: number,
     flags?: {
@@ -27,13 +36,11 @@ interface ModalCondicionIngresoProps {
 export const ModalCondicionIngreso = ({
   opened,
   onClose,
-  empresasTitulares,
   tipoIngresoUnidad = null,
+  loading = false,
   onConfirm,
 }: ModalCondicionIngresoProps) => {
   const tipoIngresoEfectivo = tipoIngresoUnidad || "Recepción de Mineral";
-  const prefijoLote = tipoIngresoEfectivo === "Otros Servicios" ? "LT" : "FB";
-  const [idEmpresa, setIdEmpresa] = useState<string | null>(null);
   const [particionar, setParticionar] = useState(false);
 
   // Correlativo: se previsualiza el que se generará y el usuario puede
@@ -47,74 +54,31 @@ export const ModalCondicionIngreso = ({
   /**
    * Modo de correlativo manual.
    *
-   * - Marcado: el N° correlativo va en NULL y el correlativo se escribe a
-   *   mano (código que no pertenece a la secuencia oficial).
-   * - Desmarcado: el correlativo va con la secuencia y lo que se ajusta es el
-   *   N° correlativo.
+   * - Marcado: ambos inputs se limpian, el N° correlativo queda en NULL en BD
+   *   y el correlativo se escribe a mano.
+   * - Desmarcado: se restaura el correlativo generado por secuencia.
    */
   const [correlativoManual, setCorrelativoManual] = useState(false);
 
-  // Identifica la empresa Fabero por coincidencia en razon_social.
-  // Heurística estable: primera empresa cuya razón social contiene "fabero"
-  // (case-insensitive). Si no hay coincidencia, queda sin selección.
-  const faberoEmpresa = useMemo(
-    () =>
-      empresasTitulares.find((e) =>
-        e.razon_social?.toLowerCase().includes("fabero"),
-      ),
-    [empresasTitulares],
-  );
-
-  /**
-   * Al abrir el modal se reinicia el formulario con sus valores por defecto.
-   *
-   * Se ajusta el estado DURANTE el render (comparando con el valor previo)
-   * en vez de dentro de un efecto: es el patrón que recomienda React para
-   * "resetear estado cuando cambia una prop", evita el render extra y no
-   * dispara la cascada de renders que marca la regla de hooks.
-   */
-  const idFabero = faberoEmpresa?.id_empresa ?? null;
   const [prevAbierto, setPrevAbierto] = useState(opened);
-  const [prevIdFabero, setPrevIdFabero] = useState(idFabero);
-
-  const seAbrio = opened !== prevAbierto;
-  const cambioFabero = idFabero !== prevIdFabero;
-
-  if (seAbrio || cambioFabero) {
+  if (opened !== prevAbierto) {
     setPrevAbierto(opened);
-    setPrevIdFabero(idFabero);
-
-    if (seAbrio) {
-      if (opened) {
-        // El modal se acaba de abrir: formulario en blanco con los valores
-        // por defecto.
-        setIdEmpresa(idFabero !== null ? String(idFabero) : null);
-        setParticionar(false);
-        setCorrelativoAuto("");
-        setCorrelativo("");
-        setNumeroCorrelativo("");
-        setNumeroCorrelativoAuto("");
-        setCorrelativoManual(false);
-      }
-    } else if (opened) {
-      // Llegó (o cambió) la empresa Fabero mientras el modal está abierto:
-      // se selecciona, pero sin pisar lo que el usuario ya eligió o escribió.
-      setIdEmpresa((actual) => {
-        const previo = prevIdFabero !== null ? String(prevIdFabero) : null;
-        const usuarioEligio = actual !== null && actual !== previo;
-        if (usuarioEligio) return actual;
-        return idFabero !== null ? String(idFabero) : null;
-      });
+    if (opened) {
+      setParticionar(false);
+      setCorrelativoAuto("");
+      setCorrelativo("");
+      setNumeroCorrelativo("");
+      setNumeroCorrelativoAuto("");
+      setCorrelativoManual(false);
     }
   }
 
   /**
-   * Previsualiza el correlativo del próximo lote para la empresa y condición
-   * actuales. Cada vez que se abre el modal o cambian esos datos, se vuelve a
-   * pedir (el correlativo depende del estado de la secuencia).
+   * Previsualiza el correlativo del próximo lote para la empresa por defecto
+   * y tipo de ingreso de la unidad.
    */
   useEffect(() => {
-    if (!opened || !idEmpresa) return;
+    if (!opened) return;
 
     let cancelado = false;
 
@@ -122,7 +86,7 @@ export const ModalCondicionIngreso = ({
       setLoadingCorrelativo(true);
       try {
         const resp = await RecepcionMineralService.preview_correlativo_lote({
-          id_empresa: Number(idEmpresa),
+          id_empresa: ID_EMPRESA_DEFAULT,
           tipo_ingreso: tipoIngresoEfectivo,
         });
         if (cancelado) return;
@@ -144,7 +108,7 @@ export const ModalCondicionIngreso = ({
     return () => {
       cancelado = true;
     };
-  }, [opened, idEmpresa, tipoIngresoEfectivo]);
+  }, [opened, tipoIngresoEfectivo]);
 
   /**
    * Reconstruye el correlativo conservando el año, el prefijo y el ancho de
@@ -156,14 +120,14 @@ export const ModalCondicionIngreso = ({
   /**
    * Cambia el modo del correlativo.
    *
-   * - Manual: el N° correlativo va en NULL y el correlativo se escribe a mano.
-   * - Secuencia: se restaura el correlativo generado y el N° con el que
-   *   venía.
+   * - Manual: ambos inputs quedan vacíos (en BD `numero_correlativo` queda en NULL).
+   * - Secuencia: se restaura el correlativo generado y su N° correspondiente.
    */
   const handleCambiarModoCorrelativo = (manual: boolean) => {
     setCorrelativoManual(manual);
 
     if (manual) {
+      setCorrelativo("");
       setNumeroCorrelativo("");
       return;
     }
@@ -193,8 +157,6 @@ export const ModalCondicionIngreso = ({
   };
 
   const handleConfirm = () => {
-    if (!idEmpresa) return;
-
     const payload: {
       particionar?: boolean;
       correlativo?: string;
@@ -216,63 +178,39 @@ export const ModalCondicionIngreso = ({
       }),
     );
 
-    onConfirm(Number(idEmpresa), payload);
-  };  const fieldClasses = {
-    input:
-      "bg-zinc-900/50 border-zinc-800 text-white focus:border-indigo-500",
-    label: "text-zinc-300 font-semibold text-xs mb-1.5",
+    onConfirm(ID_EMPRESA_DEFAULT, payload);
   };
-
   return (
     <ModalEstandar
       opened={opened}
-      close={onClose}
+      close={() => {
+        if (!loading) onClose();
+      }}
       title="Nuevo Lote"
       size="md"
       rightSection={
         <Checkbox
           label="Particionar"
           checked={particionar}
+          disabled={loading}
           onChange={(e) => setParticionar(e.currentTarget.checked)}
           color="indigo"
-          classNames={{ label: "text-zinc-200 text-sm" }}
+          size="xs"
         />
       }
-      validateClose
+      validateClose={!loading}
     >
-      <Stack gap="md" className="p-2">
-        <Select
-          label="Empresa Titular"
-          placeholder="Seleccionar empresa"
-          required
-          withAsterisk
-          data={empresasTitulares.map((e) => ({
-            value: String(e.id_empresa),
-            label: e.razon_social,
-          }))}
-          value={idEmpresa}
-          onChange={(val) => setIdEmpresa(val)}
-          classNames={fieldClasses}
-          comboboxProps={{ withinPortal: true }}
-          radius="md"
-        />
-
-        <Text size="xs" c="dimmed">
-          Tipo de ingreso de la unidad:{" "}
-          <Text span fw={600} c="gray.2">
-            {tipoIngresoEfectivo}
-          </Text>{" "}
-          (prefijo {prefijoLote})
-        </Text>
-
+      <Stack gap="md" p="xs">
         {/* Modo del correlativo: manual (N° correlativo en NULL) o secuencia */}
         <Checkbox
           label="Correlativo manual"
           checked={correlativoManual}
-          onChange={(e) => handleCambiarModoCorrelativo(e.currentTarget.checked)}
+          onChange={(e) =>
+            handleCambiarModoCorrelativo(e.currentTarget.checked)
+          }
           color="indigo"
-          disabled={loadingCorrelativo}
-          classNames={{ label: "text-zinc-200 text-sm font-semibold" }}
+          size="xs"
+          disabled={loadingCorrelativo || loading}
         />
 
         {/* Correlativo y N° correlativo: solo uno de los dos es editable */}
@@ -280,12 +218,14 @@ export const ModalCondicionIngreso = ({
           <Grid.Col span={{ base: 12, sm: 8 }}>
             <TextInput
               label="Correlativo"
-              placeholder={loadingCorrelativo ? "Generando..." : "Ej: 26-FB-005"}
+              placeholder={
+                loadingCorrelativo ? "Generando..." : "Ej: 26-FB-005"
+              }
               value={correlativo}
               onChange={(e) => handleCorrelativoChange(e.target.value)}
-              disabled={loadingCorrelativo || !correlativoManual}
-              classNames={fieldClasses}
-              radius="md"
+              disabled={loadingCorrelativo || loading || !correlativoManual}
+              size="xs"
+              radius="lg"
             />
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 4 }}>
@@ -294,22 +234,31 @@ export const ModalCondicionIngreso = ({
               placeholder=""
               value={numeroCorrelativo}
               onChange={handleNumeroChange}
-              min={1}
-              disabled={loadingCorrelativo || correlativoManual}
-              classNames={fieldClasses}
-              radius="md"
+              disabled
+              size="xs"
+              radius="lg"
             />
           </Grid.Col>
         </Grid>
 
-        <div className="flex justify-end gap-2 mt-2">
-          <Button variant="subtle" color="zinc" onClick={onClose}>
+        <Group justify="flex-end" gap="xs" mt="xs">
+          <Button
+            variant="subtle"
+            color="gray"
+            size="xs"
+            radius="lg"
+            disabled={loading}
+            onClick={onClose}
+          >
             Cancelar
           </Button>
           <Button
             color="indigo"
+            size="xs"
+            radius="lg"
+            loading={loading}
             disabled={
-              !idEmpresa ||
+              loading ||
               loadingCorrelativo ||
               (correlativoManual && !correlativo.trim())
             }
@@ -317,7 +266,7 @@ export const ModalCondicionIngreso = ({
           >
             Generar Lote
           </Button>
-        </div>
+        </Group>
       </Stack>
     </ModalEstandar>
   );

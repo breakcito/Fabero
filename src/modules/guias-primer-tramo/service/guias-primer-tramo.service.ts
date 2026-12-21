@@ -92,7 +92,6 @@ export const GuiasPrimerTramoService = {
     appendIfPresent(formData, "id_vehiculo", dto.id_vehiculo);
     appendIfPresent(formData, "id_empresa_transporte", dto.id_empresa_transporte);
     appendIfPresent(formData, "id_vehiculo_carreta", dto.id_vehiculo_carreta);
-    appendIfPresent(formData, "id_empresa_transporte_carreta", dto.id_empresa_transporte_carreta);
     appendIfPresent(formData, "motivo_traslado", dto.motivo_traslado);
     appendIfPresent(formData, "fecha_inicio_traslado", dto.fecha_inicio_traslado);
     appendIfPresent(formData, "fecha_emision", dto.fecha_emision);
@@ -151,7 +150,6 @@ export const GuiasPrimerTramoService = {
     appendIfPresent(formData, "id_vehiculo", dto.id_vehiculo);
     appendIfPresent(formData, "id_empresa_transporte", dto.id_empresa_transporte);
     appendIfPresent(formData, "id_vehiculo_carreta", dto.id_vehiculo_carreta);
-    appendIfPresent(formData, "id_empresa_transporte_carreta", dto.id_empresa_transporte_carreta);
     appendIfPresent(formData, "motivo_traslado", dto.motivo_traslado);
     appendIfPresent(formData, "fecha_inicio_traslado", dto.fecha_inicio_traslado);
     appendIfPresent(formData, "fecha_emision", dto.fecha_emision);

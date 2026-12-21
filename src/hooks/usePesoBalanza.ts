@@ -7,7 +7,7 @@ const INTERVALO_MS = 100;
 interface UsePesoBalanzaParams {
   /**
    * Si el peso automático está activo. Mientras sea `true` se lee la balanza
-   * de forma continua; al desactivarlo, el último valor se congela y el
+   * de forma secuencial; al desactivarlo, el último valor se congela y el
    * operador escribe a mano.
    */
   activo: boolean;
@@ -30,12 +30,10 @@ interface UsePesoBalanzaResultado {
 /**
  * Lectura del peso publicado por una balanza física.
  *
- * La computadora de la balanza escribe el peso en la tabla
- * `interfaces_pesosbalanzas`; este hook lo consulta cada 300 ms mientras está
- * activo y entrega el valor al consumidor.
- *
- * El valor centinela `-1` significa "no hay lectura pendiente": en ese caso
- * no se entrega nada y el input del operador no se toca.
+ * Encadena peticiones secuenciales con `setTimeout` para evitar que se
+ * solapen si una respuesta demora. Cuando el backend devuelve `null` (o `< 0`,
+ * centinela `-1`), se considera que no hay lectura pendiente y no se pisa el
+ * input del operador.
  */
 export const usePesoBalanza = ({
   activo,
@@ -45,51 +43,59 @@ export const usePesoBalanza = ({
   const [pesoActual, setPesoActual] = useState<number | null>(null);
   const [hayLectura, setHayLectura] = useState(false);
 
-  // El callback se guarda en un ref para no reiniciar el polling en cada
-  // render del consumidor (el closure cambiaría en cada render).
+  // El callback se guarda en un ref para no reiniciar el ciclo en cada render.
   const onPesoRef = useRef(onPeso);
   useEffect(() => {
     onPesoRef.current = onPeso;
   }, [onPeso]);
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (): Promise<boolean> => {
     try {
       const respuesta = await InterfacesPesosBalanzasService.get_peso(
         codBalanza ?? undefined,
       );
       const peso = respuesta?.peso ?? null;
 
-      if (peso != null && peso < 0) {
+      if (peso === null || peso < 0) {
         setHayLectura(false);
-        return;
+        return false;
       }
 
       setHayLectura(true);
-      setPesoActual(peso ?? 0);
+      setPesoActual(peso);
       onPesoRef.current(String(peso));
+      return true;
     } catch (error) {
-      // Una lectura fallida no debe romper el formulario: se reintenta en el
-      // siguiente tick.
+      // Una lectura fallida no debe romper el formulario: se reintenta.
       console.error("[Balanza] Error al leer el peso:", error);
+      return false;
     }
   }, [codBalanza]);
 
   useEffect(() => {
     if (!activo) return;
 
-    // La primera lectura se programa en un timeout para no disparar el
-    // `setState` de forma síncrona dentro del efecto.
-    const temporizadorInicial = window.setTimeout(() => {
-      void leer();
+    let cancelado = false;
+    let temporizador: number | undefined;
+
+    const ciclo = async () => {
+      await leer();
+      if (!cancelado) {
+        temporizador = window.setTimeout(() => {
+          void ciclo();
+        }, INTERVALO_MS);
+      }
+    };
+
+    temporizador = window.setTimeout(() => {
+      void ciclo();
     }, 0);
 
-    const temporizador = window.setInterval(() => {
-      void leer();
-    }, INTERVALO_MS);
-
     return () => {
-      window.clearTimeout(temporizadorInicial);
-      window.clearInterval(temporizador);
+      cancelado = true;
+      if (temporizador !== undefined) {
+        window.clearTimeout(temporizador);
+      }
     };
   }, [activo, leer]);
 

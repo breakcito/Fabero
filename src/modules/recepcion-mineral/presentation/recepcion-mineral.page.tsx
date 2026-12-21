@@ -10,15 +10,13 @@ import {
   Badge,
 } from "@mantine/core";
 import { IconScale } from "@tabler/icons-react";
-import dayjs from "dayjs";
 import { useTitlePage } from "../../../hooks/useTitlePage";
 import { mostrarConfirmacion } from "../../../presentation/utils/modal-confirmacion";
 import { useRecepcionMineral } from "../hooks/useRecepcionMineral";
 import { AuxService } from "../../../service/auxiliar.service";
 import { RecepcionMineralService } from "../service/recepcion-mineral.service";
 import { ModalEstandar } from "../../../presentation/utils/modal-estandar";
-import { ModalPesoInicial } from "./components/modal-peso-inicial";
-import { ModalPesoFinal } from "./components/modal-peso-final";
+import { ModalPesajeLote } from "./components/modal-pesaje-lote";
 import { ModalCondicionIngreso } from "./components/modal-condicion-ingreso";
 import { CardProcesoBalanza } from "./components/card-proceso-balanza";
 import { CardDistribucionBalanza } from "./components/card-distribucion-balanza";
@@ -33,7 +31,6 @@ import {
 import type { RES_EmpresaTransporte } from "../../../service/responses/empresa-transporte";
 import type { RES_TipoVehiculo } from "../../../service/responses/tipo-vehiculo";
 import type { RES_Conductor } from "../../../service/responses/conductor";
-import type { RES_Empresa } from "../../../service/responses/empresa";
 import type { RES_Vehiculo } from "../../../service/responses/vehiculo";
 import type {
   RES_LoteMineral,
@@ -51,11 +48,18 @@ import { SOCKET_UNIDADES_PESAR } from "../../../shared/variables/socket-eventos"
 import type { EVT_UnidadesParaPesar } from "../../../shared/interfaces/unidades-para-pesar";
 
 export const RecepcionMineralPage = () => {
-  useTitlePage("Recepción de Mineral", true);
+  useTitlePage("Pesaje", true);
 
   const { printTicketBalanza, printTicketBalanzaParticion } =
     useTicketBalanza();
   const { notifyError, notifySuccess } = useNotify();
+
+  // Filtro de rango de fechas para las unidades que inician pesaje.
+  // Por defecto: la última semana. Filtra por la fecha de ingreso de la unidad en backend.
+  const [fechaInicio, setFechaInicio] = useState<string | null>(
+    defaultFechaInicio(),
+  );
+  const [fechaFin, setFechaFin] = useState<string | null>(defaultFechaFin());
 
   const {
     sinPesarList,
@@ -65,6 +69,7 @@ export const RecepcionMineralPage = () => {
     validarCampo,
     actualizarTipoIngreso,
     deletingLoteId,
+    creatingLote,
     iniciandoProcesoId,
     closingProcesoId,
     iniciarProceso,
@@ -72,6 +77,7 @@ export const RecepcionMineralPage = () => {
     eliminarLote,
     registrarPesoInicial,
     registrarPesoFinal,
+    actualizarParticionLocal,
     actualizarDetalleDistribucion,
     cerrarProceso,
     loadRecepciones,
@@ -85,12 +91,11 @@ export const RecepcionMineralPage = () => {
     finalizarParticionLote,
     eliminarLotePadreParticionado,
     refreshParticionesLote,
-    refreshLotesPadreParticionados,
     getLotesYParticionesDeUnidad,
     canCloseProcesoRecepcion,
     canFinalizarParticionLote,
     getProveedorDePadre,
-  } = useRecepcionMineral();
+  } = useRecepcionMineral(fechaInicio, fechaFin);
 
   const getFullPlaca = (placa: string | null) => {
     return placa || "SIN PLACA";
@@ -101,7 +106,6 @@ export const RecepcionMineralPage = () => {
   const [tiposVehiculo, setTiposVehiculo] = useState<RES_TipoVehiculo[]>([]);
   const [vehiculos, setVehiculos] = useState<RES_Vehiculo[]>([]);
   const [conductores, setConductores] = useState<RES_Conductor[]>([]);
-  const [empresasTitulares, setEmpresasTitulares] = useState<RES_Empresa[]>([]);
 
   // Modales
   const [activeLotePesoInicial, setActiveLotePesoInicial] =
@@ -133,13 +137,6 @@ export const RecepcionMineralPage = () => {
   const [eliminandoLotePadreId, setEliminandoLotePadreId] = useState<
     number | null
   >(null);
-
-  // Filtro de rango de fechas para las unidades que inician pesaje.
-  // Por defecto: la última semana. Filtra por la fecha de ingreso de la unidad.
-  const [fechaInicio, setFechaInicio] = useState<string | null>(
-    defaultFechaInicio(),
-  );
-  const [fechaFin, setFechaFin] = useState<string | null>(defaultFechaFin());
 
   /**
    * Referencia al cargador de recepciones vigente.
@@ -240,6 +237,17 @@ export const RecepcionMineralPage = () => {
         const idRecepcion = Number(unidadCard.getAttribute("data-unidad-id"));
         const idLote = Number(idLoteStr);
         if (idRecepcion && idLote) {
+          const yaExisteEnUnidad = (particionesByLote[idLote] ?? []).some(
+            (p) => p.id_recepcion_unidad === idRecepcion,
+          );
+          if (yaExisteEnUnidad) {
+            notifyError(
+              "Ya existe una partición de este lote en esa unidad.",
+            );
+            setDragOverRecepcionId(null);
+            return;
+          }
+
           // Datos para el modal de confirmación.
           const lotePadre = lotesPadreParticionados.find(
             (l) => l.id === idLote,
@@ -313,30 +321,14 @@ export const RecepcionMineralPage = () => {
       window.removeEventListener("dragover", onWindowDragOver);
       window.removeEventListener("drop", onWindowDrop);
     };
-  }, [crearParticion, enProcesoList, lotesPadreParticionados]);
+  }, [
+    crearParticion,
+    enProcesoList,
+    lotesPadreParticionados,
+    particionesByLote,
+    notifyError,
+  ]);
 
-  /**
-   * Refresca la cache de particiones del lote padre al que pertenece una partición
-   * recién pesada. Helper interno.
-   */
-  const refreshParticionesDeParticion = useCallback(
-    (idParticion: number) => {
-      for (const [idLoteStr, parts] of Object.entries(particionesByLote)) {
-        if (parts.some((p) => p.id === idParticion)) {
-          void refreshParticionesLote(Number(idLoteStr));
-          return;
-        }
-      }
-    },
-    [particionesByLote, refreshParticionesLote],
-  );
-
-  /**
-   * Handler para registrar el PESO INICIAL de una partición. Reusa el endpoint
-   * `registrar_peso_inicial_particion` y refresca la cache. NO persiste
-   * campos no-peso (eso se hace por separado con `actualizarCamposNoPeso`
-   * si fuera necesario en el futuro).
-   */
   const handleParticionPesoInicial = useCallback(
     async (
       idParticion: number,
@@ -349,9 +341,7 @@ export const RecepcionMineralPage = () => {
             dto,
           );
         notifySuccess("Peso inicial registrado correctamente");
-        refreshParticionesDeParticion(idParticion);
-        await refreshLotesPadreParticionados();
-        await loadRecepciones();
+        actualizarParticionLocal(updated, dto);
         if (updated.id_ticket_balanza !== null) {
           printTicketBalanzaParticion(updated.id);
         }
@@ -377,13 +367,11 @@ export const RecepcionMineralPage = () => {
       }
     },
     [
+      actualizarParticionLocal,
       enProcesoList,
       notifyError,
       notifySuccess,
       printTicketBalanzaParticion,
-      refreshParticionesDeParticion,
-      refreshLotesPadreParticionados,
-      loadRecepciones,
     ],
   );
 
@@ -400,9 +388,7 @@ export const RecepcionMineralPage = () => {
             dto,
           );
         notifySuccess("Peso final registrado correctamente");
-        refreshParticionesDeParticion(idParticion);
-        await refreshLotesPadreParticionados();
-        await loadRecepciones();
+        actualizarParticionLocal(updated, dto);
         if (updated.id_ticket_balanza !== null) {
           printTicketBalanzaParticion(updated.id);
         }
@@ -412,12 +398,10 @@ export const RecepcionMineralPage = () => {
       }
     },
     [
+      actualizarParticionLocal,
       notifyError,
       notifySuccess,
       printTicketBalanzaParticion,
-      refreshParticionesDeParticion,
-      refreshLotesPadreParticionados,
-      loadRecepciones,
     ],
   );
 
@@ -462,36 +446,37 @@ export const RecepcionMineralPage = () => {
     [eliminarLotePadreParticionado, notifyError, notifySuccess],
   );
 
+  const catalogosUnidadLoadedRef = useRef(false);
+
+  // Carga diferida de catálogos de edición solo cuando hay unidades en proceso.
   useEffect(() => {
+    if (enProcesoList.length === 0 || catalogosUnidadLoadedRef.current) return;
+    catalogosUnidadLoadedRef.current = true;
     let isMounted = true;
     const load = async () => {
       try {
-        const [resEmp, resTipos, resVeh, resCond, resEmpTit] =
-          await Promise.all([
-            AuxService.get_empresas_transporte(),
-            AuxService.get_tipos_vehiculo(),
-            AuxService.get_vehiculos(),
-            AuxService.get_conductores(),
-            AuxService.get_empresas(),
-          ]);
+        const [resEmp, resTipos, resVeh, resCond] = await Promise.all([
+          AuxService.get_empresas_transporte(),
+          AuxService.get_tipos_vehiculo(),
+          AuxService.get_vehiculos(),
+          AuxService.get_conductores(),
+        ]);
         if (isMounted) {
           setEmpresas(resEmp);
           setTiposVehiculo(resTipos);
           setVehiculos(resVeh);
           setConductores(resCond);
-          if (resEmpTit?.data) {
-            setEmpresasTitulares(resEmpTit.data);
-          }
         }
       } catch (e) {
+        catalogosUnidadLoadedRef.current = false;
         console.error("Error al cargar catálogos para edición", e);
       }
     };
-    load();
+    void load();
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [enProcesoList.length]);
 
   const unidadesAOperar = enProcesoList;
 
@@ -525,26 +510,6 @@ export const RecepcionMineralPage = () => {
     return { conProveedorPorGrupo: grupos, sinProveedor: sinProv };
   }, [lotesPadreActivos, getProveedorDePadre]);
 
-  /**
-   * Unidades pendientes de pesaje filtradas por el rango de fechas,
-   * usando la fecha de ingreso de la unidad.
-   */
-  const sinPesarFiltrado = useMemo(() => {
-    const desde = fechaInicio ? dayjs(fechaInicio).startOf("day") : null;
-    const hasta = fechaFin ? dayjs(fechaFin).endOf("day") : null;
-
-    if (!desde && !hasta) return sinPesarList;
-
-    return sinPesarList.filter((ru) => {
-      if (!ru.fecha_hora_ingreso) return false;
-      const fecha = dayjs(ru.fecha_hora_ingreso);
-      if (!fecha.isValid()) return false;
-      if (desde && fecha.isBefore(desde)) return false;
-      if (hasta && fecha.isAfter(hasta)) return false;
-      return true;
-    });
-  }, [sinPesarList, fechaInicio, fechaFin]);
-
   return (
     <div className="space-y-6 animate-fadeIn">
       {loading && (
@@ -554,348 +519,344 @@ export const RecepcionMineralPage = () => {
       )}
 
       {!loading && (
-        <>
-          <Grid gutter="md">
-            {/* Lateral Izquierdo: Unidades en Planta (Sin Pesar) */}
-            <Grid.Col span={{ base: 12, sm: 2.2 }}>
-              <Paper
-                radius="lg"
-                p="md"
-                className="bg-zinc-950/40 border border-zinc-900/80 min-h-125 h-full flex flex-col gap-4"
-              >
-                <div className="border-b border-zinc-900 pb-3 flex items-end gap-2 w-full">
-                  <div className="flex-1 min-w-0">
-                    <DateRangeFilter
-                      fechaInicio={fechaInicio}
-                      fechaFin={fechaFin}
-                      onFechaInicioChange={setFechaInicio}
-                      onFechaFinChange={setFechaFin}
-                      defaultDaysBack={7}
-                    />
-                  </div>
-                  <RefreshButton
-                    onClick={loadRecepciones}
-                    loading={loading}
-                    label="Recargar unidades"
+        <Grid gutter="xs">
+          {/* Lateral Izquierdo: Unidades en Planta (Sin Pesar) */}
+          <Grid.Col span={{ base: 12, sm: 2.2 }}>
+            <Paper
+              radius="lg"
+              p="md"
+              className="bg-zinc-950/40 border border-zinc-900/80 min-h-125 h-full flex flex-col gap-4"
+            >
+              <div className="pb-3 flex items-center gap-2 w-full">
+                <div className="flex-1 min-w-0">
+                  <DateRangeFilter
+                    fechaInicio={fechaInicio}
+                    fechaFin={fechaFin}
+                    onFechaInicioChange={setFechaInicio}
+                    onFechaFinChange={setFechaFin}
+                    defaultDaysBack={7}
                   />
                 </div>
+                <RefreshButton
+                  onClick={loadRecepciones}
+                  loading={loading}
+                  label="Recargar unidades"
+                  className="mt-6"
+                />
+              </div>
 
-                <Stack gap="sm" className="flex-1 overflow-y-auto pr-1">
-                  {sinPesarFiltrado.length === 0 ? (
-                    <Center className="h-40 flex-col gap-2">
-                      <Text size="xs" c="dimmed" ta="center">
-                        No hay unidades pendientes de pesaje en esta sucursal.
-                      </Text>
-                    </Center>
-                  ) : (
-                    sinPesarFiltrado.map((ru) => {
-                      const formatFechaHora = (
-                        s: string | null | undefined,
-                      ): { fecha: string; hora: string } => {
-                        if (!s) return { fecha: "---", hora: "---" };
-                        const d = new Date(s);
-                        if (isNaN(d.getTime()))
-                          return { fecha: "---", hora: "---" };
-                        const pad = (n: number) =>
-                          n.toString().padStart(2, "0");
-                        return {
-                          fecha: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-                          hora: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
-                        };
-                      };
-                      const { fecha: formattedDate, hora: formattedTime } =
-                        formatFechaHora(ru.fecha_hora_ingreso);
-                      const estaIniciando = iniciandoProcesoId === ru.id;
-
-                      return (
-                        <Paper
-                          key={ru.id}
-                          data-unidad-id={ru.id}
-                          radius="lg"
-                          p={0}
-                          onClick={() => {
-                            if (estaIniciando || iniciandoProcesoId !== null) {
-                              return;
-                            }
-                            if (ru.estado_pesaje === "Sin Pesar") {
-                              mostrarConfirmacion({
-                                title: "Confirmar Inicio de Pesaje",
-                                confirmLabel: "Iniciar",
-                                cancelLabel: "Cancelar",
-                                message: (
-                                  <>
-                                    ¿Desea iniciar el proceso de pesaje para la
-                                    unidad con placa{" "}
-                                    <strong className="text-indigo-400">
-                                      "{getFullPlaca(ru.vehiculo_placa)}"
-                                    </strong>
-                                    ?
-                                  </>
-                                ),
-                                onConfirm: () => {
-                                  iniciarProceso(ru.id);
-                                },
-                              });
-                            } else {
-                              setSelectedRecepcion(ru);
-                            }
-                          }}
-                          className={`border transition-all duration-200 select-none overflow-hidden flex flex-col relative bg-zinc-950/30 border-zinc-900/80 ${
-                            estaIniciando
-                              ? "cursor-wait opacity-80"
-                              : iniciandoProcesoId !== null
-                                ? "cursor-not-allowed opacity-60"
-                                : "cursor-pointer"
-                          }`}
-                        >
-                          {estaIniciando && (
-                            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-zinc-950/80 backdrop-blur-[1px]">
-                              <Loader size="xs" color="indigo" />
-                              <Text size="xs" fw={600} c="indigo.3">
-                                Iniciando pesaje...
-                              </Text>
-                            </div>
-                          )}
-                          {/* Header: Placa + Badge tipo ingreso */}
-                          <div
-                            className={`py-2.5 px-3 font-bold text-sm tracking-wider font-mono uppercase bg-zinc-800 text-white`}
-                          >
-                            <Group
-                              justify="space-between"
-                              align="center"
-                              gap={6}
-                              wrap="nowrap"
-                            >
-                              <span className="truncate">
-                                {getFullPlaca(ru.vehiculo_placa)}
-                              </span>
-                              <Badge
-                                size="sm"
-                                variant="filled"
-                                radius="sm"
-                                color={
-                                  ru.tipo_ingreso === "Despacho de Mineral"
-                                    ? "yellow"
-                                    : ru.tipo_ingreso === "Otros Servicios"
-                                      ? "blue"
-                                      : ru.tipo_ingreso ===
-                                          "Recepción de Mineral"
-                                        ? "teal"
-                                        : "gray"
-                                }
-                                className="text-white"
-                              >
-                                {ru.tipo_ingreso === "Despacho de Mineral"
-                                  ? "Despacho"
-                                  : ru.tipo_ingreso === "Otros Servicios"
-                                    ? "Otros Serv."
-                                    : ru.tipo_ingreso === "Recepción de Mineral"
-                                      ? "Recepción"
-                                      : "Sin asignar"}
-                              </Badge>
-                            </Group>
-                          </div>
-
-                          {/* Body: Fechas */}
-                          <div className="p-3 space-y-2 bg-zinc-900/10">
-                            <div className="flex justify-between items-center gap-2">
-                              <span className="text-xs font-semibold uppercase tracking-wide text-white">
-                                Fecha Ingreso
-                              </span>
-                              <span className="text-sm font-mono font-bold text-white">
-                                {formattedDate}
-                              </span>
-                            </div>
-                            <div className="flex justify-between items-center gap-2">
-                              <span className="text-xs font-semibold uppercase tracking-wide text-white">
-                                Hora Ingreso
-                              </span>
-                              <span className="text-sm font-mono font-bold text-white">
-                                {formattedTime}
-                              </span>
-                            </div>
-                          </div>
-                        </Paper>
-                      );
-                    })
-                  )}
-                </Stack>
-              </Paper>
-            </Grid.Col>
-
-            {/* Área Central: Proceso de Pesaje y Lotes */}
-            <Grid.Col span={{ base: 12, sm: 9.8 }}>
-              <Paper
-                radius="lg"
-                p="md"
-                className="bg-zinc-950/40 border border-zinc-900/80 min-h-125 h-full flex flex-col gap-2 "
-              >
-                {/* Header GLOBAL: agrupa el título y los cards de lotes padre particionados */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Text size="sm" fw={700} className="text-zinc-200">
-                    Proceso Pesaje
-                  </Text>
-                  {lotesPadreActivos.length > 0 && (
-                    <Group gap={6} wrap="wrap" align="center">
-                      {/* Padres agrupados por proveedor (uno por Paper, label arriba) */}
-                      {[...conProveedorPorGrupo.entries()].map(
-                        ([label, padres]) => (
-                          <Paper
-                            key={`grupo-${label}`}
-                            radius="md"
-                            p={4}
-                            className="bg-zinc-900/40 border border-zinc-800/80"
-                          >
-                            <Text
-                              size="9px"
-                              fw={700}
-                              c="zinc.5"
-                              tt="uppercase"
-                              className="px-1 pb-1 tracking-wider truncate max-w-45"
-                              title={label}
-                            >
-                              {label}
-                            </Text>
-                            <Group gap={4} wrap="wrap">
-                              {padres.map((padre) => (
-                                <CardLotePadreParticionado
-                                  key={padre.id}
-                                  padre={padre}
-                                  isFinalizando={finalizandoLoteId === padre.id}
-                                  isEliminando={
-                                    eliminandoLotePadreId === padre.id
-                                  }
-                                  validacionFinalizar={canFinalizarParticionLote(
-                                    padre,
-                                  )}
-                                  onFinalizar={finalizarParticionLote}
-                                  onEliminar={handleEliminarLotePadre}
-                                  onDragEnd={() => setDragOverRecepcionId(null)}
-                                />
-                              ))}
-                            </Group>
-                          </Paper>
-                        ),
-                      )}
-                      {/* Padres sin proveedor asignado: se renderizan sueltos (sin agrupar) */}
-                      {sinProveedor.map((padre) => (
-                        <CardLotePadreParticionado
-                          key={padre.id}
-                          padre={padre}
-                          isFinalizando={finalizandoLoteId === padre.id}
-                          isEliminando={eliminandoLotePadreId === padre.id}
-                          validacionFinalizar={canFinalizarParticionLote(padre)}
-                          onFinalizar={finalizarParticionLote}
-                          onEliminar={handleEliminarLotePadre}
-                          onDragEnd={() => setDragOverRecepcionId(null)}
-                        />
-                      ))}
-                    </Group>
-                  )}
-                </div>
-
-                {/* Contenido Dinámico */}
-                {unidadesAOperar.length === 0 ? (
-                  <div className="flex-1 flex flex-col justify-center items-center py-12 gap-3">
-                    <IconScale
-                      size={48}
-                      className="text-zinc-600 stroke-[1.5]"
-                    />
-                    <Text size="sm" c="dimmed" ta="center">
-                      Ningún proceso de pesaje activo. Seleccione una unidad del
-                      listado izquierdo para iniciar su pesaje.
+              <Stack gap="sm" className="flex-1 overflow-y-auto pr-1">
+                {sinPesarList.length === 0 ? (
+                  <Center className="h-40 flex-col gap-2">
+                    <Text
+                      size="xs"
+                      c="dimmed"
+                      ta="center"
+                      className="italic"
+                      fw={500}
+                    >
+                      No hay unidades pendientes de pesaje en esta sucursal.
                     </Text>
-                  </div>
+                  </Center>
                 ) : (
-                  <div className="flex-1 flex flex-col gap-8 overflow-y-auto min-h-0 pr-2">
-                    {unidadesAOperar.map((ru) => {
-                      const esDespacho =
-                        ru.tipo_ingreso === "Despacho de Mineral";
-                      if (esDespacho) {
-                        return (
-                          <CardDistribucionBalanza
-                            key={ru.id}
-                            ru={ru}
-                            onDetalleUpdated={(actualizado) => {
-                              actualizarDetalleDistribucion(ru.id, actualizado);
-                            }}
-                            actualizarTipoIngreso={actualizarTipoIngreso}
-                            cerrarProceso={cerrarProceso}
-                            closingProcesoId={closingProcesoId}
-                          />
-                        );
-                      }
+                  sinPesarList.map((ru) => {
+                    const formatFechaHora = (
+                      s: string | null | undefined,
+                    ): { fecha: string; hora: string } => {
+                      if (!s) return { fecha: "---", hora: "---" };
+                      const d = new Date(s);
+                      if (isNaN(d.getTime()))
+                        return { fecha: "---", hora: "---" };
+                      const pad = (n: number) => n.toString().padStart(2, "0");
+                      return {
+                        fecha: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+                        hora: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
+                      };
+                    };
+                    const { fecha: formattedDate, hora: formattedTime } =
+                      formatFechaHora(ru.fecha_hora_ingreso);
+                    const estaIniciando = iniciandoProcesoId === ru.id;
+
+                    return (
+                      <Paper
+                        key={ru.id}
+                        data-unidad-id={ru.id}
+                        radius="lg"
+                        p={0}
+                        onClick={() => {
+                          if (estaIniciando || iniciandoProcesoId !== null) {
+                            return;
+                          }
+                          if (ru.estado_pesaje === "Sin Pesar") {
+                            mostrarConfirmacion({
+                              title: "Confirmar Inicio de Pesaje",
+                              confirmLabel: "Iniciar",
+                              cancelLabel: "Cancelar",
+                              message: (
+                                <>
+                                  ¿Desea iniciar el proceso de pesaje para la
+                                  unidad con placa{" "}
+                                  <strong className="text-indigo-400">
+                                    "{getFullPlaca(ru.vehiculo_placa)}"
+                                  </strong>
+                                  ?
+                                </>
+                              ),
+                              onConfirm: () => {
+                                iniciarProceso(ru.id);
+                              },
+                            });
+                          } else {
+                            setSelectedRecepcion(ru);
+                          }
+                        }}
+                        className={`border transition-all duration-200 select-none overflow-hidden flex flex-col relative bg-zinc-950/30 border-zinc-900/80 ${
+                          estaIniciando
+                            ? "cursor-wait opacity-80"
+                            : iniciandoProcesoId !== null
+                              ? "cursor-not-allowed opacity-60"
+                              : "cursor-pointer"
+                        }`}
+                      >
+                        {estaIniciando && (
+                          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-zinc-950/80 backdrop-blur-[1px]">
+                            <Loader size="xs" color="indigo" />
+                            <Text size="xs" fw={600} c="indigo.3">
+                              Iniciando pesaje...
+                            </Text>
+                          </div>
+                        )}
+                        {/* Header: Placa + Badge tipo ingreso */}
+                        <div
+                          className={`py-2.5 px-3 font-bold text-sm tracking-wider font-mono uppercase bg-zinc-800 text-white`}
+                        >
+                          <Group
+                            justify="space-between"
+                            align="center"
+                            gap={6}
+                            wrap="nowrap"
+                          >
+                            <span className="truncate">
+                              {getFullPlaca(ru.vehiculo_placa)}
+                            </span>
+                            <Badge
+                              size="sm"
+                              variant="filled"
+                              radius="sm"
+                              color={
+                                ru.tipo_ingreso === "Despacho de Mineral"
+                                  ? "yellow"
+                                  : ru.tipo_ingreso === "Otros Servicios"
+                                    ? "blue"
+                                    : ru.tipo_ingreso === "Recepción de Mineral"
+                                      ? "teal"
+                                      : "gray"
+                              }
+                              className="text-white"
+                            >
+                              {ru.tipo_ingreso === "Despacho de Mineral"
+                                ? "Despacho"
+                                : ru.tipo_ingreso === "Otros Servicios"
+                                  ? "Otros Serv."
+                                  : ru.tipo_ingreso === "Recepción de Mineral"
+                                    ? "Recepción"
+                                    : "Sin asignar"}
+                            </Badge>
+                          </Group>
+                        </div>
+
+                        {/* Body: Fechas */}
+                        <div className="p-3 space-y-2 bg-zinc-900/10">
+                          <div className="flex justify-between items-center gap-2">
+                            <span className="text-xs font-semibold uppercase tracking-wide text-white">
+                              Fecha Ingreso
+                            </span>
+                            <span className="text-sm font-mono font-bold text-white">
+                              {formattedDate}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center gap-2">
+                            <span className="text-xs font-semibold uppercase tracking-wide text-white">
+                              Hora Ingreso
+                            </span>
+                            <span className="text-sm font-mono font-bold text-white">
+                              {formattedTime}
+                            </span>
+                          </div>
+                        </div>
+                      </Paper>
+                    );
+                  })
+                )}
+              </Stack>
+            </Paper>
+          </Grid.Col>
+
+          {/* Área Central: Proceso de Pesaje y Lotes */}
+          <Grid.Col span={{ base: 12, sm: 9.8 }}>
+            <Paper
+              radius="lg"
+              p="md"
+              className="bg-zinc-950/40 border border-zinc-900/80 min-h-125 h-full flex flex-col gap-2 "
+            >
+              {/* Header GLOBAL: agrupa el título y los cards de lotes padre particionados */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <Text size="sm" fw={700} className="text-zinc-200">
+                  Proceso de Pesaje
+                </Text>
+                {lotesPadreActivos.length > 0 && (
+                  <Group gap={6} wrap="wrap" align="center">
+                    {/* Padres agrupados por proveedor (uno por Paper, label arriba) */}
+                    {[...conProveedorPorGrupo.entries()].map(
+                      ([label, padres]) => (
+                        <div
+                          key={`grupo-${label}`}
+                        >
+                          <Text
+                            size="10px"
+                            fw={700}
+                            tt="uppercase"
+                            className="pb-1 tracking-wider truncate max-w-45"
+                            title={label}
+                          >
+                            {label}
+                          </Text>
+                          <Group gap={4} wrap="wrap">
+                            {padres.map((padre) => (
+                              <CardLotePadreParticionado
+                                key={padre.id}
+                                padre={padre}
+                                isFinalizando={finalizandoLoteId === padre.id}
+                                isEliminando={
+                                  eliminandoLotePadreId === padre.id
+                                }
+                                validacionFinalizar={canFinalizarParticionLote(
+                                  padre,
+                                )}
+                                onFinalizar={finalizarParticionLote}
+                                onEliminar={handleEliminarLotePadre}
+                                onDragEnd={() => setDragOverRecepcionId(null)}
+                              />
+                            ))}
+                          </Group>
+                        </div>
+                      ),
+                    )}
+                    {/* Padres sin proveedor asignado: se renderizan sueltos (sin agrupar) */}
+                    {sinProveedor.map((padre) => (
+                      <CardLotePadreParticionado
+                        key={padre.id}
+                        padre={padre}
+                        isFinalizando={finalizandoLoteId === padre.id}
+                        isEliminando={eliminandoLotePadreId === padre.id}
+                        validacionFinalizar={canFinalizarParticionLote(padre)}
+                        onFinalizar={finalizarParticionLote}
+                        onEliminar={handleEliminarLotePadre}
+                        onDragEnd={() => setDragOverRecepcionId(null)}
+                      />
+                    ))}
+                  </Group>
+                )}
+              </div>
+
+              {/* Contenido Dinámico */}
+              {unidadesAOperar.length === 0 ? (
+                <div className="flex-1 flex flex-col justify-center items-center py-12 gap-3">
+                  <IconScale size={48} className="text-zinc-600 stroke-[1.5]" />
+                  <Text size="sm" c="dimmed" ta="center">
+                    Ningún proceso de pesaje activo. Seleccione una unidad del
+                    listado izquierdo para iniciar su pesaje.
+                  </Text>
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col gap-8 overflow-y-auto min-h-0 pr-2">
+                  {unidadesAOperar.map((ru) => {
+                    const esDespacho =
+                      ru.tipo_ingreso === "Despacho de Mineral";
+                    if (esDespacho) {
                       return (
-                        <CardProcesoBalanza
+                        <CardDistribucionBalanza
                           key={ru.id}
                           ru={ru}
-                          empresas={empresas}
-                          tiposVehiculo={tiposVehiculo}
-                          vehiculos={vehiculos}
-                          conductores={conductores}
-                          setSelectedRecepcionIdForLote={
-                            setSelectedRecepcionIdForLote
-                          }
-                          setCondicionModalOpen={setCondicionModalOpen}
-                          deletingLoteId={deletingLoteId}
-                          closingProcesoId={closingProcesoId}
-                          validarCampo={validarCampo}
+                          onDetalleUpdated={(actualizado) => {
+                            actualizarDetalleDistribucion(ru.id, actualizado);
+                          }}
                           actualizarTipoIngreso={actualizarTipoIngreso}
-                          eliminarLote={eliminarLote}
-                          printTicketBalanza={printTicketBalanza}
-                          printTicketBalanzaParticion={
-                            printTicketBalanzaParticion
-                          }
-                          setActiveLotePesoInicial={setActiveLotePesoInicial}
-                          setActiveLotePesoFinal={setActiveLotePesoFinal}
-                          setActiveParticionPesoInicial={(p, lote) =>
-                            setActiveParticionPesoInicial({
-                              particion: p,
-                              lotePadre: lote,
-                            })
-                          }
-                          setActiveParticionPesoFinal={(p, lote) =>
-                            setActiveParticionPesoFinal({
-                              particion: p,
-                              lotePadre: lote,
-                            })
-                          }
                           cerrarProceso={cerrarProceso}
-                          deletingParticionId={deletingParticionId}
-                          eliminarParticion={eliminarParticion}
-                          isDragOver={dragOverRecepcionId === ru.id}
-                          onDragOverRecepcion={(id: number) =>
-                            setDragOverRecepcionId(id)
-                          }
-                          onDragLeaveRecepcion={() =>
-                            setDragOverRecepcionId(null)
-                          }
-                          getLotesYParticionesDeUnidad={
-                            getLotesYParticionesDeUnidad
-                          }
-                          canCloseProcesoRecepcion={canCloseProcesoRecepcion}
+                          closingProcesoId={closingProcesoId}
                         />
                       );
-                    })}
-                  </div>
-                )}
-              </Paper>
-            </Grid.Col>
-          </Grid>
-        </>
+                    }
+                    return (
+                      <CardProcesoBalanza
+                        key={ru.id}
+                        ru={ru}
+                        empresas={empresas}
+                        tiposVehiculo={tiposVehiculo}
+                        vehiculos={vehiculos}
+                        conductores={conductores}
+                        setSelectedRecepcionIdForLote={
+                          setSelectedRecepcionIdForLote
+                        }
+                        setCondicionModalOpen={setCondicionModalOpen}
+                        deletingLoteId={deletingLoteId}
+                        closingProcesoId={closingProcesoId}
+                        validarCampo={validarCampo}
+                        actualizarTipoIngreso={actualizarTipoIngreso}
+                        eliminarLote={eliminarLote}
+                        printTicketBalanza={printTicketBalanza}
+                        printTicketBalanzaParticion={
+                          printTicketBalanzaParticion
+                        }
+                        setActiveLotePesoInicial={setActiveLotePesoInicial}
+                        setActiveLotePesoFinal={setActiveLotePesoFinal}
+                        setActiveParticionPesoInicial={(p, lote) =>
+                          setActiveParticionPesoInicial({
+                            particion: p,
+                            lotePadre: lote,
+                          })
+                        }
+                        setActiveParticionPesoFinal={(p, lote) =>
+                          setActiveParticionPesoFinal({
+                            particion: p,
+                            lotePadre: lote,
+                          })
+                        }
+                        cerrarProceso={cerrarProceso}
+                        deletingParticionId={deletingParticionId}
+                        eliminarParticion={eliminarParticion}
+                        isDragOver={dragOverRecepcionId === ru.id}
+                        onDragOverRecepcion={(id: number) =>
+                          setDragOverRecepcionId(id)
+                        }
+                        onDragLeaveRecepcion={() =>
+                          setDragOverRecepcionId(null)
+                        }
+                        getLotesYParticionesDeUnidad={
+                          getLotesYParticionesDeUnidad
+                        }
+                        canCloseProcesoRecepcion={canCloseProcesoRecepcion}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </Paper>
+          </Grid.Col>
+        </Grid>
       )}
 
-      {/* Modal: Peso Inicial de PARTICIÓN — reutiliza ModalPesoInicial pasando
-          el id de la partición vía `targetIdOverride`. */}
+      {/* Modal: Peso Inicial de PARTICIÓN */}
       {activeParticionPesoInicial && (
         <ModalEstandar
           opened={!!activeParticionPesoInicial}
           close={() => setActiveParticionPesoInicial(null)}
           title={`Peso Inicial: ${activeParticionPesoInicial.particion.correlativo}`}
-          size="md"
+          size="lg"
           validateClose
         >
-          <ModalPesoInicial
+          <ModalPesajeLote
+            modo="inicial"
             lote={activeParticionPesoInicial.lotePadre}
             targetIdOverride={activeParticionPesoInicial.particion.id}
             idClienteDefault={
@@ -904,6 +865,13 @@ export const RecepcionMineralPage = () => {
                   r.id ===
                   activeParticionPesoInicial.particion.id_recepcion_unidad,
               )?.clientes?.[0]?.id_cliente ?? null
+            }
+            guiasUnidad={
+              enProcesoList.find(
+                (r) =>
+                  r.id ===
+                  activeParticionPesoInicial.particion.id_recepcion_unidad,
+              )?.guias ?? []
             }
             guiaRemitenteInicial={
               enProcesoList.find(
@@ -925,8 +893,7 @@ export const RecepcionMineralPage = () => {
         </ModalEstandar>
       )}
 
-      {/* Modal: Peso Final de PARTICIÓN — reutiliza ModalPesoFinal pasando
-          el id de la partición vía `targetIdOverride`. */}
+      {/* Modal: Peso Final de PARTICIÓN */}
       {activeParticionPesoFinal && (
         <ModalEstandar
           opened={!!activeParticionPesoFinal}
@@ -935,7 +902,8 @@ export const RecepcionMineralPage = () => {
           size="md"
           validateClose
         >
-          <ModalPesoFinal
+          <ModalPesajeLote
+            modo="final"
             lote={activeParticionPesoFinal.lotePadre}
             targetIdOverride={activeParticionPesoFinal.particion.id}
             idClienteDefault={
@@ -944,6 +912,13 @@ export const RecepcionMineralPage = () => {
                   r.id ===
                   activeParticionPesoFinal.particion.id_recepcion_unidad,
               )?.clientes?.[0]?.id_cliente ?? null
+            }
+            guiasUnidad={
+              enProcesoList.find(
+                (r) =>
+                  r.id ===
+                  activeParticionPesoFinal.particion.id_recepcion_unidad,
+              )?.guias ?? []
             }
             guiaRemitenteInicial={
               enProcesoList.find(
@@ -974,12 +949,18 @@ export const RecepcionMineralPage = () => {
           size="md"
           validateClose
         >
-          <ModalPesoInicial
+          <ModalPesajeLote
+            modo="inicial"
             lote={activeLotePesoInicial}
             idClienteDefault={
               enProcesoList.find(
                 (r) => r.id === activeLotePesoInicial.id_recepcion_unidad,
               )?.clientes?.[0]?.id_cliente ?? null
+            }
+            guiasUnidad={
+              enProcesoList.find(
+                (r) => r.id === activeLotePesoInicial.id_recepcion_unidad,
+              )?.guias ?? []
             }
             guiaRemitenteInicial={
               enProcesoList.find(
@@ -993,9 +974,6 @@ export const RecepcionMineralPage = () => {
             }
             onCancel={() => setActiveLotePesoInicial(null)}
             onSubmit={async (loteId, dto) => {
-              // El lote puede recién haberse creado y el listado todavía
-              // mostrar elOptimista: se busca la recepción por el lote y, si
-              // aún no está, se usa la del propio lote.
               const ru = enProcesoList.find((r) =>
                 r.lotes?.some((l) => l.id === loteId),
               );
@@ -1011,8 +989,6 @@ export const RecepcionMineralPage = () => {
                 setActiveLotePesoInicial(null);
                 if (loteActualizado) {
                   printTicketBalanza(loteActualizado.id);
-                  // Con el peso inicial registrado se abre el modal del peso
-                  // final: es el siguiente paso del pesaje.
                   setActiveLotePesoFinal(loteActualizado);
                 }
               }
@@ -1026,16 +1002,22 @@ export const RecepcionMineralPage = () => {
         <ModalEstandar
           opened={!!activeLotePesoFinal}
           close={() => setActiveLotePesoFinal(null)}
-          title={`Peso Final para Lote: ${activeLotePesoFinal.correlativo}`}
+          title={`Peso Final: ${activeLotePesoFinal.correlativo}`}
           size="md"
           validateClose
         >
-          <ModalPesoFinal
+          <ModalPesajeLote
+            modo="final"
             lote={activeLotePesoFinal}
             idClienteDefault={
               enProcesoList.find(
                 (r) => r.id === activeLotePesoFinal.id_recepcion_unidad,
               )?.clientes?.[0]?.id_cliente ?? null
+            }
+            guiasUnidad={
+              enProcesoList.find(
+                (r) => r.id === activeLotePesoFinal.id_recepcion_unidad,
+              )?.guias ?? []
             }
             guiaRemitenteInicial={
               enProcesoList.find(
@@ -1068,14 +1050,15 @@ export const RecepcionMineralPage = () => {
         </ModalEstandar>
       )}
 
-      {/* Modal: Seleccionar Condición de Ingreso y Empresa */}
+      {/* Modal: Nuevo Lote */}
       <ModalCondicionIngreso
         opened={condicionModalOpen}
+        loading={creatingLote}
         onClose={() => {
+          if (creatingLote) return;
           setCondicionModalOpen(false);
           setSelectedRecepcionIdForLote(null);
         }}
-        empresasTitulares={empresasTitulares}
         tipoIngresoUnidad={
           selectedRecepcionIdForLote
             ? (enProcesoList.find((r) => r.id === selectedRecepcionIdForLote)
@@ -1084,17 +1067,17 @@ export const RecepcionMineralPage = () => {
         }
         onConfirm={async (idEmpresa, flags) => {
           const idRecepcion = selectedRecepcionIdForLote;
-          setCondicionModalOpen(false);
-          setSelectedRecepcionIdForLote(null);
-
           if (!idRecepcion) return;
 
           const nuevoLote = await crearLote(idRecepcion, idEmpresa, flags);
+          if (!nuevoLote) return;
+
+          setCondicionModalOpen(false);
+          setSelectedRecepcionIdForLote(null);
 
           // Al crear el lote se abre el modal de primer pesaje.
-          // En el flujo particionado el pesaje inicial es el de la partición,
-          // que se gestiona aparte (arrastrando la partición al grupo).
-          if (nuevoLote && !nuevoLote.particionado_desde_balanza) {
+          // En el flujo particionado el pesaje inicial es el de la partición.
+          if (!nuevoLote.particionado_desde_balanza) {
             setActiveLotePesoInicial(nuevoLote);
           }
         }}

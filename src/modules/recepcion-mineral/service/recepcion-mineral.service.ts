@@ -79,10 +79,17 @@ export const RecepcionMineralService = {
    */
   get_recepciones_mineral: async (
     idSucursal: number,
-    estadoPesaje?: string
+    estadoPesaje?: string,
+    fechaInicio?: string | null,
+    fechaFin?: string | null,
   ): Promise<RecepcionMineralResponse[]> => {
     const response = await api.get(PATH, {
-      params: { id_sucursal: idSucursal, estado_pesaje: estadoPesaje },
+      params: {
+        id_sucursal: idSucursal,
+        estado_pesaje: estadoPesaje,
+        fecha_inicio: fechaInicio || undefined,
+        fecha_fin: fechaFin || undefined,
+      },
     });
     return unwrapApiResponse<RecepcionMineralResponse[]>(response);
   },

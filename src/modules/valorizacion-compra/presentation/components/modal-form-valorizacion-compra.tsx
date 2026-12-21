@@ -163,8 +163,6 @@ export const ModalFormValorizacionCompra = ({
       direccion: valorizacionEditar?.proveedor_direccion ?? null,
       telefono: null,
       correo: null,
-      origen_guias: null,
-      destino_guias: null,
       cantidad_cuentas_bancarias: totalCuentasProveedor,
       cantidad_contactos: contactosProveedor.length,
       cantidad_puntos_partida: 0,
