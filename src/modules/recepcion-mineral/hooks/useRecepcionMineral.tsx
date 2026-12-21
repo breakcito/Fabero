@@ -647,16 +647,17 @@ export const useRecepcionMineral = (
   };
 
   const cerrarProceso = async (id: number) => {
+    if (closingProcesoId !== null) return;
     const original = enProcesoList.find((r) => r.id === id);
     if (!original) return;
-
-    setEnProcesoList((prev) => prev.filter((r) => r.id !== id));
-    if (selectedRecepcion?.id === id) setSelectedRecepcion(null);
 
     setClosingProcesoId(id);
     try {
       await RecepcionMineralService.cerrar_proceso(id);
-      notifySuccess("Proceso de balanza cerrado correctamente");
+      setEnProcesoList((prev) => prev.filter((r) => r.id !== id));
+      if (selectedRecepcion?.id === id) setSelectedRecepcion(null);
+      notifySuccess("El pesaje se completó exitosamente.");
+
       // Refrescar cache de particiones: el `recepcion_estado_pesaje` cambia a
       // 'Pesado' en backend y `canFinalizarParticionLote` lo lee desde ahí.
       const padresAfectados = new Set<number>();
@@ -665,17 +666,16 @@ export const useRecepcionMineral = (
           if (p.id_recepcion_unidad === id) padresAfectados.add(p.id_lote_mineral);
         }
       }
-      await Promise.all([
-        refreshLotesPadreParticionados(),
-        ...Array.from(padresAfectados).map((idLote) =>
-          refreshParticionesLote(idLote),
-        ),
-      ]);
+      if (padresAfectados.size > 0) {
+        await Promise.all([
+          refreshLotesPadreParticionados(),
+          ...Array.from(padresAfectados).map((idLote) =>
+            refreshParticionesLote(idLote),
+          ),
+        ]);
+      }
     } catch (e: unknown) {
       console.error(e);
-      setEnProcesoList((prev) =>
-        prev.some((r) => r.id === id) ? prev : [original, ...prev],
-      );
       const msg = extractApiErrorMessage(e, "No se pudo cerrar el proceso de balanza");
       notifyError(msg);
     } finally {

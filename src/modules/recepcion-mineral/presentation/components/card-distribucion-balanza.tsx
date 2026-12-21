@@ -13,6 +13,7 @@ import {
   Grid,
   Select,
   Loader,
+  LoadingOverlay,
   Stepper,
   NumberInput,
 } from "@mantine/core";
@@ -355,8 +356,15 @@ export const CardDistribucionBalanza = ({
     <Paper
       radius="lg"
       p="sm"
+      pos="relative"
       className="bg-zinc-950/40 border border-zinc-800/80 shadow-lg flex flex-col gap-3"
     >
+      <LoadingOverlay
+        visible={closingProcesoId === ru.id}
+        zIndex={20}
+        overlayProps={{ radius: "lg", blur: 2 }}
+        loaderProps={{ color: "indigo", type: "dots" }}
+      />
       <Grid columns={24} gutter="xs">
         {/* === Columna Izquierda: Datos de la unidad === */}
         <Grid.Col span={{ base: 24, md: 7 }}>

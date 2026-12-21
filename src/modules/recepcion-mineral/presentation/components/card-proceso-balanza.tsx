@@ -10,6 +10,7 @@ import {
   Badge,
   Tooltip,
   Loader,
+  LoadingOverlay,
   Stack,
 } from "@mantine/core";
 import {
@@ -651,7 +652,14 @@ export const CardProcesoBalanza = ({
         }
       }}
       className={`bg-zinc-950/40 shadow-lg flex flex-col gap-2 transition-all `}
+      pos="relative"
     >
+      <LoadingOverlay
+        visible={closingProcesoId === ru.id}
+        zIndex={20}
+        overlayProps={{ radius: "md", blur: 2 }}
+        loaderProps={{ color: "indigo", type: "dots" }}
+      />
       {/* Layout 2 columnas */}
       <Grid columns={24} gutter="xs">
         {/* === Columna Izquierda: Datos de la unidad (Condición siempre bloqueada; resto bloqueado si es programación) === */}
