@@ -7,8 +7,10 @@ import {
   FileInput,
   Loader,
   MultiSelect,
+  SegmentedControl,
   Select,
   Switch,
+  Text,
   TextInput,
 } from "@mantine/core";
 import {
@@ -30,9 +32,16 @@ import {
   Insignia,
 } from "../../../../presentation/utils/ui-tsx";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
-import { useConfirmarProgramacion } from "../../hooks/useConfirmarProgramacion";
+import {
+  claveGuiaEntidad,
+  useConfirmarProgramacion,
+} from "../../hooks/useConfirmarProgramacion";
 import { useNotify } from "../../../../hooks/useNotify";
 import { useDispositivo } from "../../../../hooks/useDispositivo";
+import type {
+  EmisorGuia,
+  IGuiaUnificada,
+} from "../../service/recepcion-unidades.requests";
 import type { RecepcionUnidadResponse } from "../../service/recepcion-unidades.responses";
 import {
   AgregarAcompananteModal,
@@ -227,13 +236,19 @@ export const ConfirmarProgramacionModal = ({
 
   const guiasProgramacion = ctrl.guiasConfirmacion;
   const proveedoresProgramacion = ctrl.programacion?.proveedores ?? [];
+  const clientesProgramacion = ctrl.programacion?.clientes ?? [];
 
-  /** La programación fija los proveedores: no se pueden cambiar al confirmar. */
+  /** La programación fija las entidades: no se pueden cambiar al confirmar. */
   const hayProgramacion = Boolean(ctrl.programacion);
 
   const proveedoresOptions = (ctrl.proveedoresCatalog ?? []).map((p) => ({
     value: String(p.id_proveedor),
     label: p.razon_social,
+  }));
+
+  const clientesOptions = (ctrl.clientesCatalog ?? []).map((c) => ({
+    value: String(c.id_cliente),
+    label: c.ruc ? `${c.razon_social} (${c.ruc})` : c.razon_social,
   }));
 
   /**
@@ -248,6 +263,23 @@ export const ConfirmarProgramacionModal = ({
     (ctrl.proveedoresCatalog ?? []).find((p) => p.id_proveedor === idProveedor)
       ?.razon_social ??
     (idProveedor === 0 ? "Guías de la unidad" : "Proveedor de la carga");
+
+  const nombreEntidadGuia = (guia: IGuiaUnificada): string => {
+    if (guia.emisor === "Empresa") {
+      return "Empresa (Fabero)";
+    }
+    if (guia.emisor === "Cliente" || (guia.id_cliente_emisor ?? 0) > 0) {
+      const idCliente = guia.id_cliente_emisor ?? 0;
+      return (
+        clientesProgramacion.find((c) => c.id_cliente === idCliente)
+          ?.razon_social ??
+        (ctrl.clientesCatalog ?? []).find((c) => c.id_cliente === idCliente)
+          ?.razon_social ??
+        "Cliente de la carga"
+      );
+    }
+    return razonSocialProveedor(guia.id_proveedor_emisor ?? guia.id_proveedor);
+  };
 
   /**
    * Estado de ingreso de la unidad: con carga o vacía.
@@ -523,7 +555,7 @@ export const ConfirmarProgramacionModal = ({
     <TextInput
       label="Fecha y hora de ingreso"
       type="datetime-local"
-      size="xs"
+      size="sm"
       radius="lg"
       value={ctrl.fechaHoraIngreso}
       onChange={(e) => ctrl.setFechaHoraIngreso(e.currentTarget.value)}
@@ -534,7 +566,7 @@ export const ConfirmarProgramacionModal = ({
   const bloqueYaSalio = !hayProgramacion ? (
     <div className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-900/30 p-3">
       <Switch
-        size="xs"
+        size="sm"
         label="¿Ya salió?"
         description="Actívalo si la unidad ya salió de planta al momento de registrar"
         checked={ctrl.yaSalio}
@@ -546,7 +578,7 @@ export const ConfirmarProgramacionModal = ({
           <TextInput
             label="Fecha y hora de salida"
             type="datetime-local"
-            size="xs"
+            size="sm"
             radius="lg"
             value={ctrl.fechaHoraSalida}
             onChange={(e) => ctrl.setFechaHoraSalida(e.currentTarget.value)}
@@ -555,7 +587,7 @@ export const ConfirmarProgramacionModal = ({
           <Select
             label="Estado salida"
             placeholder="Seleccione"
-            size="xs"
+            size="sm"
             radius="lg"
             data={opcionesEstadoIngreso}
             value={ctrl.estadoSalida}
@@ -568,7 +600,7 @@ export const ConfirmarProgramacionModal = ({
           <TextInput
             label="Observación de salida"
             placeholder="Opcional"
-            size="xs"
+            size="sm"
             radius="lg"
             value={ctrl.observacionSalida}
             onChange={(e) => ctrl.setObservacionSalida(e.currentTarget.value)}
@@ -579,20 +611,23 @@ export const ConfirmarProgramacionModal = ({
     </div>
   ) : null;
 
+  const tituloGuiaDirecta =
+    ctrl.emisorCarga === "Empresa"
+      ? "Guías de ingreso — Empresa (opcional)"
+      : "Guías de ingreso (opcional)";
+
   const bloqueGuiaDirectaCompacta =
     !hayProgramacion && guiasProgramacion.length === 0 ? (
       <div className="space-y-2.5 rounded-lg border border-zinc-800 bg-zinc-900/30 p-3">
         <div className="flex items-center gap-2">
           <IconFileText className="h-4 w-4 text-indigo-400" />
-          <p className="text-xs font-bold text-zinc-200">
-            Guías de ingreso (opcional, sin proveedor asignado)
-          </p>
+          <p className="text-sm font-bold text-zinc-200">{tituloGuiaDirecta}</p>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextInput
             label="Guía Remitente"
             placeholder="Ej. T001-000123"
-            size="xs"
+            size="sm"
             radius="lg"
             value={ctrl.guiaDirectaRemitente}
             onChange={(e) =>
@@ -603,7 +638,7 @@ export const ConfirmarProgramacionModal = ({
           <TextInput
             label="Guía Transportista"
             placeholder="Ej. V001-000123"
-            size="xs"
+            size="sm"
             radius="lg"
             value={ctrl.guiaDirectaTransportista}
             onChange={(e) =>
@@ -617,7 +652,7 @@ export const ConfirmarProgramacionModal = ({
             label="Archivo Guía Remitente"
             placeholder="Adjuntar PDF o imagen"
             accept="application/pdf,image/*"
-            size="xs"
+            size="sm"
             radius="lg"
             clearable
             value={ctrl.guiaDirectaRemitenteArchivo}
@@ -628,7 +663,7 @@ export const ConfirmarProgramacionModal = ({
             label="Archivo Guía Transportista"
             placeholder="Adjuntar PDF o imagen"
             accept="application/pdf,image/*"
-            size="xs"
+            size="sm"
             radius="lg"
             clearable
             value={ctrl.guiaDirectaTransportistaArchivo}
@@ -641,87 +676,161 @@ export const ConfirmarProgramacionModal = ({
 
   const bloqueGuias = (
     <div className="space-y-3">
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 flex-1">
-          <MultiSelect
-            label="Proveedores de la carga"
-            placeholder={
-              ctrl.loadingCatalogos
-                ? "Cargando proveedores..."
-                : "Seleccione los proveedores"
-            }
-            data={proveedoresOptions}
-            value={ctrl.proveedoresSeleccionados.map((id) => String(id))}
+      {!hayProgramacion ? (
+        <div className="space-y-2">
+          <Text size="sm" fw={600} mb={2}>
+            ¿De quién es la carga?
+          </Text>
+          <SegmentedControl
+            size="sm"
+            radius="lg"
+            fullWidth
+            data={[
+              { value: "Proveedor", label: "Proveedores" },
+              { value: "Cliente", label: "Clientes" },
+              { value: "Empresa", label: "Empresa" },
+            ]}
+            value={ctrl.emisorCarga ?? ""}
             onChange={(val) =>
-              ctrl.setProveedoresSeleccionados(val.map((v) => Number(v)))
+              ctrl.setEmisorCarga(val ? (val as EmisorGuia) : null)
             }
-            searchable
-            clearable
-            hidePickedOptions
-            disabled={ctrl.loadingCatalogos || confirmando || hayProgramacion}
-            rightSection={
-              ctrl.loadingCatalogos ? <Loader size={16} /> : undefined
-            }
-            classNames={{
-              input:
-                "bg-zinc-900/60 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all",
-              label: "text-zinc-300 mb-1.5 font-semibold text-sm",
-            }}
-            comboboxProps={{ withinPortal: true }}
+            disabled={confirmando}
           />
         </div>
-        {hayProgramacion ? (
-          <div className="flex h-11 items-center text-zinc-500">
-            <IconLock size={16} />
+      ) : null}
+
+      {ctrl.emisorCarga === "Proveedor" ? (
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <MultiSelect
+              label="Proveedores de la carga"
+              placeholder={
+                ctrl.loadingCatalogos
+                  ? "Cargando proveedores..."
+                  : "Seleccione los proveedores"
+              }
+              data={proveedoresOptions}
+              value={ctrl.proveedoresSeleccionados.map((id) => String(id))}
+              onChange={(val) =>
+                ctrl.setProveedoresSeleccionados(val.map((v) => Number(v)))
+              }
+              searchable
+              clearable
+              hidePickedOptions
+              disabled={ctrl.loadingCatalogos || confirmando || hayProgramacion}
+              rightSection={
+                ctrl.loadingCatalogos ? <Loader size={16} /> : undefined
+              }
+              classNames={{
+                input:
+                  "bg-zinc-900/60 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all",
+                label: "text-zinc-300 mb-1.5 font-semibold text-sm",
+              }}
+              comboboxProps={{ withinPortal: true }}
+            />
           </div>
-        ) : (
-          <BotonIcono
-            etiqueta="Registrar nuevo proveedor minero"
-            color="indigo"
-            onClick={() => setOpenProveedorModal(true)}
-            disabled={confirmando}
-            className="h-11 w-11 shrink-0 border border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
-          >
-            <IconPlus size={18} />
-          </BotonIcono>
-        )}
-      </div>
+          {hayProgramacion ? (
+            <div className="flex h-11 items-center text-zinc-500">
+              <IconLock size={16} />
+            </div>
+          ) : (
+            <BotonIcono
+              etiqueta="Registrar nuevo proveedor minero"
+              color="indigo"
+              onClick={() => setOpenProveedorModal(true)}
+              disabled={confirmando}
+              className="h-11 w-11 shrink-0 border border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+            >
+              <IconPlus size={18} />
+            </BotonIcono>
+          )}
+        </div>
+      ) : ctrl.emisorCarga === "Cliente" ? (
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <MultiSelect
+              label="Clientes de la carga"
+              placeholder={
+                ctrl.loadingCatalogos
+                  ? "Cargando clientes..."
+                  : "Seleccione los clientes"
+              }
+              data={clientesOptions}
+              value={ctrl.clientesSeleccionados.map((id) => String(id))}
+              onChange={(val) =>
+                ctrl.setClientesSeleccionados(val.map((v) => Number(v)))
+              }
+              searchable
+              clearable
+              hidePickedOptions
+              disabled={ctrl.loadingCatalogos || confirmando || hayProgramacion}
+              rightSection={
+                ctrl.loadingCatalogos ? <Loader size={16} /> : undefined
+              }
+              classNames={{
+                input:
+                  "bg-zinc-900/60 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all",
+                label: "text-zinc-300 mb-1.5 font-semibold text-sm",
+              }}
+              comboboxProps={{ withinPortal: true }}
+            />
+          </div>
+          {hayProgramacion ? (
+            <div className="flex h-11 items-center text-zinc-500">
+              <IconLock size={16} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {guiasProgramacion.length === 0 ? (
         hayProgramacion ? (
           <p className="py-4 text-center text-sm italic text-zinc-500">
-            Cada proveedor aporta su propia guía de remisión y de transporte.
+            Cada entidad aporta su propia guía de remisión y de transporte.
           </p>
         ) : (
           bloqueGuiaDirectaCompacta
         )
       ) : (
         guiasProgramacion.map((guia, indice) => {
+          const clave = claveGuiaEntidad(guia);
           const remitenteBloqueado = ctrl.guiaBloqueadaDe(
-            guia.id_proveedor,
+            clave,
             "guia_remitente",
           );
           const transportistaBloqueado = ctrl.guiaBloqueadaDe(
-            guia.id_proveedor,
+            clave,
             "guia_transportista",
           );
 
-          const archivoRemitente =
-            ctrl.guiasArchivos[guia.id_proveedor]?.guia_remitente;
+          const archivoRemitente = ctrl.guiasArchivos[clave]?.guia_remitente;
           const archivoTransportista =
-            ctrl.guiasArchivos[guia.id_proveedor]?.guia_transportista;
+            ctrl.guiasArchivos[clave]?.guia_transportista;
+
+          const etiquetaEmisor =
+            guia.emisor === "Cliente" || (guia.id_cliente_emisor ?? 0) > 0
+              ? `Cliente ${indice + 1}`
+              : guia.emisor === "Empresa"
+                ? "Empresa"
+                : `Proveedor ${indice + 1}`;
+          const colorEmisor =
+            guia.emisor === "Cliente" || (guia.id_cliente_emisor ?? 0) > 0
+              ? "ambar"
+              : guia.emisor === "Empresa"
+                ? "verde"
+                : "indigo";
 
           return (
             <div
-              key={guia.id_proveedor}
+              key={clave}
               className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-900/30 p-3"
             >
               <div className="flex items-center gap-2">
                 <IconFileText className="h-4 w-4 text-indigo-400" />
                 <p className="text-sm font-bold text-zinc-100">
-                  {razonSocialProveedor(guia.id_proveedor)}
+                  {nombreEntidadGuia(guia)}
                 </p>
-                <Insignia color="indigo">Proveedor {indice + 1}</Insignia>
+                <Insignia color={colorEmisor}>{etiquetaEmisor}</Insignia>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -731,7 +840,7 @@ export const ConfirmarProgramacionModal = ({
                   value={guia.guia_remitente}
                   onChange={(e) =>
                     ctrl.setGuiaConfirmacion(
-                      guia.id_proveedor,
+                      clave,
                       "guia_remitente",
                       e.currentTarget.value,
                     )
@@ -745,7 +854,7 @@ export const ConfirmarProgramacionModal = ({
                   value={guia.guia_transportista}
                   onChange={(e) =>
                     ctrl.setGuiaConfirmacion(
-                      guia.id_proveedor,
+                      clave,
                       "guia_transportista",
                       e.currentTarget.value,
                     )
@@ -766,18 +875,11 @@ export const ConfirmarProgramacionModal = ({
                       archivoRemitente ? null : guia.guia_remitente_archivo
                     }
                     onQuitarExistente={() =>
-                      ctrl.quitarArchivoGuia(
-                        guia.id_proveedor,
-                        "guia_remitente_archivo",
-                      )
+                      ctrl.quitarArchivoGuia(clave, "guia_remitente_archivo")
                     }
                     disabled={confirmando}
                     onChange={(archivo) =>
-                      ctrl.setGuiaArchivo(
-                        guia.id_proveedor,
-                        "guia_remitente",
-                        archivo,
-                      )
+                      ctrl.setGuiaArchivo(clave, "guia_remitente", archivo)
                     }
                   />
                 </div>
@@ -797,17 +899,13 @@ export const ConfirmarProgramacionModal = ({
                     }
                     onQuitarExistente={() =>
                       ctrl.quitarArchivoGuia(
-                        guia.id_proveedor,
+                        clave,
                         "guia_transportista_archivo",
                       )
                     }
                     disabled={confirmando}
                     onChange={(archivo) =>
-                      ctrl.setGuiaArchivo(
-                        guia.id_proveedor,
-                        "guia_transportista",
-                        archivo,
-                      )
+                      ctrl.setGuiaArchivo(clave, "guia_transportista", archivo)
                     }
                   />
                 </div>

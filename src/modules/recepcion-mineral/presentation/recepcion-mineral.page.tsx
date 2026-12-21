@@ -778,6 +778,11 @@ export const RecepcionMineralPage = () => {
                         <CardDistribucionBalanza
                           key={ru.id}
                           ru={ru}
+                          empresas={empresas}
+                          tiposVehiculo={tiposVehiculo}
+                          vehiculos={vehiculos}
+                          conductores={conductores}
+                          validarCampo={validarCampo}
                           onDetalleUpdated={(actualizado) => {
                             actualizarDetalleDistribucion(ru.id, actualizado);
                           }}

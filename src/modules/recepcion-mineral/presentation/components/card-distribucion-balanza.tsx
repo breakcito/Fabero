@@ -35,6 +35,10 @@ import type {
   RES_DistribucionDetalleBalanza,
 } from "../../service/recepcion-mineral.responses";
 import type { DTO_ActualizarTipoIngreso } from "../../service/recepcion-mineral.requests";
+import type { RES_EmpresaTransporte } from "../../../../service/responses/empresa-transporte";
+import type { RES_TipoVehiculo } from "../../../../service/responses/tipo-vehiculo";
+import type { RES_Vehiculo } from "../../../../service/responses/vehiculo";
+import type { RES_Conductor } from "../../../../service/responses/conductor";
 import { useTicketBalanza } from "../../hooks/useTicketBalanza";
 import { useNotify } from "../../../../hooks/useNotify";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
@@ -42,6 +46,11 @@ import { CampoPesoBalanza } from "../../../../presentation/utils/campo-peso-bala
 
 interface CardDistribucionBalanzaProps {
   ru: RecepcionMineralResponse;
+  empresas: RES_EmpresaTransporte[];
+  tiposVehiculo: RES_TipoVehiculo[];
+  vehiculos: RES_Vehiculo[];
+  conductores: RES_Conductor[];
+  validarCampo: (id: number, field: string, value: unknown) => Promise<void>;
   onDetalleUpdated: (
     detalleActualizado: RES_DistribucionDetalleBalanza,
   ) => void;
@@ -90,6 +99,11 @@ const DataRow = ({ label, value }: { label: string; value: string }) => (
 
 export const CardDistribucionBalanza = ({
   ru,
+  empresas,
+  tiposVehiculo,
+  vehiculos,
+  conductores,
+  validarCampo,
   onDetalleUpdated,
   actualizarTipoIngreso,
   cerrarProceso,
@@ -98,6 +112,70 @@ export const CardDistribucionBalanza = ({
   const { notifyError, notifySuccess } = useNotify();
   const { printTicketBalanzaByDistribucionDetalle, loadingTicket } =
     useTicketBalanza();
+
+  const [selectedPlaca, setSelectedPlaca] = useState<string>(
+    formatPlacaInput(ru.vehiculo_placa || ""),
+  );
+  const [idEmp, setIdEmp] = useState<string>(
+    ru.id_empresa_transporte ? String(ru.id_empresa_transporte) : "",
+  );
+  const [idTip, setIdTip] = useState<string>(
+    ru.id_tipo_vehiculo ? String(ru.id_tipo_vehiculo) : "",
+  );
+  const [idVehiculoCarreta, setIdVehiculoCarreta] = useState<string | null>(
+    ru.id_vehiculo_carreta ? String(ru.id_vehiculo_carreta) : null,
+  );
+  const [idCond, setIdCond] = useState<string>(
+    ru.id_conductor ? String(ru.id_conductor) : "",
+  );
+
+  useEffect(() => {
+    setSelectedPlaca(formatPlacaInput(ru.vehiculo_placa || ""));
+    setIdEmp(ru.id_empresa_transporte ? String(ru.id_empresa_transporte) : "");
+    setIdTip(ru.id_tipo_vehiculo ? String(ru.id_tipo_vehiculo) : "");
+    setIdVehiculoCarreta(
+      ru.id_vehiculo_carreta ? String(ru.id_vehiculo_carreta) : null,
+    );
+    setIdCond(ru.id_conductor ? String(ru.id_conductor) : "");
+  }, [
+    ru.vehiculo_placa,
+    ru.id_empresa_transporte,
+    ru.id_tipo_vehiculo,
+    ru.id_vehiculo_carreta,
+    ru.id_conductor,
+  ]);
+
+  const vehiculosTractor = useMemo(
+    () =>
+      vehiculos.filter(
+        (v): v is RES_Vehiculo & { placa: string } =>
+          (!v.es_carreta || Number(v.es_carreta) === 0) &&
+          typeof v.placa === "string" &&
+          v.placa.length > 0,
+      ),
+    [vehiculos],
+  );
+
+  const vehiculosCarreta = useMemo(
+    () =>
+      vehiculos.filter(
+        (v): v is RES_Vehiculo & { id_vehiculo: number; placa: string } =>
+          Number(v.es_carreta) === 1 &&
+          typeof v.id_vehiculo === "number" &&
+          typeof v.placa === "string" &&
+          v.placa.length > 0,
+      ),
+    [vehiculos],
+  );
+
+  const handleSaveField = async (field: string, value: unknown) => {
+    try {
+      await validarCampo(ru.id, field, value);
+    } catch (e) {
+      console.error(e);
+      notifyError("No se pudo guardar el cambio.");
+    }
+  };
 
   const detalles = ru.distribucion_detalles ?? [];
   const todosPesados =
@@ -403,37 +481,156 @@ export const CardDistribucionBalanza = ({
 
             <Stack gap={4} className="px-1">
               <DataRow
-                label="Tipo"
-                value={ru.tipo_ingreso || "Despacho de Mineral"}
-              />
-              <DataRow
                 label="Despacho"
                 value={despachoCorrelativo || "Sin asignar"}
               />
               <DataRow label="Cliente" value={clienteNombre || "—"} />
               <DataRow label="Destino" value={destinoDireccion || "—"} />
-              <DataRow
-                label="Empresa"
-                value={ru.empresa_transporte_razon_social || "—"}
-              />
-              <DataRow
-                label="Tipo Veh."
-                value={ru.tipo_vehiculo_nombre || "—"}
-              />
-              <DataRow
-                label="Acople"
-                value={ru.vehiculo_carreta_placa || "—"}
-              />
-              <DataRow
-                label="Conductor"
-                value={
-                  ru.conductor_nombre_completo
-                    ? `${ru.conductor_nombre_completo}${ru.conductor_dni ? ` (${ru.conductor_dni})` : ""}`
-                    : "—"
-                }
-              />
               <DataRow label="Ingreso" value={ru.fecha_hora_ingreso || "—"} />
             </Stack>
+
+            <Grid gutter="xs" className="px-1">
+              <Grid.Col span={{ base: 12, sm: 6 }}>
+                <Select
+                  label="Vehículo"
+                  placeholder={
+                    vehiculosTractor.length === 0
+                      ? "Cargando..."
+                      : "Seleccione placa"
+                  }
+                  searchable
+                  size="xs"
+                  radius="lg"
+                  data={vehiculosTractor.map((v) => ({
+                    value: v.placa,
+                    label: v.placa,
+                  }))}
+                  value={selectedPlaca || null}
+                  onChange={(val) => {
+                    const placa = val || "";
+                    setSelectedPlaca(placa);
+                    if (placa) void handleSaveField("placa", placa);
+                  }}
+                  nothingFoundMessage="Sin vehículos registrados"
+                  classNames={fieldClasses}
+                  comboboxProps={{ withinPortal: true }}
+                />
+              </Grid.Col>
+
+              <Grid.Col span={{ base: 12, sm: 6 }}>
+                <Select
+                  label="Empresa Transp."
+                  placeholder={
+                    empresas.length === 0 ? "Cargando..." : "Seleccione"
+                  }
+                  searchable
+                  size="xs"
+                  radius="lg"
+                  data={empresas
+                    .filter(
+                      (e) =>
+                        typeof e.id_empresa_transporte === "number" &&
+                        e.razon_social,
+                    )
+                    .map((e) => ({
+                      value: String(e.id_empresa_transporte),
+                      label: e.razon_social,
+                    }))}
+                  value={idEmp || null}
+                  onChange={(val) => {
+                    setIdEmp(val || "");
+                    if (val)
+                      void handleSaveField("empresa_transporte", Number(val));
+                  }}
+                  classNames={fieldClasses}
+                  comboboxProps={{ withinPortal: true }}
+                />
+              </Grid.Col>
+
+              <Grid.Col span={{ base: 12, sm: 6 }}>
+                <Select
+                  label="Tipo Vehículo"
+                  placeholder={
+                    tiposVehiculo.length === 0 ? "Cargando..." : "Seleccione"
+                  }
+                  searchable
+                  size="xs"
+                  radius="lg"
+                  data={tiposVehiculo
+                    .filter(
+                      (t): t is RES_TipoVehiculo & { id_tipo_vehiculo: number } =>
+                        typeof t.id_tipo_vehiculo === "number",
+                    )
+                    .map((t) => ({
+                      value: String(t.id_tipo_vehiculo),
+                      label: t.nombre,
+                    }))}
+                  value={idTip || null}
+                  onChange={(val) => {
+                    setIdTip(val || "");
+                    if (val) void handleSaveField("tipo_vehiculo", Number(val));
+                  }}
+                  classNames={fieldClasses}
+                  comboboxProps={{ withinPortal: true }}
+                />
+              </Grid.Col>
+
+              <Grid.Col span={{ base: 12, sm: 6 }}>
+                <Select
+                  label="Vehículo Carreta"
+                  placeholder={
+                    vehiculosCarreta.length === 0 ? "Cargando..." : "Opcional"
+                  }
+                  searchable
+                  clearable
+                  size="xs"
+                  radius="lg"
+                  data={vehiculosCarreta.map((v) => ({
+                    value: String(v.id_vehiculo),
+                    label: v.placa,
+                  }))}
+                  value={idVehiculoCarreta}
+                  onChange={(val) => {
+                    setIdVehiculoCarreta(val);
+                    void handleSaveField(
+                      "id_vehiculo_carreta",
+                      val ? Number(val) : null,
+                    );
+                  }}
+                  nothingFoundMessage="Sin vehículos carreta registrados"
+                  classNames={fieldClasses}
+                  comboboxProps={{ withinPortal: true }}
+                />
+              </Grid.Col>
+
+              <Grid.Col span={12}>
+                <Select
+                  label="Conductor"
+                  placeholder={
+                    conductores.length === 0 ? "Cargando..." : "Seleccione"
+                  }
+                  searchable
+                  size="xs"
+                  radius="lg"
+                  data={conductores
+                    .filter(
+                      (c): c is RES_Conductor & { id_conductor: number } =>
+                        typeof c.id_conductor === "number",
+                    )
+                    .map((c) => ({
+                      value: String(c.id_conductor),
+                      label: `${c.nombre_completo} (${c.dni})`,
+                    }))}
+                  value={idCond || null}
+                  onChange={(val) => {
+                    setIdCond(val || "");
+                    if (val) void handleSaveField("conductor", Number(val));
+                  }}
+                  classNames={fieldClasses}
+                  comboboxProps={{ withinPortal: true }}
+                />
+              </Grid.Col>
+            </Grid>
           </Paper>
         </Grid.Col>
 

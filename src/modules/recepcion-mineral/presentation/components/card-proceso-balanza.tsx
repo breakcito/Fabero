@@ -420,7 +420,6 @@ export const CardProcesoBalanza = ({
   };
 
   const unitClosed = ru.estado_pesaje === "Pesado";
-  const esProgramacion = ru.es_programacion === 1;
 
   const tieneDocumentos =
     Boolean(ru.documentos_programacion?.guia_remitente) ||
@@ -863,22 +862,19 @@ export const CardProcesoBalanza = ({
                     classNames={selectInputClasses}
                     comboboxProps={{ withinPortal: true }}
                     className="flex-1"
-                    disabled={esProgramacion}
                   />
-                  {!esProgramacion && (
-                    <Tooltip label="Registrar Vehículo" withArrow>
-                      <ActionIcon
-                        variant="filled"
-                        color="indigo"
-                        radius="md"
-                        size="sm"
-                        className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
-                        onClick={() => setOpenNewVehiculoModal(true)}
-                      >
-                        <IconTruck size={12} />
-                      </ActionIcon>
-                    </Tooltip>
-                  )}
+                  <Tooltip label="Registrar Vehículo" withArrow>
+                    <ActionIcon
+                      variant="filled"
+                      color="indigo"
+                      radius="md"
+                      size="sm"
+                      className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
+                      onClick={() => setOpenNewVehiculoModal(true)}
+                    >
+                      <IconTruck size={12} />
+                    </ActionIcon>
+                  </Tooltip>
                 </div>
               </Grid.Col>
 
@@ -911,22 +907,19 @@ export const CardProcesoBalanza = ({
                     classNames={selectInputClasses}
                     comboboxProps={{ withinPortal: true }}
                     className="flex-1"
-                    disabled={esProgramacion}
                   />
-                  {!esProgramacion && (
-                    <Tooltip label="Registrar Empresa de Transporte" withArrow>
-                      <ActionIcon
-                        variant="filled"
-                        color="indigo"
-                        radius="md"
-                        size="sm"
-                        className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
-                        onClick={() => setOpenNewEmpresaTransporteModal(true)}
-                      >
-                        <IconBuildingFactory size={12} />
-                      </ActionIcon>
-                    </Tooltip>
-                  )}
+                  <Tooltip label="Registrar Empresa de Transporte" withArrow>
+                    <ActionIcon
+                      variant="filled"
+                      color="indigo"
+                      radius="md"
+                      size="sm"
+                      className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
+                      onClick={() => setOpenNewEmpresaTransporteModal(true)}
+                    >
+                      <IconBuildingFactory size={12} />
+                    </ActionIcon>
+                  </Tooltip>
                 </div>
               </Grid.Col>
 
@@ -962,22 +955,19 @@ export const CardProcesoBalanza = ({
                     classNames={selectInputClasses}
                     comboboxProps={{ withinPortal: true }}
                     className="flex-1"
-                    disabled={esProgramacion}
                   />
-                  {!esProgramacion && (
-                    <Tooltip label="Registrar Tipo de Vehículo" withArrow>
-                      <ActionIcon
-                        variant="filled"
-                        color="indigo"
-                        radius="md"
-                        size="sm"
-                        className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
-                        onClick={() => setOpenNewTipoVehiculoModal(true)}
-                      >
-                        <IconCar size={12} />
-                      </ActionIcon>
-                    </Tooltip>
-                  )}
+                  <Tooltip label="Registrar Tipo de Vehículo" withArrow>
+                    <ActionIcon
+                      variant="filled"
+                      color="indigo"
+                      radius="md"
+                      size="sm"
+                      className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
+                      onClick={() => setOpenNewTipoVehiculoModal(true)}
+                    >
+                      <IconCar size={12} />
+                    </ActionIcon>
+                  </Tooltip>
                 </div>
               </Grid.Col>
 
@@ -1020,22 +1010,19 @@ export const CardProcesoBalanza = ({
                     classNames={selectInputClasses}
                     comboboxProps={{ withinPortal: true }}
                     className="flex-1"
-                    disabled={esProgramacion}
                   />
-                  {!esProgramacion && (
-                    <Tooltip label="Registrar Vehículo Carreta" withArrow>
-                      <ActionIcon
-                        variant="filled"
-                        color="indigo"
-                        radius="md"
-                        size="sm"
-                        className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
-                        onClick={() => setOpenNewCarretaModal(true)}
-                      >
-                        <IconTruck size={12} />
-                      </ActionIcon>
-                    </Tooltip>
-                  )}
+                  <Tooltip label="Registrar Vehículo Carreta" withArrow>
+                    <ActionIcon
+                      variant="filled"
+                      color="indigo"
+                      radius="md"
+                      size="sm"
+                      className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
+                      onClick={() => setOpenNewCarretaModal(true)}
+                    >
+                      <IconTruck size={12} />
+                    </ActionIcon>
+                  </Tooltip>
                 </div>
               </Grid.Col>
 
@@ -1068,22 +1055,19 @@ export const CardProcesoBalanza = ({
                     classNames={selectInputClasses}
                     comboboxProps={{ withinPortal: true }}
                     className="flex-1"
-                    disabled={esProgramacion}
                   />
-                  {!esProgramacion && (
-                    <Tooltip label="Agregar Conductor" withArrow>
-                      <ActionIcon
-                        variant="filled"
-                        color="indigo"
-                        radius="md"
-                        size="sm"
-                        className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
-                        onClick={() => setOpenNewConductorModal(true)}
-                      >
-                        <IconUserPlus size={12} />
-                      </ActionIcon>
-                    </Tooltip>
-                  )}
+                  <Tooltip label="Agregar Conductor" withArrow>
+                    <ActionIcon
+                      variant="filled"
+                      color="indigo"
+                      radius="md"
+                      size="sm"
+                      className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
+                      onClick={() => setOpenNewConductorModal(true)}
+                    >
+                      <IconUserPlus size={12} />
+                    </ActionIcon>
+                  </Tooltip>
                 </div>
               </Grid.Col>
             </Grid>

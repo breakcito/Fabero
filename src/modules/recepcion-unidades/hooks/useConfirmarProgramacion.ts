@@ -4,7 +4,7 @@ import {
   ProgramarRecepcionService,
 } from "../../programar-recepcion/service/programar-recepcion.service";
 import { AuxService } from "../../../service/auxiliar.service";
-import type { ConfirmarVisitaPayload, IGuiaUnificada } from "../service/recepcion-unidades.requests";
+import type { ConfirmarVisitaPayload, EmisorGuia, IGuiaUnificada } from "../service/recepcion-unidades.requests";
 import type {
   ProgramacionVisitaPayload,
   RecepcionUnidadResponse,
@@ -20,9 +20,11 @@ import type { RES_EmpresaTransporte } from "../../../service/responses/empresa-t
 import type { RES_Vehiculo } from "../../../service/responses/vehiculo";
 import type { RES_Conductor } from "../../../service/responses/conductor";
 import type { RES_Proveedor } from "../../../service/responses/proveedor";
+import type { RES_Cliente } from "../../../service/responses/cliente";
 import type { RES_TipoVehiculo } from "../../../service/responses/tipo-vehiculo";
 import type { EmpresaTransporteResponse } from "../../empresas-transporte/service/empresas-transporte.responses";
 import { EstadoSalida } from "../../../shared/enums/_generic/estado-salida";
+import { TipoIngreso } from "../../../shared/enums/_generic/tipo-ingreso";
 import { useUIStore } from "../../../stores/ui.store";
 
 const ahoraLocalInput = (): string => {
@@ -60,6 +62,59 @@ interface Props {
   opened?: boolean;
 }
 
+export const claveGuiaEntidad = (
+  g: Pick<
+    IGuiaUnificada,
+    | "emisor"
+    | "id_proveedor"
+    | "id_proveedor_emisor"
+    | "id_cliente_emisor"
+    | "id_empresa_emisora"
+  >,
+): string => {
+  if (g.emisor === "Cliente" || (g.id_cliente_emisor ?? 0) > 0) {
+    return `cli-${g.id_cliente_emisor ?? 0}`;
+  }
+  if (g.emisor === "Empresa") {
+    return `emp-${g.id_empresa_emisora ?? 1}`;
+  }
+  return `prov-${g.id_proveedor_emisor ?? g.id_proveedor ?? 0}`;
+};
+
+export const tipoIngresoPorEmisor = (
+  emisor: EmisorGuia | null,
+): string | null => {
+  if (emisor === "Proveedor") return TipoIngreso.RecepcionMineral;
+  if (emisor === "Cliente") return TipoIngreso.OtrosServicios;
+  if (emisor === "Empresa") return TipoIngreso.DespachoMineral;
+  return null;
+};
+
+const derivarEmisorInicial = (
+  programacion?: RecepcionUnidadResponse | null,
+): EmisorGuia | null => {
+  if (!programacion) return "Proveedor";
+  if (
+    (programacion.clientes && programacion.clientes.length > 0) ||
+    programacion.tipo_ingreso === TipoIngreso.OtrosServicios
+  ) {
+    return "Cliente";
+  }
+  if (
+    programacion.tipo_ingreso === TipoIngreso.DespachoMineral ||
+    (programacion.guias ?? []).some((g) => g.emisor === "Empresa")
+  ) {
+    return "Empresa";
+  }
+  if (
+    (programacion.proveedores && programacion.proveedores.length > 0) ||
+    programacion.tipo_ingreso === TipoIngreso.RecepcionMineral
+  ) {
+    return "Proveedor";
+  }
+  return null;
+};
+
 /**
  * Guías de la carga: una entrada por proveedor seleccionado.
  *
@@ -71,7 +126,12 @@ const guiasDe = (
   guiasPrevias: IGuiaUnificada[],
 ): IGuiaUnificada[] =>
   proveedores.map((idProveedor) => {
-    const previa = guiasPrevias.find((g) => g.id_proveedor === idProveedor);
+    const previa = guiasPrevias.find(
+      (g) =>
+        g.emisor !== "Cliente" &&
+        g.emisor !== "Empresa" &&
+        (g.id_proveedor_emisor ?? g.id_proveedor) === idProveedor,
+    );
 
     return (
       previa ?? {
@@ -79,6 +139,7 @@ const guiasDe = (
         id_proveedor: idProveedor,
         id_proveedor_emisor: idProveedor,
         id_cliente_emisor: null,
+        id_empresa_emisora: null,
         guia_remitente: "",
         guia_transportista: "",
         guia_remitente_archivo: null,
@@ -86,6 +147,52 @@ const guiasDe = (
       }
     );
   });
+
+const guiasDeClientes = (
+  clientes: number[],
+  guiasPrevias: IGuiaUnificada[],
+): IGuiaUnificada[] =>
+  clientes.map((idCliente) => {
+    const previa = guiasPrevias.find(
+      (g) =>
+        (g.emisor === "Cliente" || (g.id_cliente_emisor ?? 0) > 0) &&
+        g.id_cliente_emisor === idCliente,
+    );
+
+    return (
+      previa ?? {
+        emisor: "Cliente",
+        id_proveedor: 0,
+        id_proveedor_emisor: null,
+        id_cliente_emisor: idCliente,
+        id_empresa_emisora: null,
+        guia_remitente: "",
+        guia_transportista: "",
+        guia_remitente_archivo: null,
+        guia_transportista_archivo: null,
+      }
+    );
+  });
+
+const guiasInicialesDe = (
+  programacion?: RecepcionUnidadResponse | null,
+): IGuiaUnificada[] => {
+  if (!programacion) return [];
+  const emisor = derivarEmisorInicial(programacion);
+  const guiasPrevias = programacion.guias ?? [];
+  if (emisor === "Cliente") {
+    const idsClientes = programacion.clientes?.map((c) => c.id_cliente) ?? [];
+    return idsClientes.length > 0
+      ? guiasDeClientes(idsClientes, guiasPrevias)
+      : guiasPrevias;
+  }
+  if (emisor === "Empresa") {
+    return guiasPrevias;
+  }
+  const idsProveedores =
+    programacion.proveedores?.map((p) => p.id_proveedor) ?? [];
+  return guiasDe(idsProveedores, guiasPrevias);
+};
 
 export const useConfirmarProgramacion = ({ programacion, opened = true }: Props) => {
   const { notifySuccess, notifyError } = useNotify();
@@ -98,6 +205,7 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
   const [vehiculosCatalog, setVehiculosCatalog] = useState<RES_Vehiculo[]>([]);
   const [conductoresCatalog, setConductoresCatalog] = useState<RES_Conductor[]>([]);
   const [proveedoresCatalog, setProveedoresCatalog] = useState<RES_Proveedor[]>([]);
+  const [clientesCatalog, setClientesCatalog] = useState<RES_Cliente[]>([]);
   const [tiposVehiculoCatalog, setTiposVehiculoCatalog] = useState<RES_TipoVehiculo[]>([]);
   const [loadingCatalogos, setLoadingCatalogos] = useState(false);
 
@@ -141,28 +249,34 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
   const [guiaDirectaTransportistaArchivo, setGuiaDirectaTransportistaArchivo] = useState<File | null>(null);
 
   /**
-   * Archivos nuevos adjuntos a las guías, por proveedor.
-   *
-   * La clave es el `id_proveedor` de la guía; al enviarse se reindexan por
-   * la posición que ocupa en el array de guías (`guias_archivos[<índice>]`).
+   * Archivos nuevos adjuntos a las guías, indexados por `claveGuiaEntidad(g)`.
+   * Al enviarse se reindexan por la posición que ocupa en el array de guías
+   * (`guias_archivos[<índice>]`).
    */
   const [guiasArchivos, setGuiasArchivos] = useState<
-    Record<number, { guia_remitente?: File; guia_transportista?: File }>
+    Record<string, { guia_remitente?: File; guia_transportista?: File }>
   >({});
 
   /**
-   * Proveedores de la carga.
-   *
-   * Cada uno aporta su propia guía (remitente y transportista) y sus
-   * archivos. En una PROGRAMACIÓN vienen fijados por el documento
-   * autorizado: se muestran pero no se pueden cambiar. En el registro
-   * directo los elige el operador.
+   * Entidad emisora de la carga/guías:
+   * - Proveedor → Recepción de Mineral
+   * - Cliente   → Otros Servicios
+   * - Empresa   → Despacho de Mineral
+   * - null      → Sin definir (se asigna en balanza)
    */
+  const [emisorCarga, setEmisorCargaState] = useState<EmisorGuia | null>(() =>
+    derivarEmisorInicial(programacion),
+  );
+
   const proveedoresIniciales =
     programacion?.proveedores?.map((p) => p.id_proveedor) ?? [];
+  const clientesIniciales =
+    programacion?.clientes?.map((c) => c.id_cliente) ?? [];
 
   const [proveedoresSeleccionados, setProveedoresSeleccionadosState] =
     useState<number[]>(proveedoresIniciales);
+  const [clientesSeleccionados, setClientesSeleccionadosState] =
+    useState<number[]>(clientesIniciales);
 
   /**
    * Guías de la carga, editables SOLO las que llegaron vacías.
@@ -171,14 +285,14 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
    * vacía, el operador puede completarla al confirmar la llegada.
    */
   const [guiasConfirmacion, setGuiasConfirmacion] = useState<IGuiaUnificada[]>(
-    () => guiasDe(proveedoresIniciales, programacion?.guias ?? []),
+    () => guiasInicialesDe(programacion),
   );
 
   const setGuiaConfirmacion = useCallback(
-    (idProveedor: number, campo: "guia_remitente" | "guia_transportista", valor: string) => {
+    (clave: string, campo: "guia_remitente" | "guia_transportista", valor: string) => {
       setGuiasConfirmacion((prev) =>
         prev.map((g) =>
-          g.id_proveedor === idProveedor
+          claveGuiaEntidad(g) === clave
             ? { ...g, [campo]: valor.toUpperCase() }
             : g,
         ),
@@ -186,6 +300,22 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
     },
     [],
   );
+
+  /**
+   * Cambiar el tipo de emisor en registro directo limpia la selección previa
+   * para no mezclar proveedores, clientes y guías de la empresa.
+   */
+  const setEmisorCarga = useCallback((nuevo: EmisorGuia | null) => {
+    setEmisorCargaState(nuevo);
+    setProveedoresSeleccionadosState([]);
+    setClientesSeleccionadosState([]);
+    setGuiasConfirmacion([]);
+    setGuiasArchivos({});
+    setGuiaDirectaRemitente("");
+    setGuiaDirectaTransportista("");
+    setGuiaDirectaRemitenteArchivo(null);
+    setGuiaDirectaTransportistaArchivo(null);
+  }, []);
 
   /**
    * Cambiar los proveedores de la carga rehace el listado de guías: los
@@ -196,11 +326,32 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
     setGuiasConfirmacion((prev) => guiasDe(ids, prev));
     setGuiasArchivos((prev) => {
       const archivos: Record<
-        number,
+        string,
         { guia_remitente?: File; guia_transportista?: File }
       > = {};
       ids.forEach((id) => {
-        if (prev[id]) archivos[id] = prev[id];
+        const clave = `prov-${id}`;
+        if (prev[clave]) archivos[clave] = prev[clave];
+      });
+      return archivos;
+    });
+  }, []);
+
+  /**
+   * Cambiar los clientes de la carga rehace el listado de guías: los
+   * que se quedan conservan lo capturado y los nuevos arrancan vacíos.
+   */
+  const setClientesSeleccionados = useCallback((ids: number[]) => {
+    setClientesSeleccionadosState(ids);
+    setGuiasConfirmacion((prev) => guiasDeClientes(ids, prev));
+    setGuiasArchivos((prev) => {
+      const archivos: Record<
+        string,
+        { guia_remitente?: File; guia_transportista?: File }
+      > = {};
+      ids.forEach((id) => {
+        const clave = `cli-${id}`;
+        if (prev[clave]) archivos[clave] = prev[clave];
       });
       return archivos;
     });
@@ -208,21 +359,21 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
 
   const setGuiaArchivo = useCallback(
     (
-      idProveedor: number,
+      clave: string,
       campo: "guia_remitente" | "guia_transportista",
       archivo: File | null,
     ) => {
       setGuiasArchivos((prev) => {
         const siguiente = { ...prev };
-        const deProveedor = { ...(prev[idProveedor] ?? {}) };
+        const deEntidad = { ...(prev[clave] ?? {}) };
 
         if (archivo) {
-          deProveedor[campo] = archivo;
+          deEntidad[campo] = archivo;
         } else {
-          delete deProveedor[campo];
+          delete deEntidad[campo];
         }
 
-        siguiente[idProveedor] = deProveedor;
+        siguiente[clave] = deEntidad;
         return siguiente;
       });
     },
@@ -238,12 +389,12 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
 
   const quitarArchivoGuia = useCallback(
     (
-      idProveedor: number,
+      clave: string,
       campo: "guia_remitente_archivo" | "guia_transportista_archivo",
     ) => {
       setGuiasConfirmacion((prev) =>
         prev.map((g) =>
-          g.id_proveedor === idProveedor ? { ...g, [campo]: null } : g,
+          claveGuiaEntidad(g) === clave ? { ...g, [campo]: null } : g,
         ),
       );
       setGuiaArchivoQuitado(true);
@@ -251,10 +402,10 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
     [],
   );
 
-  /** Guía de un proveedor con el valor capturado (para el modal). */
+  /** Guía de una entidad por su clave (para el modal). */
   const guiaConfirmacionDe = useCallback(
-    (idProveedor: number): IGuiaUnificada | undefined =>
-      guiasConfirmacion.find((g) => g.id_proveedor === idProveedor),
+    (clave: string): IGuiaUnificada | undefined =>
+      guiasConfirmacion.find((g) => claveGuiaEntidad(g) === clave),
     [guiasConfirmacion],
   );
 
@@ -263,15 +414,15 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
    *
    * Las guías que la agenda dejó vacías sí las completa el operador al
    * confirmar la llegada. El bloqueo es por campo (remitente / transportista)
-   * para que un proveedor con guía cargada no impida completar la del otro.
+   * para que una entidad con guía cargada no impida completar la otra.
    */
   const guiaBloqueadaDe = useCallback(
     (
-      idProveedor: number,
+      clave: string,
       campo: "guia_remitente" | "guia_transportista",
     ): boolean => {
       const previa = (programacion?.guias ?? []).find(
-        (p) => p.id_proveedor === idProveedor,
+        (p) => claveGuiaEntidad(p) === clave,
       );
       if (!previa) {
         return false;
@@ -285,7 +436,8 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
   const guiasCapturadasEnConfirmacion = useCallback((): boolean => {
     const base = programacion?.guias ?? [];
     return guiasConfirmacion.some((g) => {
-      const previa = base.find((p) => p.id_proveedor === g.id_proveedor);
+      const clave = claveGuiaEntidad(g);
+      const previa = base.find((p) => claveGuiaEntidad(p) === clave);
       const remitentePrevio = (previa?.guia_remitente ?? "").trim();
       const transportistaPrevio = (previa?.guia_transportista ?? "").trim();
       const remitenteActual = g.guia_remitente.trim();
@@ -319,13 +471,12 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
       setGuiaDirectaTransportista("");
       setGuiaDirectaRemitenteArchivo(null);
       setGuiaDirectaTransportistaArchivo(null);
-      // Las guías se derivan de los proveedores: en la confirmación vienen
-      // fijados por la programación; en el registro directo los elige el
-      // operador.
+      // Las guías y la entidad emisora se derivan de la programación si existe;
+      // en registro directo arrancan sin definir para que vigilancia elija.
+      setEmisorCargaState(derivarEmisorInicial(programacion));
       setProveedoresSeleccionadosState(proveedoresIniciales);
-      setGuiasConfirmacion(
-        guiasDe(proveedoresIniciales, programacion?.guias ?? []),
-      );
+      setClientesSeleccionadosState(clientesIniciales);
+      setGuiasConfirmacion(guiasInicialesDe(programacion));
       setGuiasArchivos({});
       setGuiaArchivoQuitado(false);
       setVehiculos(programacion?.visita?.vehiculos ?? []);
@@ -371,12 +522,13 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
       setLoadingMotivos(true);
       setLoadingCatalogos(true);
       try {
-        const [respMotivos, emps, vehs, conds, provs, tps] = await Promise.all([
+        const [respMotivos, emps, vehs, conds, provs, clis, tps] = await Promise.all([
           AuxService.get_motivos_ingreso(true),
           AuxService.get_empresas_transporte(),
           AuxService.get_vehiculos(),
           AuxService.get_conductores(),
           AuxService.get_proveedores(),
+          AuxService.get_clientes(),
           AuxService.get_tipos_vehiculo(),
         ]);
 
@@ -402,6 +554,9 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
         setTiposVehiculoCatalog(Array.isArray(tps) ? tps : []);
         if (provs && provs.success && Array.isArray(provs.data)) {
           setProveedoresCatalog(provs.data);
+        }
+        if (clis && clis.success && Array.isArray(clis.data)) {
+          setClientesCatalog(clis.data);
         }
       } catch (e) {
         console.error(e);
@@ -733,7 +888,7 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
         > = {};
         if (debeEnviarGuias) {
           guiasConfirmacion.forEach((guia, posicion) => {
-            const archivos = guiasArchivos[guia.id_proveedor];
+            const archivos = guiasArchivos[claveGuiaEntidad(guia)];
             if (archivos?.guia_remitente || archivos?.guia_transportista) {
               archivosPorPosicion[posicion] = archivos;
             }
@@ -882,15 +1037,16 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
 
         const hasVisitaInfo = visitantesValidos.length > 0 || vehiculos.length > 0;
 
-        // Cada proveedor seleccionado aporta su propia guía (remitente,
+        // Cada entidad seleccionada aporta su propia guía (remitente,
         // transportista) y sus archivos. Los archivos viajan indexados por
         // la posición que ocupa la guía en el array.
         const guias = guiasConfirmacion.map((g) => ({
           id: g.id ?? undefined,
-          emisor: g.emisor ?? "Proveedor",
+          emisor: g.emisor ?? emisorCarga ?? "Proveedor",
           id_proveedor: g.id_proveedor,
-          id_proveedor_emisor: g.id_proveedor > 0 ? g.id_proveedor : null,
+          id_proveedor_emisor: g.id_proveedor_emisor ?? (g.id_proveedor > 0 ? g.id_proveedor : null),
           id_cliente_emisor: g.id_cliente_emisor ?? null,
+          id_empresa_emisora: g.id_empresa_emisora ?? (g.emisor === "Empresa" ? 1 : null),
           guia_remitente: g.guia_remitente.trim().toUpperCase(),
           guia_transportista: g.guia_transportista.trim().toUpperCase(),
           guia_remitente_archivo: null,
@@ -902,7 +1058,7 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
           { guia_remitente?: File; guia_transportista?: File }
         > = {};
         guiasConfirmacion.forEach((g, posicion) => {
-          const archivos = guiasArchivos[g.id_proveedor];
+          const archivos = guiasArchivos[claveGuiaEntidad(g)];
           if (archivos?.guia_remitente || archivos?.guia_transportista) {
             guiasArchivosPorPosicion[posicion] = archivos;
           }
@@ -917,10 +1073,11 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
         if (guias.length === 0 && hayGuiaDirecta) {
           guias.push({
             id: undefined,
-            emisor: "Proveedor",
+            emisor: emisorCarga ?? "Proveedor",
             id_proveedor: 0,
             id_proveedor_emisor: null,
             id_cliente_emisor: null,
+            id_empresa_emisora: emisorCarga === "Empresa" ? 1 : null,
             guia_remitente: guiaDirectaRemitente.trim().toUpperCase(),
             guia_transportista: guiaDirectaTransportista.trim().toUpperCase(),
             guia_remitente_archivo: null,
@@ -942,13 +1099,15 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
           id_conductor: idConductor,
           id_vehiculo_carreta: idVehiculoCarreta ?? null,
           id_sucursal: sucursalTarget,
+          tipo_ingreso: tipoIngresoPorEmisor(emisorCarga),
           estado_ingreso: estadoIngreso ?? undefined,
           fecha_hora_ingreso: aBackendDateTime(fechaHoraIngreso),
           ya_salio: yaSalio,
           fecha_hora_salida: yaSalio ? aBackendDateTime(fechaHoraSalida) : undefined,
           estado_salida: yaSalio ? (estadoSalida ?? undefined) : undefined,
           observacion_salida: yaSalio ? (observacionSalida.trim() || undefined) : undefined,
-          proveedores: proveedoresSeleccionados,
+          proveedores: emisorCarga === "Proveedor" ? proveedoresSeleccionados : [],
+          clientes: emisorCarga === "Cliente" ? clientesSeleccionados : [],
           guias,
           guias_archivos: guiasArchivosPorPosicion,
           id_motivo_ingreso: hasVisitaInfo ? motivoFinal : undefined,
@@ -996,6 +1155,7 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
     vehiculosCatalog,
     conductoresCatalog,
     proveedoresCatalog,
+    clientesCatalog,
     loadingCatalogos,
     tiposVehiculoCatalog,
     idSucursal,
@@ -1037,8 +1197,12 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
     setGuiaDirectaTransportistaArchivo,
     guiasConfirmacion,
     setGuiaConfirmacion,
+    emisorCarga,
+    setEmisorCarga,
     proveedoresSeleccionados,
     setProveedoresSeleccionados,
+    clientesSeleccionados,
+    setClientesSeleccionados,
     guiasArchivos,
     setGuiaArchivo,
     quitarArchivoGuia,

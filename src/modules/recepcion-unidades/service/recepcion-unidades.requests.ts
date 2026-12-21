@@ -70,6 +70,7 @@ export interface CrearRecepcionRequest {
   id_empresa_transporte: number;
   id_tipo_vehiculo?: number;
   id_conductor: number;
+  tipo_ingreso?: string | null;
   proveedores?: number[];
   clientes?: number[];
   guias?: IGuiaUnificada[];

@@ -66,7 +66,7 @@ export const RecepcionUnidadesService = {
 
   /**
    * Registrar un nuevo ingreso directo desde vigilancia.
-   * No envía `tipo_ingreso`: el backend lo deja siempre en `null`.
+   * Envía `tipo_ingreso` opcional cuando el operador elige Proveedor, Cliente o Empresa.
    */
   crearRecepcion: async (
     payload: CrearRecepcionRequest,
@@ -81,6 +81,7 @@ export const RecepcionUnidadesService = {
     );
     appendIfDefined(formData, "id_tipo_vehiculo", payload.id_tipo_vehiculo);
     appendIfDefined(formData, "id_conductor", payload.id_conductor);
+    appendIfDefined(formData, "tipo_ingreso", payload.tipo_ingreso);
 
     if (payload.proveedores && payload.proveedores.length > 0) {
       formData.append("proveedores", JSON.stringify(payload.proveedores));
