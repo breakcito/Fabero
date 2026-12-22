@@ -42,7 +42,7 @@ const formatFecha = (fechaStr: string | null | undefined) => {
 const tipoIngresoColor = (tipo: string | null): string => {
   if (tipo === "Recepción de Mineral") return "grape";
   if (tipo === "Despacho de Mineral") return "emerald";
-  if (tipo === "Otros Servicios") return "blue  ";
+  if (tipo === "Otros Servicios") return "blue";
   return "gray";
 };
 
@@ -123,7 +123,7 @@ export const TablaProgramaciones = ({
           render: (r: ProgramacionListItem) => {
             if (!r.estado) {
               return (
-                <Text size="xs" className="text-zinc-400 italic">
+                <Text size="xs" className="italic" c={"dimmed"}>
                   Esperando llegada...
                 </Text>
               );
@@ -134,7 +134,7 @@ export const TablaProgramaciones = ({
                 color={enPlanta ? "teal" : "orange"}
                 variant="light"
                 radius="lg"
-                size="xs"
+                size="sm"
               >
                 {r.estado}
               </Badge>
@@ -184,63 +184,9 @@ export const TablaProgramaciones = ({
           },
         },
         {
-          accessor: "terceros",
-          title: "Proveedores / Clientes",
-          width: 200,
-          textAlign: "left",
-          render: (r: ProgramacionListItem) => {
-            const proveedores = r.proveedores ?? [];
-            const clientes = r.clientes ?? [];
-
-            if (proveedores.length > 0) {
-              return (
-                <Stack gap={4}>
-                  {proveedores.map((p, index) => (
-                    <div key={`p-${p.id_proveedor}`}>
-                      <Text size="xs" fw={500}>
-                        {p.razon_social}
-                      </Text>
-                      {index < proveedores.length - 1 && <Divider my={4} />}
-                    </div>
-                  ))}
-                </Stack>
-              );
-            }
-
-            if (clientes.length > 0) {
-              return (
-                <Stack gap={4}>
-                  {clientes.map((c, index) => (
-                    <div key={`c-${c.id_cliente}`}>
-                      <Text size="xs" fw={500}>
-                        {c.razon_social}
-                      </Text>
-                      {index < clientes.length - 1 && <Divider my={4} />}
-                    </div>
-                  ))}
-                </Stack>
-              );
-            }
-
-            if (r.despacho_cliente_razon_social) {
-              return (
-                <Text size="xs" fw={500}>
-                  {r.despacho_cliente_razon_social}
-                </Text>
-              );
-            }
-
-            return (
-              <Text size="xs" c={"dimmed"}>
-                —
-              </Text>
-            );
-          },
-        },
-        {
           accessor: "guias",
           title: "Guías",
-          width: 150,
+          width: 230,
           textAlign: "left",
           render: (r: ProgramacionListItem) => {
             const guias = r.guias ?? [];
@@ -251,33 +197,71 @@ export const TablaProgramaciones = ({
                 </Text>
               );
             }
+
             return (
               <Stack gap={4}>
-                {guias.map((g, idx) => (
-                  <div key={g.id || `g-${idx}`} className="flex flex-col">
-                    <Text size="xs">
-                      Emisor:{" "}
-                      <span className="font-semibold text-emerald-400">
-                        {g.cliente_emisor_razon_social ||
-                          g.proveedor_emisor_razon_social ||
-                          g.empresa_emisora_razon_social}
-                      </span>
-                    </Text>
-                    <Text size="xs">
-                      Rem:{" "}
-                      <span className="font-semibold text-indigo-300">
-                        {g.guia_remitente || "—"}
-                      </span>
-                    </Text>
-                    <Text size="xs">
-                      Trans:{" "}
-                      <span className="font-semibold text-blue-400">
-                        {g.guia_transportista || "—"}
-                      </span>
-                    </Text>
-                    {idx < guias.length - 1 && <Divider my={4} />}
-                  </div>
-                ))}
+                {guias.map((g, idx) => {
+                  const emisor = g.cliente_emisor_razon_social
+                    ? {
+                        tipo: "Cliente",
+                        color: "teal",
+                        nombre: g.cliente_emisor_razon_social,
+                      }
+                    : g.proveedor_emisor_razon_social
+                      ? {
+                          tipo: "Proveedor",
+                          color: "orange",
+                          nombre: g.proveedor_emisor_razon_social,
+                        }
+                      : g.empresa_emisora_razon_social
+                        ? {
+                            tipo: "Empresa",
+                            color: "violet",
+                            nombre: g.empresa_emisora_razon_social,
+                          }
+                        : null;
+
+                  return (
+                    <div
+                      key={g.id || `g-${idx}`}
+                      className="flex flex-col gap-0.5"
+                    >
+                      {emisor ? (
+                        <Stack gap={8}>
+                          <Badge
+                            size="sm"
+                            radius={"sm"}
+                            variant="light"
+                            color={emisor.color}
+                          >
+                            {emisor.tipo}
+                          </Badge>
+                          <Text size="xs" fw={800} c={"white"}>
+                            {emisor.nombre}
+                          </Text>
+                        </Stack>
+                      ) : (
+                        <span className="text-xs text-zinc-400">—</span>
+                      )}
+
+                      <Text size="xs">
+                        Rem:{" "}
+                        <span className="font-semibold text-teal-300">
+                          {g.guia_remitente || "—"}
+                        </span>
+                      </Text>
+
+                      <Text size="xs">
+                        Trans:{" "}
+                        <span className="font-semibold text-blue-400">
+                          {g.guia_transportista || "—"}
+                        </span>
+                      </Text>
+
+                      {idx < guias.length - 1 && <Divider my={4} w={"80%"} />}
+                    </div>
+                  );
+                })}
               </Stack>
             );
           },

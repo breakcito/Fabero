@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Button,
-  Divider,
   Grid,
   Group,
   Loader,
@@ -82,8 +81,7 @@ const toDateTimeString = (d: Date | null): string | null =>
 const buildForm = (l: RES_LotePendiente): FormState => ({
   id_proveedor_minero:
     l.id_proveedor_minero != null ? String(l.id_proveedor_minero) : null,
-  id_punto_origen:
-    l.id_punto_origen != null ? String(l.id_punto_origen) : null,
+  id_punto_origen: l.id_punto_origen != null ? String(l.id_punto_origen) : null,
   tipo_producto: l.tipo_producto ?? null,
   tipo_mineral: l.tipo_mineral ?? null,
   numero_contacto: l.numero_contacto ?? "",
@@ -101,12 +99,7 @@ const buildForm = (l: RES_LotePendiente): FormState => ({
   motivo: "",
 });
 
-export const EdicionLoteModal = ({
-  opened,
-  onClose,
-  lote,
-  onSaved,
-}: Props) => {
+export const EdicionLoteModal = ({ opened, onClose, lote, onSaved }: Props) => {
   const { notifySuccess, notifyError } = useNotify();
 
   const [form, setForm] = useState<FormState>(() => buildForm(lote));
@@ -131,7 +124,8 @@ export const EdicionLoteModal = ({
   const [loadingConductores, setLoadingConductores] = useState(false);
 
   const bloqueadoPorValorizacion =
-    detalle.esta_valorizado === true || detalle.tiene_valorizacion_viva === true;
+    detalle.esta_valorizado === true ||
+    detalle.tiene_valorizacion_viva === true;
 
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -174,7 +168,8 @@ export const EdicionLoteModal = ({
         if (active) setProveedores(Array.isArray(res.data) ? res.data : []);
       })
       .catch(() => {
-        if (active) notifyError("No se pudo cargar el catálogo de proveedores.");
+        if (active)
+          notifyError("No se pudo cargar el catálogo de proveedores.");
       })
       .finally(() => {
         if (active) setLoadingProveedores(false);
@@ -187,7 +182,9 @@ export const EdicionLoteModal = ({
       })
       .catch(() => {
         if (active) {
-          notifyError("No se pudo cargar el catálogo de empresas de transporte.");
+          notifyError(
+            "No se pudo cargar el catálogo de empresas de transporte.",
+          );
         }
       })
       .finally(() => {
@@ -212,7 +209,8 @@ export const EdicionLoteModal = ({
         if (active) setConductores(data as RES_Conductor[]);
       })
       .catch(() => {
-        if (active) notifyError("No se pudo cargar el catálogo de conductores.");
+        if (active)
+          notifyError("No se pudo cargar el catálogo de conductores.");
       })
       .finally(() => {
         if (active) setLoadingConductores(false);
@@ -255,7 +253,7 @@ export const EdicionLoteModal = ({
       vehiculos
         .filter((v) => !v.es_carreta || Number(v.es_carreta) === 0)
         .map((v) => ({ value: String(v.id_vehiculo), label: v.placa })),
-    [vehiculos]
+    [vehiculos],
   );
 
   const carretasData = useMemo(
@@ -263,16 +261,18 @@ export const EdicionLoteModal = ({
       vehiculos
         .filter((v) => Number(v.es_carreta) === 1)
         .map((v) => ({ value: String(v.id_vehiculo), label: v.placa })),
-    [vehiculos]
+    [vehiculos],
   );
 
   const proveedoresData = useMemo(
     () =>
       proveedores.map((p) => ({
         value: String(p.id_proveedor),
-        label: p.documento ? `${p.razon_social} (${p.documento})` : p.razon_social,
+        label: p.documento
+          ? `${p.razon_social} (${p.documento})`
+          : p.razon_social,
       })),
-    [proveedores]
+    [proveedores],
   );
 
   const puntosData = useMemo(() => {
@@ -306,7 +306,7 @@ export const EdicionLoteModal = ({
         value: String(e.id_empresa_transporte),
         label: e.ruc ? `${e.razon_social} (${e.ruc})` : e.razon_social,
       })),
-    [empresasTransporte]
+    [empresasTransporte],
   );
 
   const conductoresData = useMemo(
@@ -315,7 +315,7 @@ export const EdicionLoteModal = ({
         value: String(c.id_conductor),
         label: `${c.nombre_completo} (${c.dni})`,
       })),
-    [conductores]
+    [conductores],
   );
 
   const handleProveedorChange = (val: string | null) => {
@@ -386,7 +386,7 @@ export const EdicionLoteModal = ({
     try {
       const actualizado = await ValidacionDistribucionService.updateLote(
         lote.id_lote_mineral,
-        payload
+        payload,
       );
       notifySuccess("Lote actualizado correctamente.");
       onSaved(actualizado);
@@ -411,15 +411,16 @@ export const EdicionLoteModal = ({
       title={`Editar lote ${detalle.lote_correlativo}`}
       size="lg"
       validateClose
-    >
-      <Stack gap="sm">
-        <Group gap="xs" c="dimmed">
-          <Text size="xs">
+      rightSection={
+        <Group gap="xs">
+          <Text size="xs" fw={700} className="uppercase">
             Ticket: {detalle.ticket_correlativo ?? "—"}
           </Text>
           {loadingDetalle && <Loader size={12} />}
         </Group>
-
+      }
+    >
+      <Stack gap="xs">
         {bloqueadoPorValorizacion && (
           <Alert
             color="yellow"
@@ -455,7 +456,9 @@ export const EdicionLoteModal = ({
               size="xs"
               radius="lg"
               disabled={disabledForm || loadingProveedores}
-              rightSection={loadingProveedores ? <Loader size={16} /> : undefined}
+              rightSection={
+                loadingProveedores ? <Loader size={16} /> : undefined
+              }
               comboboxProps={{ withinPortal: true }}
             />
           </Grid.Col>
@@ -485,7 +488,7 @@ export const EdicionLoteModal = ({
             />
           </Grid.Col>
 
-          <Grid.Col span={{ base: 12, sm: 6 }}>
+          <Grid.Col span={{ base: 12, sm: 4 }}>
             <Select
               label="Tipo de producto"
               placeholder="Seleccione"
@@ -501,7 +504,7 @@ export const EdicionLoteModal = ({
             />
           </Grid.Col>
 
-          <Grid.Col span={{ base: 12, sm: 6 }}>
+          <Grid.Col span={{ base: 12, sm: 4 }}>
             <Select
               label="Tipo de mineral"
               placeholder="Seleccione"
@@ -517,12 +520,14 @@ export const EdicionLoteModal = ({
             />
           </Grid.Col>
 
-          <Grid.Col span={{ base: 12, sm: 6 }}>
+          <Grid.Col span={{ base: 12, sm: 4 }}>
             <TextInput
               label="Número de contacto"
               placeholder="Ej. 999888777"
               value={form.numero_contacto}
-              onChange={(e) => setField("numero_contacto", e.currentTarget.value)}
+              onChange={(e) =>
+                setField("numero_contacto", e.currentTarget.value)
+              }
               error={errors.numero_contacto}
               size="xs"
               radius="lg"
@@ -530,12 +535,14 @@ export const EdicionLoteModal = ({
             />
           </Grid.Col>
 
-          <Grid.Col span={{ base: 12, sm: 6 }}>
+          <Grid.Col span={{ base: 12, sm: 4 }}>
             <DatePickerInput
               label="Fecha de muestreo"
               placeholder="Seleccione fecha"
               value={form.fecha_muestreo}
-              onChange={(v) => setField("fecha_muestreo", v ? new Date(v) : null)}
+              onChange={(v) =>
+                setField("fecha_muestreo", v ? new Date(v) : null)
+              }
               valueFormat="DD/MM/YYYY"
               clearable
               size="xs"
@@ -545,7 +552,7 @@ export const EdicionLoteModal = ({
             />
           </Grid.Col>
 
-          <Grid.Col span={{ base: 12, sm: 6 }}>
+          <Grid.Col span={{ base: 12, sm: 4 }}>
             <DateTimePicker
               label="Fecha/hora peso inicial"
               value={form.fecha_hora_peso_inicial}
@@ -562,7 +569,7 @@ export const EdicionLoteModal = ({
             />
           </Grid.Col>
 
-          <Grid.Col span={{ base: 12, sm: 6 }}>
+          <Grid.Col span={{ base: 12, sm: 4 }}>
             <DateTimePicker
               label="Fecha/hora peso final"
               value={form.fecha_hora_peso_final}
@@ -596,12 +603,14 @@ export const EdicionLoteModal = ({
           </Grid.Col>
         </Grid>
 
-        <Divider label="Datos de transporte (unidad asociada)" labelPosition="left" />
+        <Text size="xs" fw={800} className="uppercase relative" mt={8} mb={-4}>
+          Datos de transporte
+        </Text>
 
         {detalle.id_recepcion_unidad == null ? (
           <Text size="xs" c="dimmed">
-            Este lote padre fue particionado desde balanza y no tiene una unidad
-            de recepción directa. Edite el transporte desde cada partición.
+            Este lote padre fue dividido en distintas unidades. Edite el
+            transporte desde cada partición.
           </Text>
         ) : (
           <Grid gutter="xs">
@@ -617,7 +626,9 @@ export const EdicionLoteModal = ({
                 size="xs"
                 radius="lg"
                 disabled={disabledForm || loadingEmpresas}
-                rightSection={loadingEmpresas ? <Loader size={16} /> : undefined}
+                rightSection={
+                  loadingEmpresas ? <Loader size={16} /> : undefined
+                }
                 comboboxProps={{ withinPortal: true }}
               />
             </Grid.Col>
@@ -641,7 +652,7 @@ export const EdicionLoteModal = ({
               />
             </Grid.Col>
 
-            <Grid.Col span={{ base: 12, sm: 6 }}>
+            <Grid.Col span={{ base: 12, sm: 4 }}>
               <Select
                 label="Vehículo"
                 placeholder={loadingVehiculos ? "Cargando..." : "Seleccione"}
@@ -653,14 +664,16 @@ export const EdicionLoteModal = ({
                 size="xs"
                 radius="lg"
                 disabled={disabledForm || loadingVehiculos}
-                rightSection={loadingVehiculos ? <Loader size={16} /> : undefined}
+                rightSection={
+                  loadingVehiculos ? <Loader size={16} /> : undefined
+                }
                 comboboxProps={{ withinPortal: true }}
               />
             </Grid.Col>
 
-            <Grid.Col span={{ base: 12, sm: 6 }}>
+            <Grid.Col span={{ base: 12, sm: 4 }}>
               <Select
-                label="Vehículo carreta (opcional)"
+                label="Carreta (opcional)"
                 placeholder={loadingVehiculos ? "Cargando..." : "Seleccione"}
                 data={carretasData}
                 value={form.id_vehiculo_carreta}
@@ -670,12 +683,14 @@ export const EdicionLoteModal = ({
                 size="xs"
                 radius="lg"
                 disabled={disabledForm || loadingVehiculos}
-                rightSection={loadingVehiculos ? <Loader size={16} /> : undefined}
+                rightSection={
+                  loadingVehiculos ? <Loader size={16} /> : undefined
+                }
                 comboboxProps={{ withinPortal: true }}
               />
             </Grid.Col>
 
-            <Grid.Col span={{ base: 12, sm: 6 }}>
+            <Grid.Col span={{ base: 12, sm: 4 }}>
               <DateTimePicker
                 label="Fecha/hora ingreso"
                 value={form.fecha_hora_ingreso}

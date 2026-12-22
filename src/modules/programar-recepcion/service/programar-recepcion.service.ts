@@ -21,6 +21,9 @@ export interface ConfirmarProgramacionPayload {
   id_vehiculo_carreta?: number | null;
   observacion?: string;
   estado_ingreso?: string;
+  tipo_ingreso?: string | null;
+  proveedores?: number[];
+  clientes?: number[];
   motivo?: string;
   evidencias?: File[];
   guias?: unknown[];
@@ -212,6 +215,13 @@ export const ProgramarRecepcionService = {
     appendIfDefined("id_vehiculo_carreta", payload.id_vehiculo_carreta);
     appendIfDefined("observacion", payload.observacion);
     appendIfDefined("estado_ingreso", payload.estado_ingreso);
+    appendIfDefined("tipo_ingreso", payload.tipo_ingreso);
+    if (payload.proveedores !== undefined) {
+      formData.append("proveedores", JSON.stringify(payload.proveedores));
+    }
+    if (payload.clientes !== undefined) {
+      formData.append("clientes", JSON.stringify(payload.clientes));
+    }
     appendIfDefined("motivo", payload.motivo);
     payload.evidencias?.forEach((file) =>
       formData.append("evidencias[]", file),

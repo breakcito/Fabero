@@ -65,9 +65,12 @@ export const ModalValidacion = ({
   return (
     <ModalEstandar
       opened={opened}
-      close={onClose}
+      close={() => {
+        if (!confirming) onClose();
+      }}
       title={tituloFinal}
       size={modo === "confirmar" ? "md" : "lg"}
+      validateClose={confirming}
     >
       <Stack gap="md">
         {modo === "confirmar" ? (
@@ -78,10 +81,10 @@ export const ModalValidacion = ({
               </div>
               <div className="flex-1 text-sm text-zinc-300 leading-relaxed">
                 {mensajeConfirmar ?? (
-                  <>
-                    Esta acción marca el lote y sus particiones como validados.
-                    Los módulos posteriores podrán consumir esta información.
-                  </>
+                  <span>
+                    Esta acción marcará la información <span className="font-bold">DOCUMENTARIA</span>{" "}
+                    del lote como validada.
+                  </span>
                 )}
               </div>
             </div>
@@ -167,12 +170,7 @@ export const ModalValidacion = ({
             )}
 
             <Group justify="flex-end" gap="sm" pt="sm">
-              <Button
-                radius="lg"
-                size="sm"
-                color="yellow"
-                onClick={onClose}
-              >
+              <Button radius="lg" size="sm" color="yellow" onClick={onClose}>
                 Entendido
               </Button>
             </Group>

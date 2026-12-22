@@ -14,6 +14,7 @@ interface CardLotePadreParticionadoProps {
   };
   onFinalizar: (idLote: number, totalParticiones: number) => void;
   onEliminar: (idLote: number, correlativo: string) => void;
+  onDragStart: (idLote: number) => void;
   onDragEnd: () => void;
 }
 
@@ -24,6 +25,7 @@ export const CardLotePadreParticionado = ({
   validacionFinalizar,
   onFinalizar,
   onEliminar,
+  onDragStart,
   onDragEnd,
 }: CardLotePadreParticionadoProps) => {
   const [popoverOpened, { open: openPopover, close: closePopover }] =
@@ -45,6 +47,7 @@ export const CardLotePadreParticionado = ({
           "application/lote-particionar",
           String(padre.id),
         );
+        onDragStart(padre.id);
       }}
       p={3}
       onDragEnd={onDragEnd}

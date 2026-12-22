@@ -38,6 +38,7 @@ import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { RegistroEmpresaTransporte } from "../../../../presentation/utils/registro-empresa-transporte";
 import { RegistroVehiculoSimple } from "../../../../presentation/utils/registro-vehiculo-simple";
 import { ModalRegistroProveedor } from "../../../../presentation/utils/modal-registro-proveedor";
+import { RegistroPlanta } from "../../../plantas-destino/presentation/registro-planta/registro-planta";
 import { RegistroTipoVehiculoSimple } from "../../../../presentation/utils/registro-tipo-vehiculo-simple";
 import { RegistroConductor } from "../../../../presentation/utils/registro-conductor";
 import { RegistroConcesion } from "../../../proveedores-mineros/presentation/registro-concesion";
@@ -149,6 +150,7 @@ export const ProgramarRecepcionModal = ({
   const [openEmpresaModal, setOpenEmpresaModal] = useState(false);
   const [openVehiculoModal, setOpenVehiculoModal] = useState(false);
   const [openProveedorModal, setOpenProveedorModal] = useState(false);
+  const [openClienteModal, setOpenClienteModal] = useState(false);
   const [openCarretaModal, setOpenCarretaModal] = useState(false);
   const [openTipoVehiculoModal, setOpenTipoVehiculoModal] = useState(false);
   const [openConductorModal, setOpenConductorModal] = useState(false);
@@ -182,6 +184,8 @@ export const ProgramarRecepcionModal = ({
     puntosOrigenPorProveedor,
     concesionesPorProveedor,
     loadingProveedorAux,
+    puntosPorCliente,
+    loadingClienteAux,
     puntosDestinoDespacho,
     loadingPuntosDestino,
     loadingEmpresas,
@@ -198,11 +202,14 @@ export const ProgramarRecepcionModal = ({
     setClientesSeleccionados,
     updateGuiaProveedor,
     removeArchivoGuiaProveedor,
+    updateGuiaCliente,
+    removeArchivoGuiaCliente,
     updateGuiaDespacho,
     removeArchivoGuiaDespacho,
     handleEmpresaCreada,
     handleVehiculoCreado,
     handleProveedorCreado,
+    handleClienteCreado,
     handleCarretaCreada,
     handleTipoVehiculoCreado,
     handleConductorCreado,
@@ -244,6 +251,37 @@ export const ProgramarRecepcionModal = ({
     label: c.ruc ? `${c.razon_social} (${c.ruc})` : c.razon_social,
   }));
 
+  const clientesOtrosServiciosItems = clientesCatalog
+    .filter((c) => !c.para_venta_mineral)
+    .map((c) => ({
+      value: String(c.id),
+      label: c.ruc ? `${c.razon_social} (${c.ruc})` : c.razon_social,
+    }));
+  const clientesVentaMineralItems = clientesCatalog
+    .filter((c) => Boolean(c.para_venta_mineral))
+    .map((c) => ({
+      value: String(c.id),
+      label: c.ruc ? `${c.razon_social} (${c.ruc})` : c.razon_social,
+    }));
+  const clientesGroupedData = [
+    ...(clientesOtrosServiciosItems.length > 0
+      ? [
+          {
+            group: "Clientes (Otros servicios)",
+            items: clientesOtrosServiciosItems,
+          },
+        ]
+      : []),
+    ...(clientesVentaMineralItems.length > 0
+      ? [
+          {
+            group: "Clientes de Venta de mineral",
+            items: clientesVentaMineralItems,
+          },
+        ]
+      : []),
+  ];
+
   const despachosData = despachosActivos.map((d) => ({
     value: String(d.id),
     label: d.cliente ? `${d.correlativo} — ${d.cliente}` : d.correlativo,
@@ -272,6 +310,10 @@ export const ProgramarRecepcionModal = ({
   const razonSocialProveedor = (idProveedor: number): string =>
     proveedoresData.find((p) => p.value === String(idProveedor))?.label ??
     `Proveedor #${idProveedor}`;
+
+  const razonSocialCliente = (idCliente: number): string =>
+    clientesData.find((c) => c.value === String(idCliente))?.label ??
+    `Cliente #${idCliente}`;
 
   const tiposVehiculoData = tiposVehiculo.map((t) => ({
     value: String(t.id_tipo_vehiculo),
@@ -967,29 +1009,295 @@ export const ProgramarRecepcionModal = ({
 
           {/* Sección condicional: Otros Servicios */}
           {form.tipo_ingreso === "Otros Servicios" && (
-            <div className="border-t border-zinc-800 pt-3">
-              <MultiSelect
-                label="Clientes (opcional)"
-                placeholder={
-                  loadingClientes
-                    ? "Cargando clientes..."
-                    : "Seleccione los clientes"
-                }
-                data={clientesData}
-                value={form.clientes.map(String)}
-                onChange={setClientesSeleccionados}
-                leftSection={<IconUsers size={14} className="text-zinc-500" />}
-                rightSection={
-                  loadingClientes ? <Loader size={14} /> : undefined
-                }
-                searchable
-                clearable
-                hidePickedOptions
-                size="xs"
-                radius="lg"
-                disabled={loadingClientes || loading}
-                classNames={fieldClasses}
-              />
+            <div className="border-t border-zinc-800 pt-3 space-y-2.5">
+              <div className="flex items-end gap-1.5">
+                <MultiSelect
+                  label="Clientes (opcional)"
+                  placeholder={
+                    loadingClientes
+                      ? "Cargando clientes..."
+                      : "Seleccione los clientes"
+                  }
+                  data={clientesGroupedData}
+                  value={form.clientes.map(String)}
+                  onChange={setClientesSeleccionados}
+                  leftSection={
+                    <IconUsers size={14} className="text-zinc-500" />
+                  }
+                  rightSection={
+                    loadingClientes ? <Loader size={14} /> : undefined
+                  }
+                  searchable
+                  clearable
+                  hidePickedOptions
+                  size="sm"
+                  radius="lg"
+                  disabled={loadingClientes || loading}
+                  classNames={fieldClasses}
+                  className="flex-1"
+                />
+                <Tooltip label="Registrar nuevo cliente">
+                  <ActionIcon
+                    type="button"
+                    variant="filled"
+                    color="zinc"
+                    radius="lg"
+                    size="input-xs"
+                    disabled={loading}
+                    onClick={() => setOpenClienteModal(true)}
+                    className="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700"
+                  >
+                    <IconPlus size={14} />
+                  </ActionIcon>
+                </Tooltip>
+              </div>
+
+              {form.guias_clientes.length === 0 ? (
+                <Text size="xs" c="dimmed" fs="italic" ta="center" py="xs">
+                  Seleccione uno o más clientes si desea registrar sus guías.
+                </Text>
+              ) : (
+                form.guias_clientes.map((guia, indice) => {
+                  const idCliente = Number(
+                    guia.id_cliente_emisor ?? guia.id_cliente ?? 0,
+                  );
+                  const auxLoading = Boolean(loadingClienteAux[idCliente]);
+                  const puntosData = (puntosPorCliente[idCliente] ?? []).map(
+                    (p) => ({
+                      value: String(p.id),
+                      label: formatPuntoLabel(p),
+                    }),
+                  );
+
+                  return (
+                    <Paper
+                      key={idCliente}
+                      p="sm"
+                      radius="lg"
+                      className="bg-zinc-900/30 border border-zinc-800/80 space-y-2"
+                    >
+                      <Group gap="xs" justify="space-between">
+                        <Group gap="xs">
+                          <IconFileText size={14} className="text-blue-400" />
+                          <Text size="xs" fw={600} c="zinc.2">
+                            {razonSocialCliente(idCliente)}
+                          </Text>
+                          <Badge
+                            size="xs"
+                            variant="light"
+                            color="blue"
+                            radius="sm"
+                          >
+                            Cliente {indice + 1}
+                          </Badge>
+                        </Group>
+                        {auxLoading && <Loader size={12} />}
+                      </Group>
+
+                      <Grid gutter="xs">
+                        <Grid.Col span={{ base: 12, sm: 4 }}>
+                          <TextInput
+                            label="Guía Remitente"
+                            placeholder="T001-000123"
+                            size="xs"
+                            radius="lg"
+                            value={guia.guia_remitente}
+                            onChange={(e) =>
+                              updateGuiaCliente(idCliente, {
+                                guia_remitente:
+                                  e.currentTarget.value.toUpperCase(),
+                              })
+                            }
+                            disabled={loading}
+                            classNames={fieldClasses}
+                          />
+                        </Grid.Col>
+
+                        <Grid.Col span={{ base: 12, sm: 4 }}>
+                          <TextInput
+                            label="Guía Transportista (opc.)"
+                            placeholder="V001-000123"
+                            size="xs"
+                            radius="lg"
+                            value={guia.guia_transportista}
+                            onChange={(e) =>
+                              updateGuiaCliente(idCliente, {
+                                guia_transportista:
+                                  e.currentTarget.value.toUpperCase(),
+                              })
+                            }
+                            disabled={loading}
+                            classNames={fieldClasses}
+                          />
+                        </Grid.Col>
+
+                        <Grid.Col span={{ base: 12, sm: 4 }}>
+                          <NumberInput
+                            label="Peso Guía Remisión (TM)"
+                            placeholder="0.00"
+                            size="xs"
+                            radius="lg"
+                            min={0}
+                            decimalScale={6}
+                            hideControls
+                            value={guia.peso_guia_remision ?? ""}
+                            onChange={(val) =>
+                              updateGuiaCliente(idCliente, {
+                                peso_guia_remision: val,
+                              })
+                            }
+                            disabled={loading}
+                            classNames={fieldClasses}
+                          />
+                        </Grid.Col>
+
+                        <Grid.Col span={{ base: 12, sm: 6 }}>
+                          <CustomDatePicker
+                            label="Fecha Emisión"
+                            placeholder="Opcional"
+                            size="xs"
+                            radius="lg"
+                            clearable
+                            disabled={loading}
+                            value={
+                              guia.fecha_emision
+                                ? parseLocalDate(guia.fecha_emision)
+                                : null
+                            }
+                            onChange={(val) =>
+                              updateGuiaCliente(idCliente, {
+                                fecha_emision: parsePickerDate(val),
+                              })
+                            }
+                          />
+                        </Grid.Col>
+
+                        <Grid.Col span={{ base: 12, sm: 6 }}>
+                          <CustomDatePicker
+                            label="Fecha Inicio Traslado"
+                            placeholder="Opcional"
+                            size="xs"
+                            radius="lg"
+                            clearable
+                            disabled={loading}
+                            value={
+                              guia.fecha_inicio_traslado
+                                ? parseLocalDate(guia.fecha_inicio_traslado)
+                                : null
+                            }
+                            onChange={(val) =>
+                              updateGuiaCliente(idCliente, {
+                                fecha_inicio_traslado: parsePickerDate(val),
+                              })
+                            }
+                          />
+                        </Grid.Col>
+
+                        <Grid.Col span={12}>
+                          <Select
+                            label="Punto de Origen (opcional)"
+                            placeholder={
+                              auxLoading
+                                ? "Cargando..."
+                                : puntosData.length === 0
+                                  ? "Sin puntos registrados"
+                                  : "Seleccione origen"
+                            }
+                            data={puntosData}
+                            value={
+                              guia.id_punto_origen
+                                ? String(guia.id_punto_origen)
+                                : null
+                            }
+                            onChange={(val) =>
+                              updateGuiaCliente(idCliente, {
+                                id_punto_origen: val ? Number(val) : null,
+                              })
+                            }
+                            leftSection={
+                              <IconMapPin size={14} className="text-zinc-500" />
+                            }
+                            rightSection={
+                              auxLoading ? <Loader size={12} /> : undefined
+                            }
+                            searchable
+                            clearable
+                            size="xs"
+                            radius="lg"
+                            disabled={auxLoading || loading}
+                            comboboxProps={{ withinPortal: true }}
+                            classNames={fieldClasses}
+                          />
+                        </Grid.Col>
+
+                        <Grid.Col span={{ base: 12, sm: 6 }}>
+                          <FileInput
+                            label="Archivo Guía Remitente"
+                            placeholder="PDF o imagen"
+                            size="xs"
+                            radius="lg"
+                            clearable
+                            accept="application/pdf,image/*"
+                            leftSection={
+                              <IconUpload size={13} className="text-zinc-500" />
+                            }
+                            value={guia.guia_remitente_file}
+                            onChange={(file) =>
+                              updateGuiaCliente(idCliente, {
+                                guia_remitente_file: file,
+                              })
+                            }
+                            disabled={loading}
+                            classNames={fieldClasses}
+                          />
+                          <ExistingFilePill
+                            archivo={guia.guia_remitente_archivo}
+                            onRemove={() =>
+                              removeArchivoGuiaCliente(
+                                idCliente,
+                                "guia_remitente",
+                              )
+                            }
+                            disabled={loading}
+                          />
+                        </Grid.Col>
+
+                        <Grid.Col span={{ base: 12, sm: 6 }}>
+                          <FileInput
+                            label="Archivo Guía Transportista"
+                            placeholder="PDF o imagen"
+                            size="xs"
+                            radius="lg"
+                            clearable
+                            accept="application/pdf,image/*"
+                            leftSection={
+                              <IconUpload size={13} className="text-zinc-500" />
+                            }
+                            value={guia.guia_transportista_file}
+                            onChange={(file) =>
+                              updateGuiaCliente(idCliente, {
+                                guia_transportista_file: file,
+                              })
+                            }
+                            disabled={loading}
+                            classNames={fieldClasses}
+                          />
+                          <ExistingFilePill
+                            archivo={guia.guia_transportista_archivo}
+                            onRemove={() =>
+                              removeArchivoGuiaCliente(
+                                idCliente,
+                                "guia_transportista",
+                              )
+                            }
+                            disabled={loading}
+                          />
+                        </Grid.Col>
+                      </Grid>
+                    </Paper>
+                  );
+                })
+              )}
             </div>
           )}
 
@@ -1302,6 +1610,22 @@ export const ProgramarRecepcionModal = ({
           handleProveedorCreado(nuevo);
         }}
       />
+
+      <ModalEstandar
+        opened={openClienteModal}
+        close={() => setOpenClienteModal(false)}
+        title="Registrar Nuevo Cliente"
+        size="lg"
+        validateClose
+      >
+        <RegistroPlanta
+          onCancel={() => setOpenClienteModal(false)}
+          onSuccess={(nuevo) => {
+            handleClienteCreado(nuevo);
+            setOpenClienteModal(false);
+          }}
+        />
+      </ModalEstandar>
 
       <ModalEstandar
         opened={openCarretaModal}

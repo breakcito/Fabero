@@ -18,6 +18,8 @@ export interface GuiaProgramacionPayload {
   id?: number | null;
   id_proveedor?: number | null;
   id_proveedor_emisor?: number | null;
+  id_cliente?: number | null;
+  id_cliente_emisor?: number | null;
   id_punto_origen?: number | null;
   id_punto_destino?: number | null;
   id_concesion?: number | null;

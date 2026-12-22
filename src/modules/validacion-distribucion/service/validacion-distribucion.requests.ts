@@ -73,6 +73,7 @@ export interface DTO_UpdateLote {
 }
 
 export interface DTO_CambiarCorrelativoTicket {
+  fecha: string;
   nuevo_numero_correlativo: number;
   motivo?: string | null;
 }

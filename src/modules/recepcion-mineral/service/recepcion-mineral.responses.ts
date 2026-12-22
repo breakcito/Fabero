@@ -8,6 +8,11 @@ import type {
   IProveedorRecepcion,
 } from "../../../shared/interfaces/guia-recepcion";
 
+export interface IEvidenciasPesaje {
+  peso_inicial: IArchivo | null;
+  peso_final: IArchivo | null;
+}
+
 export interface IClienteRecepcion {
   id_cliente: number;
   razon_social: string;
@@ -66,6 +71,8 @@ export interface RES_LoteMineral {
   id_proveedor_minero: number | null;
   proveedor_nombre?: string;
   proveedor_telefono?: string;
+  id_cliente?: number | null;
+  cliente_nombre?: string | null;
   /**
    * Proveedor de la UNIDAD a la que pertenece el lote (modelo nuevo): el
    * proveedor principal de `proveedor_recepcion`, o el proveedor de la carga
@@ -93,7 +100,7 @@ export interface RES_LoteMineral {
   esta_valorizado?: boolean;
   estado?: EstadoBase | string;
   log_cambios?: RES_CambiosLog[] | null;
-  evidencias: IArchivo[] | null;
+  evidencias: IEvidenciasPesaje | IArchivo[] | null;
   peso_inicial: number | null;
   fecha_hora_peso_inicial: string | null;
   observaciones?: string | null;
@@ -119,6 +126,7 @@ export interface RES_LoteMineral {
   id_empleado_fin_particion?: number | null;
   fecha_hora_fin_particion?: string | null;
   tiene_particiones?: boolean;
+  primera_particion?: RES_ParticionBalanza | null;
 }
 
 /**
@@ -145,10 +153,12 @@ export interface RES_ParticionBalanza {
   estado: EstadoBase | string;
   es_bloqueado: boolean;
   esta_validado: boolean;
-  evidencias: IArchivo[] | null;
+  evidencias: IEvidenciasPesaje | IArchivo[] | null;
   // Campos heredados del lote padre (hidratados por backend)
   id_proveedor_minero?: number | null;
   proveedor_nombre?: string | null;
+  id_cliente?: number | null;
+  cliente_nombre?: string | null;
   id_punto_origen?: number | null;
   punto_origen_direccion?: string | null;
   numero_contacto?: string | null;

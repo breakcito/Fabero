@@ -136,7 +136,7 @@ const DEFINICION_MODULOS: IModuloDefinido[] = [
   {
     slug: "validacion-distribucion",
     carpeta: "validacion y distribucion",
-    nombre: "Validación y Distribución",
+    nombre: "Validación de Datos",
     descripcion: "Evaluar un lote y distribuirlo entre las plantas de destino.",
     icono: IconArrowsExchange,
     videos: [

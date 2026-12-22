@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Grid,
   Paper,
@@ -11,11 +11,13 @@ import {
   Tooltip,
   Loader,
   LoadingOverlay,
+  Skeleton,
   Stack,
 } from "@mantine/core";
 import {
   IconTrash,
   IconPlus,
+  IconPencil,
   IconPrinter,
   IconCalendarTime,
   IconUserPlus,
@@ -30,7 +32,7 @@ import { useTicketIngresoVehiculo } from "../../../../hooks/useTicketIngresoVehi
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { ModalSeleccionTicketIngreso } from "../../../../presentation/utils/modal-seleccion-ticket-ingreso";
 import type { RES_TicketIngresoDisponible } from "../../../../service/responses/ticket-ingreso-vehiculo";
-import { ArchivoCard } from "../../../../presentation/utils/archivo/archivo-card";
+import { ModalDocumentosRecepcion } from "./modal-documentos-recepcion";
 import { RegistroConductor } from "../../../../presentation/utils/registro-conductor";
 import { RegistroVehiculoSimple } from "../../../../presentation/utils/registro-vehiculo-simple";
 import { RegistroTipoVehiculoSimple } from "../../../../presentation/utils/registro-tipo-vehiculo-simple";
@@ -41,15 +43,17 @@ import type { RES_EmpresaTransporte } from "../../../../service/responses/empres
 import type { RES_TipoVehiculo } from "../../../../service/responses/tipo-vehiculo";
 import type { RES_Vehiculo } from "../../../../service/responses/vehiculo";
 import type { RES_Conductor } from "../../../../service/responses/conductor";
-import { RecepcionMineralService } from "../../service/recepcion-mineral.service";
+import { ModalCambiarTipoIngreso } from "./modal-cambiar-tipo-ingreso";
 import type {
   RES_LoteMineral,
   RES_ParticionBalanza,
   RecepcionMineralResponse,
   LoteOParticionEnUnidad,
-  RES_DespachoDisponible,
 } from "../../service/recepcion-mineral.responses";
-import type { DTO_ActualizarTipoIngreso } from "../../service/recepcion-mineral.requests";
+import type {
+  DTO_ActualizarTipoIngreso,
+  DTO_AsignacionLoteCambioTipo,
+} from "../../service/recepcion-mineral.requests";
 
 interface CardProcesoBalanzaProps {
   ru: RecepcionMineralResponse;
@@ -66,12 +70,18 @@ interface CardProcesoBalanzaProps {
     id: number,
     tipoIngreso: DTO_ActualizarTipoIngreso["tipo_ingreso"],
     idDespacho?: number | null,
+    asignacionesLotes?: DTO_AsignacionLoteCambioTipo[],
   ) => Promise<boolean>;
   eliminarLote: (recepcionId: number, loteId: number) => void | Promise<void>;
   printTicketBalanza: (loteId: number) => void;
   printTicketBalanzaParticion: (idParticion: number) => void;
   setActiveLotePesoInicial: (lote: RES_LoteMineral) => void;
   setActiveLotePesoFinal: (lote: RES_LoteMineral) => void;
+  onEditarInfoLote: (lote: RES_LoteMineral) => void;
+  onEditarInfoParticion: (
+    p: RES_ParticionBalanza,
+    lote: RES_LoteMineral,
+  ) => void;
   setActiveParticionPesoInicial: (
     p: RES_ParticionBalanza,
     lote: RES_LoteMineral,
@@ -84,6 +94,9 @@ interface CardProcesoBalanzaProps {
   deletingParticionId: number | null;
   eliminarParticion: (idParticion: number, idLotePadre: number) => void;
   isDragOver: boolean;
+  dragTargetEstado?: "disponible" | "ocupada" | null;
+  loadingItems?: boolean;
+  onRecepcionUpdated?: (actualizada: RecepcionMineralResponse) => void;
   onDragOverRecepcion: (idRecepcion: number) => void;
   onDragLeaveRecepcion: (idRecepcion: number) => void;
   /**
@@ -119,12 +132,17 @@ export const CardProcesoBalanza = ({
   printTicketBalanzaParticion,
   setActiveLotePesoInicial,
   setActiveLotePesoFinal,
+  onEditarInfoLote,
+  onEditarInfoParticion,
   setActiveParticionPesoInicial,
   setActiveParticionPesoFinal,
   cerrarProceso,
   deletingParticionId,
   eliminarParticion,
-
+  isDragOver,
+  dragTargetEstado = null,
+  loadingItems = false,
+  onRecepcionUpdated,
   onDragOverRecepcion,
   onDragLeaveRecepcion,
   getLotesYParticionesDeUnidad,
@@ -162,61 +180,29 @@ export const CardProcesoBalanza = ({
   // El tipo_ingreso puede llegar null desde vigilancia y ser asignado o cambiado desde balanza.
   const [condIng, setCondIng] = useState(ru.tipo_ingreso || "");
   const [savingTipoIngreso, setSavingTipoIngreso] = useState(false);
-  const [despachosDisponibles, setDespachosDisponibles] = useState<
-    RES_DespachoDisponible[]
-  >([]);
-  const [loadingDespachos, setLoadingDespachos] = useState(false);
-  const [idDespachoSel, setIdDespachoSel] = useState<string | null>(
-    ru.id_despacho ? String(ru.id_despacho) : null,
-  );
+  const [tipoPendienteCambio, setTipoPendienteCambio] = useState<
+    DTO_ActualizarTipoIngreso["tipo_ingreso"] | null
+  >(null);
 
-  const cargarDespachosDisponibles = async () => {
-    setLoadingDespachos(true);
-    try {
-      const data = await RecepcionMineralService.get_despachos_disponibles();
-      setDespachosDisponibles(data);
-    } catch (e) {
-      console.error("Error al cargar despachos disponibles", e);
-      notifyError("No se pudieron cargar los despachos disponibles.");
-    } finally {
-      setLoadingDespachos(false);
-    }
-  };
+  useEffect(() => {
+    setCondIng(ru.tipo_ingreso || "");
+  }, [ru.tipo_ingreso]);
 
   const handleCambioTipoIngreso = async (val: string | null) => {
     const nuevo = (val || "") as "" | DTO_ActualizarTipoIngreso["tipo_ingreso"];
-    setCondIng(nuevo);
-    if (!nuevo) return;
+    if (!nuevo || nuevo === (ru.tipo_ingreso || "")) return;
 
-    if (nuevo === "Despacho de Mineral") {
-      setIdDespachoSel(ru.id_despacho ? String(ru.id_despacho) : null);
-      void cargarDespachosDisponibles();
+    // Si ya hay lotes/particiones o se pasa a Despacho de Mineral, abrimos el modal guiado
+    // sin mutar aún el valor seleccionado en la tarjeta.
+    if (totalAMostrar > 0 || nuevo === "Despacho de Mineral") {
+      setTipoPendienteCambio(nuevo);
       return;
     }
 
+    setCondIng(nuevo);
     setSavingTipoIngreso(true);
     try {
       const ok = await actualizarTipoIngreso(ru.id, nuevo, null);
-      if (!ok) {
-        setCondIng(ru.tipo_ingreso || "");
-      }
-    } finally {
-      setSavingTipoIngreso(false);
-    }
-  };
-
-  const handleConfirmarDespacho = async () => {
-    if (!idDespachoSel) {
-      notifyError("Debe seleccionar un despacho disponible.");
-      return;
-    }
-    setSavingTipoIngreso(true);
-    try {
-      const ok = await actualizarTipoIngreso(
-        ru.id,
-        "Despacho de Mineral",
-        Number(idDespachoSel),
-      );
       if (!ok) {
         setCondIng(ru.tipo_ingreso || "");
       }
@@ -464,6 +450,17 @@ export const CardProcesoBalanza = ({
             <Badge variant="light" color="lime" size="md" radius="md">
               {lote.correlativo}
             </Badge>
+            <Tooltip label="Editar información" withArrow>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                radius="sm"
+                size="sm"
+                onClick={() => onEditarInfoLote(lote)}
+              >
+                <IconPencil size={14} />
+              </ActionIcon>
+            </Tooltip>
             <Tooltip label="Imprimir ticket" withArrow>
               <ActionIcon
                 variant="subtle"
@@ -501,6 +498,8 @@ export const CardProcesoBalanza = ({
                 gradient={{ from: "teal", to: "green", deg: 45 }}
                 size="md"
                 radius="sm"
+                style={{ cursor: "pointer" }}
+                onClick={() => setActiveLotePesoInicial(lote)}
               >
                 {formatNumber(lote.peso_inicial!)} Kg
               </Badge>
@@ -525,6 +524,8 @@ export const CardProcesoBalanza = ({
                 gradient={{ from: "teal", to: "green", deg: 45 }}
                 size="md"
                 radius="sm"
+                style={{ cursor: "pointer" }}
+                onClick={() => setActiveLotePesoFinal(lote)}
               >
                 {formatNumber(lote.peso_final!)} Kg
               </Badge>
@@ -594,6 +595,7 @@ export const CardProcesoBalanza = ({
         key={`part-${particion.id}`}
         particion={particion}
         lotePadreVirtual={lotePadreVirtual}
+        onEditarInfo={(part) => onEditarInfoParticion(part, lotePadreVirtual)}
         onPesarInicial={(part) =>
           setActiveParticionPesoInicial(part, lotePadreVirtual)
         }
@@ -606,7 +608,7 @@ export const CardProcesoBalanza = ({
       />
     );
   };
-
+  const fechaObj = new Date(ru.fecha_hora_ingreso);
   return (
     <Paper
       key={ru.id}
@@ -622,8 +624,11 @@ export const CardProcesoBalanza = ({
         });
         if (hasLoteType) {
           e.preventDefault();
-          e.dataTransfer.dropEffect = "move";
-          onDragOverRecepcion(ru.id);
+          e.dataTransfer.dropEffect =
+            dragTargetEstado === "ocupada" ? "none" : "move";
+          if (dragTargetEstado !== "ocupada") {
+            onDragOverRecepcion(ru.id);
+          }
         }
       }}
       onDragLeave={() => {
@@ -650,7 +655,15 @@ export const CardProcesoBalanza = ({
           // Acá solo leemos; el page.tsx ya configuró el listener.
         }
       }}
-      className={`bg-zinc-950/40 shadow-lg flex flex-col gap-2 transition-all `}
+      className={`shadow-lg flex flex-col gap-2 transition-all rounded-md ${
+        dragTargetEstado === "ocupada"
+          ? "bg-zinc-950/40 opacity-35"
+          : dragTargetEstado === "disponible"
+            ? isDragOver
+              ? "bg-emerald-950/25 ring-2 ring-emerald-400"
+              : "bg-indigo-950/20 ring-2 ring-indigo-400/80"
+            : "bg-zinc-950/40"
+      }`}
       pos="relative"
     >
       <LoadingOverlay
@@ -662,7 +675,7 @@ export const CardProcesoBalanza = ({
       {/* Layout 2 columnas */}
       <Grid columns={24} gutter="xs">
         {/* === Columna Izquierda: Datos de la unidad (Condición siempre bloqueada; resto bloqueado si es programación) === */}
-        <Grid.Col span={{ base: 24, md: 7 }}>
+        <Grid.Col span={{ base: 24, md: 8 }}>
           <Paper
             radius="md"
             p="xs"
@@ -675,30 +688,24 @@ export const CardProcesoBalanza = ({
             >
               <Group gap={6} align="center">
                 <div className="w-2 h-2 rounded-full animate-pulse bg-amber-400 shadow-[0_0_6px_#fbbf24]" />
-                <Text size="12px" fw={700} className="text-white font-mono">
+                <Text size="xs" fw={800} c={"teal"}>
                   {placaHeader}
                 </Text>
                 <Tooltip
                   label={
                     tieneDocumentos
-                      ? "Ver documentos de programación"
-                      : "Esta recepción no tiene documentos de programación"
+                      ? "Ver o actualizar documentos de guías"
+                      : "Subir documentos de guías"
                   }
                   withArrow
                 >
                   <ActionIcon
                     variant="subtle"
-                    color="indigo"
+                    color={tieneDocumentos ? "indigo" : "gray"}
                     radius="sm"
                     size="sm"
                     onClick={() => setDocsModalOpen(true)}
-                    disabled={!tieneDocumentos}
-                    className={
-                      tieneDocumentos
-                        ? "text-indigo-300 hover:bg-indigo-500/10"
-                        : "text-zinc-700 opacity-30 cursor-not-allowed"
-                    }
-                    aria-label="Documentos de programación"
+                    aria-label="Documentos"
                   >
                     <IconFileText size={16} />
                   </ActionIcon>
@@ -706,12 +713,12 @@ export const CardProcesoBalanza = ({
                 <Tooltip
                   label={
                     tieneTicket
-                      ? `Ver ticket de ingreso vehicular${
+                      ? `Ver ticket de ingreso ${
                           ru.ticket_correlativo
                             ? ` · ${ru.ticket_correlativo}`
                             : ""
                         }`
-                      : "Esta unidad todavía no tiene ticket de ingreso vehicular"
+                      : "Esta unidad todavía no tiene ticket de ingreso "
                   }
                   withArrow
                 >
@@ -732,7 +739,7 @@ export const CardProcesoBalanza = ({
                     className={
                       tieneTicket
                         ? "text-indigo-300 hover:bg-indigo-500/10"
-                        : "text-zinc-700 opacity-30 cursor-not-allowed"
+                        : "text-zinc-500 cursor-not-allowed"
                     }
                     aria-label="Ticket de ingreso vehicular"
                   >
@@ -740,9 +747,21 @@ export const CardProcesoBalanza = ({
                   </ActionIcon>
                 </Tooltip>
               </Group>
-              <Text size="11px" className="text-white font-mono">
-                {ru.fecha_hora_ingreso}
-              </Text>
+              <Group gap={6} align="end">
+                <Text size="11.5px" c="white" fw={600}>
+                  {fechaObj.toLocaleDateString("es-PE", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "2-digit",
+                  })}
+                </Text>
+                <Text size="11.5px" c="white" fw={500}>
+                  {fechaObj.toLocaleTimeString("es-PE", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </Text>
+              </Group>
             </Group>
             <Grid gutter="xs">
               {/* Tipo de Ingreso (editable en balanza; vigilancia puede dejarlo null) */}
@@ -774,66 +793,6 @@ export const CardProcesoBalanza = ({
                   </Text>
                 )}
               </Grid.Col>
-
-              {condIng === "Despacho de Mineral" && (
-                <Grid.Col span={12}>
-                  <div className="bg-yellow-500/5 border border-yellow-500/30 rounded-lg p-2 space-y-1.5">
-                    <Select
-                      label="Despacho disponible"
-                      placeholder={
-                        loadingDespachos
-                          ? "Cargando..."
-                          : despachosDisponibles.length === 0
-                            ? "Sin despachos disponibles"
-                            : "Seleccione despacho"
-                      }
-                      searchable
-                      size="xs"
-                      radius="lg"
-                      disabled={loadingDespachos || savingTipoIngreso}
-                      rightSection={
-                        loadingDespachos ? <Loader size={14} /> : undefined
-                      }
-                      data={despachosDisponibles.map((d) => ({
-                        value: String(d.id),
-                        label: `${d.correlativo} · ${d.cliente_razon_social ?? "Sin cliente"}`,
-                      }))}
-                      value={idDespachoSel}
-                      onChange={setIdDespachoSel}
-                      comboboxProps={{ withinPortal: true }}
-                      classNames={selectInputClasses}
-                    />
-                    <Group justify="flex-end" gap={4}>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color="gray"
-                        radius="lg"
-                        disabled={savingTipoIngreso}
-                        onClick={() => {
-                          setCondIng(ru.tipo_ingreso || "");
-                          setIdDespachoSel(
-                            ru.id_despacho ? String(ru.id_despacho) : null,
-                          );
-                        }}
-                      >
-                        Cancelar
-                      </Button>
-                      <Button
-                        size="xs"
-                        color="yellow"
-                        radius="lg"
-                        loading={savingTipoIngreso}
-                        disabled={!idDespachoSel || loadingDespachos}
-                        onClick={() => void handleConfirmarDespacho()}
-                        className="text-zinc-950 font-bold"
-                      >
-                        Asignar Despacho
-                      </Button>
-                    </Group>
-                  </div>
-                </Grid.Col>
-              )}
 
               {/* Vehículo (Placa 1) */}
               <Grid.Col span={{ base: 12, sm: 6 }}>
@@ -1075,7 +1034,7 @@ export const CardProcesoBalanza = ({
         </Grid.Col>
 
         {/* === Columna Derecha: Lotes === */}
-        <Grid.Col span={{ base: 24, md: 17 }}>
+        <Grid.Col span={{ base: 24, md: 16 }}>
           <Paper
             radius="md"
             p="xs"
@@ -1085,10 +1044,11 @@ export const CardProcesoBalanza = ({
                 El subtítulo "Proceso de Pesaje y Lotes" vive en el header GLOBAL
                 del panel (en recepcion-mineral.page.tsx), no aquí. */}
             <Group justify="space-between" className="px-1">
-              <Group gap={4}>
+              <Group gap={6} align="center">
                 <Text size="xs" fw={700} c={"blue"} className="uppercase">
                   Lotes ({totalAMostrar})
                 </Text>
+                {loadingItems && <Loader size={12} color="blue" />}
               </Group>
               <Group gap={4}>
                 <Button
@@ -1125,7 +1085,21 @@ export const CardProcesoBalanza = ({
               </Group>
             </Group>
 
-            {itemsAMostrar.length === 0 ? (
+            {itemsAMostrar.length === 0 && loadingItems ? (
+              <Stack
+                align="center"
+                justify="center"
+                gap="xs"
+                flex={1}
+                mih={180}
+                my={4}
+              >
+                <Loader size="sm" color="blue" />
+                <Text size="xs" c="dimmed" fw={500}>
+                  Cargando lotes y particiones...
+                </Text>
+              </Stack>
+            ) : itemsAMostrar.length === 0 ? (
               <div className="flex flex-col items-center justify-center flex-1 min-h-45 my-1 text-center gap-2 border border-dashed border-blue-500/40 rounded-md bg-blue-500/5">
                 <IconCalendarTime size={26} className="text-blue-400" />
                 <Text size="sm" c="blue.3" fw={700}>
@@ -1137,12 +1111,13 @@ export const CardProcesoBalanza = ({
                 </Text>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                 {itemsAMostrar.map((item) =>
                   item.tipo === "LOTE"
                     ? renderLoteCard(item.lote)
                     : renderParticionCard(item.particion),
                 )}
+                {loadingItems && <Skeleton height={96} radius="md" />}
               </div>
             )}
           </Paper>
@@ -1237,52 +1212,14 @@ export const CardProcesoBalanza = ({
         />
       </ModalEstandar>
 
-      {/* Modal: Documentos de programación (guías de la recepción) */}
-      <ModalEstandar
+      {/* Modal: Documentos de programación (ver/subir/actualizar guías de la recepción) */}
+      <ModalDocumentosRecepcion
         opened={docsModalOpen}
-        close={() => setDocsModalOpen(false)}
-        title={`Documentos de programación — ${placaHeader}`}
-        size="lg"
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div className="space-y-2">
-            <Text
-              size="10px"
-              fw={700}
-              className="text-zinc-500 uppercase tracking-widest"
-            >
-              Guía Remitente
-            </Text>
-            {ru.documentos_programacion?.guia_remitente ? (
-              <ArchivoCard
-                archivo={ru.documentos_programacion.guia_remitente}
-              />
-            ) : (
-              <Text size="xs" c="zinc.6" fs="italic">
-                Sin archivo adjunto.
-              </Text>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Text
-              size="10px"
-              fw={700}
-              className="text-zinc-500 uppercase tracking-widest"
-            >
-              Guía Transportista
-            </Text>
-            {ru.documentos_programacion?.guia_transportista ? (
-              <ArchivoCard
-                archivo={ru.documentos_programacion.guia_transportista}
-              />
-            ) : (
-              <Text size="xs" c="zinc.6" fs="italic">
-                Sin archivo adjunto.
-              </Text>
-            )}
-          </div>
-        </div>
-      </ModalEstandar>
+        onClose={() => setDocsModalOpen(false)}
+        placaHeader={placaHeader}
+        ru={ru}
+        onRecepcionUpdated={onRecepcionUpdated}
+      />
 
       {/* Modal: selección del proveedor para el ticket de ingreso vehicular */}
       <ModalSeleccionTicketIngreso
@@ -1299,6 +1236,16 @@ export const CardProcesoBalanza = ({
           ).finally(() => setIdProveedorImprimiendo(null));
           setModalSeleccionTicketOpen(false);
         }}
+      />
+
+      {/* Modal: cambiar tipo de ingreso con reasignación por lote / selección de despacho */}
+      <ModalCambiarTipoIngreso
+        opened={tipoPendienteCambio !== null}
+        onClose={() => setTipoPendienteCambio(null)}
+        ru={ru}
+        tipoDestinoInicial={tipoPendienteCambio ?? "Recepción de Mineral"}
+        itemsUnidad={itemsAMostrar}
+        onConfirm={actualizarTipoIngreso}
       />
     </Paper>
   );

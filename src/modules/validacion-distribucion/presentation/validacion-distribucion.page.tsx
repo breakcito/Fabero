@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActionIcon,
+  Badge,
   Box,
   Button,
   Checkbox,
@@ -38,7 +39,10 @@ import { ParticionesExpandible } from "./components/ParticionesExpandible";
 import { EdicionLoteModal } from "./components/EdicionLoteModal";
 import { CambiarCorrelativoTicketModal } from "./components/CambiarCorrelativoTicketModal";
 import { formatTn, formatDateTime } from "./utils/format-units";
-import { etiquetaCampoFaltante, evaluarLote } from "./utils/evaluador-validacion";
+import {
+  etiquetaCampoFaltante,
+  evaluarLote,
+} from "./utils/evaluador-validacion";
 import { useParticionesLoteStore } from "../../../stores/particiones-lote.store";
 import type { RES_LotePendiente } from "../service/validacion-distribucion.responses";
 import { ValidacionDistribucionService } from "../service/validacion-distribucion.service";
@@ -52,7 +56,7 @@ import { mostrarConfirmacion } from "../../../presentation/utils/modal-confirmac
 type Row = RES_LotePendiente;
 
 export const ValidacionDistribucionPage = () => {
-  useTitlePage("Validación y Distribución", true);
+  useTitlePage("Validación de Datos", true);
 
   const {
     records,
@@ -72,11 +76,14 @@ export const ValidacionDistribucionPage = () => {
   const { notifyError, notifySuccess } = useNotify();
   const { print, prepare } = usePrint();
   const [creatingParticionId, setCreatingParticionId] = useState<number | null>(
-    null
+    null,
   );
   const [printingLoteId, setPrintingLoteId] = useState<number | null>(null);
-  const [loteEditando, setLoteEditando] = useState<RES_LotePendiente | null>(null);
-  const [ticketModalLote, setTicketModalLote] = useState<RES_LotePendiente | null>(null);
+  const [loteEditando, setLoteEditando] = useState<RES_LotePendiente | null>(
+    null,
+  );
+  const [ticketModalLote, setTicketModalLote] =
+    useState<RES_LotePendiente | null>(null);
 
   const handleTicketsReordenados = () => {
     const store = useParticionesLoteStore.getState();
@@ -104,7 +111,7 @@ export const ValidacionDistribucionPage = () => {
   // Flag para evitar que el handler del boton Validar lote se dispare dos
   // veces mientras se hace el fetch del evaluador.
   const [fetchingEvalLoteId, setFetchingEvalLoteId] = useState<number | null>(
-    null
+    null,
   );
 
   // Modal de validacion: lote individual o multiple.
@@ -133,7 +140,9 @@ export const ValidacionDistribucionPage = () => {
   const puedeSeleccionarLote = useMemo(() => {
     return (r: Row): boolean => {
       if (r.lote_esta_validado === true) return false;
-      const cached = useParticionesLoteStore.getState().getCached(r.id_lote_mineral);
+      const cached = useParticionesLoteStore
+        .getState()
+        .getCached(r.id_lote_mineral);
       // Cache no hidratado todavía: deshabilitado hasta que llegue el fetch.
       if (!cached || !cached.data) return false;
       // Delegar al evaluador: un lote con 0 particiones activas es
@@ -177,12 +186,12 @@ export const ValidacionDistribucionPage = () => {
   const todosSeleccionados =
     lotesSeleccionables.length > 0 &&
     lotesSeleccionables.every((r) =>
-      selectedLotes.some((s) => s.id_lote_mineral === r.id_lote_mineral)
+      selectedLotes.some((s) => s.id_lote_mineral === r.id_lote_mineral),
     );
 
   const algunosSeleccionados =
     lotesSeleccionables.some((r) =>
-      selectedLotes.some((s) => s.id_lote_mineral === r.id_lote_mineral)
+      selectedLotes.some((s) => s.id_lote_mineral === r.id_lote_mineral),
     ) && !todosSeleccionados;
 
   const handleToggleSeleccionarTodos = (marcar: boolean) => {
@@ -190,21 +199,22 @@ export const ValidacionDistribucionPage = () => {
       setSelectedLotes((prev) => {
         const prevIds = new Set(prev.map((s) => s.id_lote_mineral));
         const nuevos = lotesSeleccionables.filter(
-          (r) => !prevIds.has(r.id_lote_mineral)
+          (r) => !prevIds.has(r.id_lote_mineral),
         );
         return [...prev, ...nuevos];
       });
     } else {
       const idsSeleccionables = new Set(
-        lotesSeleccionables.map((r) => r.id_lote_mineral)
+        lotesSeleccionables.map((r) => r.id_lote_mineral),
       );
       setSelectedLotes((prev) =>
-        prev.filter((s) => !idsSeleccionables.has(s.id_lote_mineral))
+        prev.filter((s) => !idsSeleccionables.has(s.id_lote_mineral)),
       );
     }
   };
 
-  const hasActiveFilters = !!fechaInicio || !!fechaFin || !!placa || soloExcedente;
+  const hasActiveFilters =
+    !!fechaInicio || !!fechaFin || !!placa || soloExcedente;
 
   const handleLimpiar = () => {
     resetFilters();
@@ -214,12 +224,7 @@ export const ValidacionDistribucionPage = () => {
   };
 
   const closeModalValidacion = () => {
-    setModalValidacion({
-      open: false,
-      modo: "confirmar",
-      titulo: "",
-      context: null,
-    });
+    setModalValidacion((prev) => ({ ...prev, open: false }));
   };
 
   // Click en boton "Validar" de un lote (nivel fila).
@@ -232,9 +237,10 @@ export const ValidacionDistribucionPage = () => {
     if (fetchingEvalLoteId !== null) return;
     setFetchingEvalLoteId(r.id_lote_mineral);
     try {
-      const evalLote = await ValidacionDistribucionService.getEvaluacionValidacionLote(
-        r.id_lote_mineral
-      );
+      const evalLote =
+        await ValidacionDistribucionService.getEvaluacionValidacionLote(
+          r.id_lote_mineral,
+        );
       if (evalLote.lote_cumple) {
         setModalValidacion({
           open: true,
@@ -257,9 +263,9 @@ export const ValidacionDistribucionPage = () => {
             titulo: "Suma de pesos netos del lote",
             campos_faltantes: [
               `Suma particiones = ${evalLote.suma_pesos_netos.toFixed(
-                2
+                2,
               )} · Lote padre = ${evalLote.peso_neto_lote.toFixed(
-                2
+                2,
               )} · Diferencia = ${evalLote.diferencia_suma.toFixed(2)}`,
             ],
           });
@@ -310,7 +316,7 @@ export const ValidacionDistribucionPage = () => {
 
     if (validados.length === 0) {
       notifyError(
-        "Ninguno de los lotes seleccionados cumple los requisitos de validación."
+        "Ninguno de los lotes seleccionados cumple los requisitos de validación.",
       );
       setSelectedLotes([]);
       return;
@@ -328,7 +334,7 @@ export const ValidacionDistribucionPage = () => {
       notifySuccess(
         `${validados.length} lote${validados.length > 1 ? "s" : ""} validado${
           validados.length > 1 ? "s" : ""
-        } correctamente.`
+        } correctamente.`,
       );
       setSelectedLotes([]);
     } else {
@@ -338,9 +344,9 @@ export const ValidacionDistribucionPage = () => {
         titulo: "Resultado de validación múltiple",
         subtitulo: (
           <>
-            Se validaron <b>{validados.length}</b> de {ids.length} lotes.{" "}
-            Los lotes omitidos tienen requisitos pendientes (ver detalle).
-            No se incluyen en la selección múltiple según lo acordado.
+            Se validaron <b>{validados.length}</b> de {ids.length} lotes. Los
+            lotes omitidos tienen requisitos pendientes (ver detalle). No se
+            incluyen en la selección múltiple según lo acordado.
           </>
         ),
         pendientes: items,
@@ -350,19 +356,18 @@ export const ValidacionDistribucionPage = () => {
     }
   };
 
-  const handleConfirmValidacion = () => {
+  const handleConfirmValidacion = async () => {
     const ctx = modalValidacion.context;
     if (!ctx) {
-      // El modal sin context (resumen multi-lotes) solo se cierra.
       closeModalValidacion();
       return;
     }
 
     if (ctx.tipo === "lote") {
-      // Cierre optimista: el modal desaparece de inmediato, el toast de
-      // exito/error lo dispara el hook useLotesPendientes.validarLote.
-      closeModalValidacion();
-      void validarLote(ctx.idLote);
+      const ok = await validarLote(ctx.idLote);
+      if (ok) {
+        closeModalValidacion();
+      }
     }
   };
 
@@ -381,12 +386,10 @@ export const ValidacionDistribucionPage = () => {
       const idSucursal =
         useUIStore.getState().sucursal_elegida?.id_sucursal ?? null;
       const payload: DTO_CrearParticion =
-        idSucursal !== null
-          ? { recepcion: { id_sucursal: idSucursal } }
-          : {};
+        idSucursal !== null ? { recepcion: { id_sucursal: idSucursal } } : {};
       const creadas = await ValidacionDistribucionService.crearParticion(
         idLote,
-        payload
+        payload,
       );
       if (creadas.length === 0) {
         notifyError("No se pudo crear la partición.");
@@ -412,7 +415,7 @@ export const ValidacionDistribucionPage = () => {
       notifySuccess(
         creadas.length > 1
           ? `${creadas.length} particiones creadas correctamente.`
-          : "Partición creada correctamente."
+          : "Partición creada correctamente.",
       );
     } catch {
       notifyError("No se pudo crear la partición.");
@@ -428,20 +431,17 @@ export const ValidacionDistribucionPage = () => {
         await ValidacionDistribucionService.getTicketBalanzaLote(idLote);
       const targetId = `ticket-balanza-lote-${idLote}`;
       prepare(targetId);
-      print(
-        <TicketBalanzaPdf data={ticketData} />,
-        {
-          documentTitle: `Ticket Balanza ${ticketData.correlativo || idLote}`,
-          target: targetId,
-        }
-      );
+      print(<TicketBalanzaPdf data={ticketData} />, {
+        documentTitle: `Ticket Balanza ${ticketData.correlativo || idLote}`,
+        target: targetId,
+      });
     } catch (e) {
       const axiosLike = e as { response?: { data?: { message?: string } } };
       notifyError(
         axiosLike.response?.data?.message ??
           (e instanceof Error && e.message
             ? e.message
-            : "No se pudo obtener la información para el ticket de balanza.")
+            : "No se pudo obtener la información para el ticket de balanza."),
       );
     } finally {
       setPrintingLoteId(null);
@@ -451,7 +451,8 @@ export const ValidacionDistribucionPage = () => {
   const fieldClasses = {
     input:
       "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all h-[38px]",
-    label: "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
+    label:
+      "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
     section: "text-zinc-500 transition-colors",
   };
 
@@ -526,7 +527,9 @@ export const ValidacionDistribucionPage = () => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0 pb-0.5">
-            {hasActiveFilters && <LimpiarFiltrosButton onClick={handleLimpiar} />}
+            {hasActiveFilters && (
+              <LimpiarFiltrosButton onClick={handleLimpiar} />
+            )}
             <RefreshButton
               onClick={() => void cargar()}
               loading={loading}
@@ -560,8 +563,8 @@ export const ValidacionDistribucionPage = () => {
                       lotesSeleccionables.length === 0
                         ? "No hay lotes listos para validar"
                         : todosSeleccionados
-                        ? "Desmarcar todos"
-                        : "Marcar todos los lotes listos para validar"
+                          ? "Desmarcar todos"
+                          : "Marcar todos los lotes listos para validar"
                     }
                     position="top"
                     withArrow
@@ -615,7 +618,7 @@ export const ValidacionDistribucionPage = () => {
                     >
                       <Checkbox
                         checked={selectedLotes.some(
-                          (s) => s.id_lote_mineral === r.id_lote_mineral
+                          (s) => s.id_lote_mineral === r.id_lote_mineral,
                         )}
                         disabled={!puede}
                         onChange={(e) => {
@@ -624,8 +627,9 @@ export const ValidacionDistribucionPage = () => {
                             checked
                               ? [...prev, r]
                               : prev.filter(
-                                  (s) => s.id_lote_mineral !== r.id_lote_mineral
-                                )
+                                  (s) =>
+                                    s.id_lote_mineral !== r.id_lote_mineral,
+                                ),
                           );
                         }}
                       />
@@ -635,8 +639,78 @@ export const ValidacionDistribucionPage = () => {
               },
             },
             {
+              accessor: "vehiculo_placa",
+              title: "Vehículo",
+              textAlign: "center",
+              width: 140,
+              render: (r: Row) => (
+                <Stack gap={8}>
+                  <Group gap={4} justify="center" wrap="nowrap">
+                    <Text size="xs" fw={600} component="span">
+                      1ra:
+                    </Text>
+                    <Badge size="sm" variant="filled">
+                      {r.vehiculo_placa || "-"}
+                    </Badge>
+                  </Group>
+                  <Group gap={4} justify="center" wrap="nowrap">
+                    <Text size="xs" fw={500} component="span">
+                      2da:
+                    </Text>
+                    <Badge size="sm" variant="light" c={"lime"}>
+                      {r.vehiculo_carreta_placa || "-"}
+                    </Badge>
+                  </Group>
+                </Stack>
+              ),
+            },
+
+            {
+              accessor: "punto_origen_direccion",
+              title: "Punto de origen",
+              textAlign: "left",
+              width: 230,
+              render: (r: Row) => (
+                <Text size="xs">{r.punto_origen_direccion || "-"}</Text>
+              ),
+            },
+            {
+              accessor: "vehiculo_capacidad",
+              title: "Capacidad",
+              width: 150,
+              textAlign: "center",
+              render: (r: Row) => {
+                const hasCapacity =
+                  r.vehiculo_capacidad != null && r.vehiculo_capacidad > 0;
+                const showExcedente =
+                  hasCapacity && r.excedente != null && r.excedente > 0;
+
+                if (!hasCapacity) {
+                  return (
+                    <span className="text-xs  text-zinc-400 font-medium italic">
+                      Sin capacidad registrada
+                    </span>
+                  );
+                }
+
+                return (
+                  <div className="flex flex-col items-center">
+                    <span className="text-sm">
+                      {formatTn(r.vehiculo_capacidad)}
+                    </span>
+                    {showExcedente && (
+                      <span className="text-xs text-red-400 mt-0.5">
+                        +{formatTn(r.excedente)} excedente
+                      </span>
+                    )}
+                  </div>
+                );
+              },
+            },
+            {
               accessor: "lote_correlativo",
               title: "Lote",
+              width: 120,
               textAlign: "center",
               render: (r: Row) => {
                 const bloqueadoVal =
@@ -644,9 +718,7 @@ export const ValidacionDistribucionPage = () => {
                   r.tiene_valorizacion_viva === true;
                 return (
                   <Group gap={4} wrap="nowrap" justify="center" align="center">
-                    <span className="font-semibold font-mono text-sm">
-                      {r.lote_correlativo}
-                    </span>
+                    <Badge size="sm" color="lime" variant="outline">{r.lote_correlativo}</Badge>
                     {bloqueadoVal && (
                       <Tooltip
                         label={
@@ -664,33 +736,17 @@ export const ValidacionDistribucionPage = () => {
               },
             },
             {
-              accessor: "punto_origen_direccion",
-              title: "Punto de origen",
-              textAlign: "center",
-              render: (r: Row) =>
-                r.punto_origen_direccion ? (
-                  <Tooltip label={r.punto_origen_direccion} withArrow multiline maw={260}>
-                    <Text size="xs" lineClamp={1} maw={180} mx="auto">
-                      {r.punto_origen_direccion}
-                    </Text>
-                  </Tooltip>
-                ) : (
-                  <Text size="xs" c="dimmed">
-                    —
-                  </Text>
-                ),
-            },
-            {
               accessor: "ticket_correlativo",
               title: "Ticket",
+              width: 150,
               textAlign: "center",
               render: (r: Row) => {
                 const bloqueadoVal =
                   r.esta_valorizado === true ||
                   r.tiene_valorizacion_viva === true;
                 return (
-                  <Group gap={4} wrap="nowrap" justify="center" align="center">
-                    <Text size="xs" ff="monospace">
+                  <Group gap={8} justify="center" align="center">
+                    <Text size="xs" fw={700}>
                       {r.ticket_correlativo ?? "—"}
                     </Text>
                     {r.ticket_correlativo && (
@@ -699,30 +755,30 @@ export const ValidacionDistribucionPage = () => {
                           <ActionIcon
                             variant="subtle"
                             color="teal"
-                            size="xs"
+                            size="sm"
                             loading={printingLoteId === r.id_lote_mineral}
                             onClick={() =>
                               void handlePrintTicketLote(r.id_lote_mineral)
                             }
                           >
-                            <IconPrinter size={13} />
+                            <IconPrinter size={16} />
                           </ActionIcon>
                         </Tooltip>
                         <Tooltip
                           label={
                             bloqueadoVal
-                              ? "Lote valorizado o con propuesta viva: no se puede cambiar el correlativo"
+                              ? "Lote valorizado o con propuesta: no se puede cambiar el correlativo"
                               : "Cambiar correlativo de ticket"
                           }
                           withArrow
                         >
                           <ActionIcon
                             variant="subtle"
-                            color="indigo"
-                            size="xs"
+                            color="red"
+                            size="sm"
                             disabled={bloqueadoVal}
                             onClick={() => setTicketModalLote(r)}
-                            aria-label="Cambiar correlativo de ticket"
+                            aria-label="Cambiar código de ticket"
                           >
                             <IconArrowsSort size={13} />
                           </ActionIcon>
@@ -733,45 +789,7 @@ export const ValidacionDistribucionPage = () => {
                 );
               },
             },
-            {
-              accessor: "vehiculo_placa",
-              title: "Vehículo",
-              textAlign: "center",
-              render: (r: Row) =>
-                r.vehiculo_placa ? (
-                  <span className="font-mono text-sm">{r.vehiculo_placa}</span>
-                ) : (
-                  <span className="text-xs text-zinc-600 italic">—</span>
-                ),
-            },
-            {
-              accessor: "vehiculo_capacidad",
-              title: "Capacidad",
-              textAlign: "center",
-              render: (r: Row) => {
-                const hasCapacity =
-                  r.vehiculo_capacidad != null && r.vehiculo_capacidad > 0;
-                const showExcedente =
-                  hasCapacity && r.excedente != null && r.excedente > 0;
 
-                if (!hasCapacity) {
-                  return <span className="text-xs text-zinc-500">—</span>;
-                }
-
-                return (
-                  <div className="flex flex-col items-center">
-                    <span className="text-sm">
-                      {formatTn(r.vehiculo_capacidad)}
-                    </span>
-                    {showExcedente && (
-                      <span className="text-xs text-red-400 mt-0.5">
-                        +{formatTn(r.excedente)} excedente
-                      </span>
-                    )}
-                  </div>
-                );
-              },
-            },
             {
               accessor: "lote_peso_inicial",
               title: "Peso inicial",
@@ -812,8 +830,7 @@ export const ValidacionDistribucionPage = () => {
                   r.esta_valorizado === true ||
                   r.tiene_valorizacion_viva === true;
                 const isValidating = validatingIds[r.id_lote_mineral] === true;
-                const isFetchingEval =
-                  fetchingEvalLoteId === r.id_lote_mineral;
+                const isFetchingEval = fetchingEvalLoteId === r.id_lote_mineral;
                 const isBusy = isValidating || isFetchingEval;
                 // Evalua requisitos con el mismo criterio que las particiones:
                 // lee el cache de particiones (hidratado por prefetch o autoguardado).
@@ -840,7 +857,9 @@ export const ValidacionDistribucionPage = () => {
                   <Group gap={6} wrap="nowrap" justify="center">
                     <Tooltip label={tooltip} withArrow>
                       <ActionIcon
-                        variant={isValidated || cumpleRequisitos ? "light" : "outline"}
+                        variant={
+                          isValidated || cumpleRequisitos ? "light" : "outline"
+                        }
                         color={color}
                         size="md"
                         radius="md"
@@ -874,7 +893,12 @@ export const ValidacionDistribucionPage = () => {
                         <IconPencil size={16} />
                       </ActionIcon>
                     </Tooltip>
-                    <Menu position="bottom-end" withArrow shadow="md" width={200}>
+                    <Menu
+                      position="bottom-end"
+                      withArrow
+                      shadow="md"
+                      width={200}
+                    >
                       <Menu.Target>
                         <ActionIcon
                           variant="subtle"
@@ -911,22 +935,24 @@ export const ValidacionDistribucionPage = () => {
                         )}
                         <Menu.Item
                           leftSection={<IconColumnInsertRight size={14} />}
-                          disabled={r.lote_esta_validado === true || bloqueadoVal}
+                          disabled={
+                            r.lote_esta_validado === true || bloqueadoVal
+                          }
                           onClick={() =>
                             mostrarConfirmacion({
                               title: "Crear nueva partición",
                               message: (
                                 <>
                                   ¿Está seguro de crear una nueva partición para
-                                  el lote{" "}
-                                  <strong>{r.lote_correlativo}</strong>? Esta
-                                  acción no se puede deshacer.
+                                  el lote <strong>{r.lote_correlativo}</strong>?
+                                  Esta acción no se puede deshacer.
                                 </>
                               ),
                               confirmLabel: "Sí, crear",
                               cancelLabel: "Cancelar",
                               tipo: "info",
-                              onConfirm: () => handleCrearParticion(r.id_lote_mineral),
+                              onConfirm: () =>
+                                handleCrearParticion(r.id_lote_mineral),
                             })
                           }
                         >
@@ -953,7 +979,8 @@ export const ValidacionDistribucionPage = () => {
             flex items-center gap-3 animate-fadeIn"
         >
           <Text size="sm" c="zinc.2" fw={500}>
-            {selectedLotes.length} lote{selectedLotes.length > 1 ? "s" : ""} seleccionado
+            {selectedLotes.length} lote{selectedLotes.length > 1 ? "s" : ""}{" "}
+            seleccionado
             {selectedLotes.length > 1 ? "s" : ""}
           </Text>
           <Button
@@ -978,23 +1005,21 @@ export const ValidacionDistribucionPage = () => {
         </Paper>
       )}
 
-      {modalValidacion.context && (
-        <ModalValidacion
-          opened={modalValidacion.open}
-          onClose={closeModalValidacion}
-          modo={modalValidacion.modo}
-          titulo={modalValidacion.titulo}
-          subtitulo={modalValidacion.subtitulo}
-          pendientesTextoLibre={modalValidacion.pendientesTextoLibre}
-          pendientes={modalValidacion.pendientes}
-          confirmLabel={
-            modalValidacion.context.tipo === "lote"
-              ? "Validar lote"
-              : "Confirmar validación"
-          }
-          onConfirm={() => void handleConfirmValidacion()}
-        />
-      )}
+      <ModalValidacion
+        opened={modalValidacion.open}
+        onClose={closeModalValidacion}
+        modo={modalValidacion.modo}
+        titulo={modalValidacion.titulo}
+        subtitulo={modalValidacion.subtitulo}
+        pendientesTextoLibre={modalValidacion.pendientesTextoLibre}
+        pendientes={modalValidacion.pendientes}
+        confirmLabel={
+          modalValidacion.context?.tipo === "lote"
+            ? "Validar lote"
+            : "Confirmar validación"
+        }
+        onConfirm={handleConfirmValidacion}
+      />
 
       {loteEditando && (
         <EdicionLoteModal

@@ -143,7 +143,7 @@ export const RegistroPuntoOrigenForm = ({
         radius="lg"
         disabled={saving || loadingDepartamentos}
         rightSection={loadingDepartamentos ? <Loader size={14} /> : undefined}
-        comboboxProps={{ withinPortal: true }}
+        comboboxProps={{ withinPortal: true, zIndex: 1300 }}
         classNames={fieldClasses}
         data={departamentos.map((d) => ({ value: String(d.id), label: d.nombre }))}
         value={idDepartamento > 0 ? String(idDepartamento) : null}
@@ -166,7 +166,7 @@ export const RegistroPuntoOrigenForm = ({
         radius="lg"
         disabled={saving || idDepartamento <= 0 || loadingProvincias}
         rightSection={loadingProvincias ? <Loader size={14} /> : undefined}
-        comboboxProps={{ withinPortal: true }}
+        comboboxProps={{ withinPortal: true, zIndex: 1300 }}
         classNames={fieldClasses}
         data={provincias.map((p) => ({ value: String(p.id), label: p.nombre }))}
         value={idProvincia > 0 ? String(idProvincia) : null}
@@ -189,7 +189,7 @@ export const RegistroPuntoOrigenForm = ({
         radius="lg"
         disabled={saving || idProvincia <= 0 || loadingDistritos}
         rightSection={loadingDistritos ? <Loader size={14} /> : undefined}
-        comboboxProps={{ withinPortal: true }}
+        comboboxProps={{ withinPortal: true, zIndex: 1300 }}
         classNames={fieldClasses}
         data={distritos.map((d) => ({ value: String(d.id), label: d.nombre }))}
         value={idDistrito > 0 ? String(idDistrito) : null}

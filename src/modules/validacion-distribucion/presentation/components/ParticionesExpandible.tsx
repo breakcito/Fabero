@@ -142,16 +142,16 @@ export const ParticionesExpandible = ({ lote, onTicketReordenado }: Props) => {
     }
   };
 
-  const handleConfirmarValidacion = () => {
+  const handleConfirmarValidacion = async () => {
     if (!modalValidacion.particion) return;
-    // Cierre optimista: el modal desaparece de inmediato, el toast de
-    // exito/error lo dispara el hook useParticionesLote.validarParticion.
-    setModalValidacion({ open: false, modo: "confirmar", particion: null });
-    void hooks.validarParticion(modalValidacion.particion.id);
+    const ok = await hooks.validarParticion(modalValidacion.particion.id);
+    if (ok) {
+      setModalValidacion((prev) => ({ ...prev, open: false }));
+    }
   };
 
   const handleCloseModalValidacion = () => {
-    setModalValidacion({ open: false, modo: "confirmar", particion: null });
+    setModalValidacion((prev) => ({ ...prev, open: false }));
   };
 
   const pendientesDelModal = useMemo(() => {
@@ -542,6 +542,7 @@ export const ParticionesExpandible = ({ lote, onTicketReordenado }: Props) => {
           tipo="particion"
           idEntidad={ticketModal.particion.id}
           etiquetaEntidad={`partición ${ticketModal.particion.correlativo}`}
+          ticketIdActual={ticketModal.particion.id_ticket_balanza}
           ticketCorrelativoActual={ticketModal.particion.ticket_correlativo}
           ticketNumeroActual={ticketModal.particion.ticket_numero_correlativo}
           onChanged={() => {
@@ -637,20 +638,18 @@ export const ParticionesExpandible = ({ lote, onTicketReordenado }: Props) => {
         </ModalEstandar>
       )}
 
-      {modalValidacion.particion && (
-        <ModalValidacion
-          opened={modalValidacion.open}
-          onClose={handleCloseModalValidacion}
-          modo={modalValidacion.modo}
-          subtitulo={
-            modalValidacion.modo === "confirmar"
-              ? `Se marcará la partición ${modalValidacion.particion.particion} (${modalValidacion.particion.correlativo}) como validada. Esta acción no se puede revertir desde este módulo.`
-              : undefined
-          }
-          pendientes={pendientesDelModal}
-          onConfirm={() => void handleConfirmarValidacion()}
-        />
-      )}
+      <ModalValidacion
+        opened={modalValidacion.open}
+        onClose={handleCloseModalValidacion}
+        modo={modalValidacion.modo}
+        subtitulo={
+          modalValidacion.modo === "confirmar" && modalValidacion.particion
+            ? `Se marcará la partición ${modalValidacion.particion.particion} (${modalValidacion.particion.correlativo}) como validada. Esta acción no se puede revertir desde este módulo.`
+            : undefined
+        }
+        pendientes={pendientesDelModal}
+        onConfirm={handleConfirmarValidacion}
+      />
     </Stack>
   );
 };

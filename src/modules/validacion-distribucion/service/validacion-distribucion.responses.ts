@@ -54,30 +54,29 @@ export interface RES_PuntoOrigen {
   estado: string | null;
 }
 
-export interface RES_BloqueoTicket {
+export interface RES_UsoTicket {
   id_ticket_balanza: number;
-  ticket_correlativo: string;
   tipo: string;
   codigo: string;
-  motivo: string;
 }
 
-export interface RES_TicketReordenado {
-  id_ticket_balanza: number;
-  correlativo_anterior: string;
-  correlativo_nuevo: string;
-  numero_anterior: number;
-  numero_nuevo: number;
-  es_origen: boolean;
+export interface RES_DisponibilidadTicket {
+  correlativo: string;
+  en_uso: boolean;
+  usos: RES_UsoTicket[];
+  siguiente_disponible: number;
 }
 
 export interface RES_CambioCorrelativoTicket {
-  prefijo: string;
+  id_ticket_anterior: number;
+  id_ticket_nuevo: number;
   correlativo_anterior: string;
   correlativo_nuevo: string;
-  numero_anterior: number;
+  numero_anterior: number | null;
   numero_nuevo: number;
-  reordenados: RES_TicketReordenado[];
+  fecha_nueva: string;
+  sin_cambios: boolean;
+  duplicados: RES_UsoTicket[];
 }
 
 export interface RES_ValidarLote {

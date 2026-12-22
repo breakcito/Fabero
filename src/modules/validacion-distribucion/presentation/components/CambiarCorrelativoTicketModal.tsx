@@ -3,26 +3,30 @@ import {
   Alert,
   Badge,
   Button,
+  Grid,
   Group,
   List,
+  Loader,
   NumberInput,
   Stack,
-  Table,
   Text,
+  TextInput,
   Textarea,
 } from "@mantine/core";
 import {
   IconAlertCircle,
   IconAlertTriangle,
-  IconArrowsSort,
+  IconArrowRight,
   IconCircleCheck,
+  IconInfoCircle,
+  IconTicket,
 } from "@tabler/icons-react";
 import { z } from "zod";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { ValidacionDistribucionService } from "../../service/validacion-distribucion.service";
 import type {
-  RES_BloqueoTicket,
   RES_CambioCorrelativoTicket,
+  RES_DisponibilidadTicket,
 } from "../../service/validacion-distribucion.responses";
 import { useNotify } from "../../../../hooks/useNotify";
 
@@ -32,12 +36,16 @@ interface Props {
   tipo: "lote" | "particion";
   idEntidad: number;
   etiquetaEntidad: string;
+  ticketIdActual?: number | null;
   ticketCorrelativoActual: string;
   ticketNumeroActual?: number | null;
   onChanged: () => void;
 }
 
 const Schema = z.object({
+  fecha: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Selecciona una fecha válida."),
   nuevo_numero_correlativo: z
     .number({ message: "Ingresa un número entero válido." })
     .int("Debe ser un número entero.")
@@ -45,17 +53,43 @@ const Schema = z.object({
   motivo: z.string().max(500, "Máximo 500 caracteres."),
 });
 
-const parsearCorrelativo = (correlativo: string): { prefijo: string; numero: number | null } => {
+const hoyIsoLocal = (): string => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
+const parsearCorrelativo = (
+  correlativo: string,
+): { fecha: string; numero: number | null } => {
+  const match = /^(\d{2})(\d{2})(\d{2})-(\d+)$/.exec(correlativo.trim());
+  if (match) {
+    const [, dd, mm, yy, num] = match;
+    const dia = Number(dd);
+    const mes = Number(mm);
+    if (dia >= 1 && dia <= 31 && mes >= 1 && mes <= 12) {
+      return {
+        fecha: `20${yy}-${mm}-${dd}`,
+        numero: Number(num),
+      };
+    }
+  }
+
   const idx = correlativo.lastIndexOf("-");
-  if (idx <= 0) {
-    return { prefijo: "", numero: null };
-  }
-  const prefijo = correlativo.slice(0, idx);
-  const sufijo = correlativo.slice(idx + 1);
-  if (!/^\d+$/.test(sufijo)) {
-    return { prefijo, numero: null };
-  }
-  return { prefijo, numero: Number(sufijo) };
+  const sufijo = idx >= 0 ? correlativo.slice(idx + 1) : "";
+  return {
+    fecha: hoyIsoLocal(),
+    numero: /^\d+$/.test(sufijo) ? Number(sufijo) : null,
+  };
+};
+
+const formatearPrefijoDmy = (fechaIso: string): string | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaIso);
+  if (!match) return null;
+  const [, yyyy, mm, dd] = match;
+  return `${dd}${mm}${yyyy.slice(-2)}`;
 };
 
 export const CambiarCorrelativoTicketModal = ({
@@ -64,6 +98,7 @@ export const CambiarCorrelativoTicketModal = ({
   tipo,
   idEntidad,
   etiquetaEntidad,
+  ticketIdActual,
   ticketCorrelativoActual,
   ticketNumeroActual,
   onChanged,
@@ -71,45 +106,92 @@ export const CambiarCorrelativoTicketModal = ({
   const { notifySuccess, notifyError } = useNotify();
   const parsedActual = useMemo(
     () => parsearCorrelativo(ticketCorrelativoActual),
-    [ticketCorrelativoActual]
+    [ticketCorrelativoActual],
   );
 
+  const [fecha, setFecha] = useState<string>(parsedActual.fecha);
   const [nuevoNumero, setNuevoNumero] = useState<number | string>(
-    ticketNumeroActual ?? parsedActual.numero ?? ""
+    ticketNumeroActual ?? parsedActual.numero ?? "",
   );
   const [motivo, setMotivo] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const [verificando, setVerificando] = useState(false);
+  const [disponibilidad, setDisponibilidad] =
+    useState<RES_DisponibilidadTicket | null>(null);
+
   const [resultado, setResultado] =
     useState<RES_CambioCorrelativoTicket | null>(null);
-  const [errorDetalle, setErrorDetalle] = useState<{
-    message: string;
-    bloqueos: RES_BloqueoTicket[];
-  } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!opened) return;
+    setFecha(parsedActual.fecha);
     setNuevoNumero(ticketNumeroActual ?? parsedActual.numero ?? "");
     setMotivo("");
     setFieldError(null);
+    setDisponibilidad(null);
     setResultado(null);
-    setErrorDetalle(null);
-  }, [opened, ticketCorrelativoActual, ticketNumeroActual, parsedActual.numero]);
+    setErrorMsg(null);
+  }, [
+    opened,
+    ticketCorrelativoActual,
+    ticketNumeroActual,
+    parsedActual.fecha,
+    parsedActual.numero,
+  ]);
 
-  const nuevoCorrelativoPreview = useMemo(() => {
-    if (!parsedActual.prefijo) return null;
+  const numeroValido = useMemo(() => {
     const n =
       typeof nuevoNumero === "number"
         ? nuevoNumero
         : Number.parseInt(String(nuevoNumero), 10);
-    if (!Number.isInteger(n) || n < 1) return null;
-    return `${parsedActual.prefijo}-${n}`;
-  }, [parsedActual.prefijo, nuevoNumero]);
+    return Number.isInteger(n) && n >= 1 ? n : null;
+  }, [nuevoNumero]);
+
+  const nuevoCorrelativoPreview = useMemo(() => {
+    const prefijo = formatearPrefijoDmy(fecha);
+    if (!prefijo || numeroValido === null) return null;
+    return `${prefijo}-${numeroValido}`;
+  }, [fecha, numeroValido]);
+
+  useEffect(() => {
+    if (!opened || resultado) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || numeroValido === null) {
+      setDisponibilidad(null);
+      setVerificando(false);
+      return;
+    }
+
+    let cancelado = false;
+    setVerificando(true);
+    const timer = setTimeout(() => {
+      void ValidacionDistribucionService.verificarDisponibilidadTicket({
+        fecha,
+        numero_correlativo: numeroValido,
+        excluir_ticket_id: ticketIdActual ?? null,
+      })
+        .then((res) => {
+          if (!cancelado) setDisponibilidad(res);
+        })
+        .catch(() => {
+          if (!cancelado) setDisponibilidad(null);
+        })
+        .finally(() => {
+          if (!cancelado) setVerificando(false);
+        });
+    }, 300);
+
+    return () => {
+      cancelado = true;
+      clearTimeout(timer);
+    };
+  }, [opened, resultado, fecha, numeroValido, ticketIdActual]);
 
   const handleSubmit = async () => {
     setFieldError(null);
-    setErrorDetalle(null);
+    setErrorMsg(null);
 
     const numeroParseado =
       typeof nuevoNumero === "number"
@@ -117,6 +199,7 @@ export const CambiarCorrelativoTicketModal = ({
         : Number(String(nuevoNumero).trim());
 
     const validation = Schema.safeParse({
+      fecha,
       nuevo_numero_correlativo: Number.isNaN(numeroParseado)
         ? undefined
         : numeroParseado,
@@ -125,7 +208,7 @@ export const CambiarCorrelativoTicketModal = ({
 
     if (!validation.success) {
       setFieldError(
-        validation.error.issues[0]?.message ?? "Verifica el número ingresado."
+        validation.error.issues[0]?.message ?? "Verifica los datos ingresados.",
       );
       return;
     }
@@ -133,6 +216,7 @@ export const CambiarCorrelativoTicketModal = ({
     setSubmitting(true);
     try {
       const payload = {
+        fecha: validation.data.fecha,
         nuevo_numero_correlativo: validation.data.nuevo_numero_correlativo,
         motivo: validation.data.motivo.trim() || null,
       };
@@ -140,34 +224,28 @@ export const CambiarCorrelativoTicketModal = ({
         tipo === "lote"
           ? await ValidacionDistribucionService.cambiarCorrelativoTicketLote(
               idEntidad,
-              payload
+              payload,
             )
           : await ValidacionDistribucionService.cambiarCorrelativoTicketParticion(
               idEntidad,
-              payload
+              payload,
             );
 
       setResultado(resp);
       notifySuccess(
-        `Correlativo actualizado: ${resp.correlativo_anterior} → ${resp.correlativo_nuevo}.`
+        resp.sin_cambios
+          ? `El ticket ya tiene el código ${resp.correlativo_nuevo}.`
+          : `Ticket actualizado: ${resp.correlativo_anterior} (anulado) → ${resp.correlativo_nuevo}.`,
       );
       onChanged();
     } catch (err: unknown) {
       const axiosErr = err as {
-        response?: {
-          data?: {
-            message?: string;
-            errors?: { bloqueos?: RES_BloqueoTicket[] } | null;
-          };
-        };
+        response?: { data?: { message?: string } };
       };
       const msg =
         axiosErr?.response?.data?.message ??
-        "No se pudo reordenar el correlativo del ticket.";
-      const bloqueos = Array.isArray(axiosErr?.response?.data?.errors?.bloqueos)
-        ? (axiosErr.response?.data?.errors?.bloqueos ?? [])
-        : [];
-      setErrorDetalle({ message: msg, bloqueos });
+        "No se pudo actualizar el ticket de balanza.";
+      setErrorMsg(msg);
       notifyError(msg);
     } finally {
       setSubmitting(false);
@@ -178,16 +256,16 @@ export const CambiarCorrelativoTicketModal = ({
     <ModalEstandar
       opened={opened}
       close={onClose}
-      title={`Cambiar correlativo de ticket (${etiquetaEntidad})`}
+      title={`Cambiar ticket de balanza (${etiquetaEntidad})`}
       size="md"
       validateClose={!resultado}
     >
       <Stack gap="sm">
         <Group justify="space-between" align="center">
           <Text size="xs" c="dimmed">
-            Correlativo actual:
+            Ticket actual:
           </Text>
-          <Badge variant="light" color="indigo" size="md" ff="monospace">
+          <Badge variant="light" color="lime" size="md">
             {ticketCorrelativoActual}
           </Badge>
         </Group>
@@ -195,43 +273,109 @@ export const CambiarCorrelativoTicketModal = ({
         {!resultado ? (
           <>
             <Alert
-              color="yellow"
+              color="blue"
               variant="light"
-              icon={<IconAlertTriangle size={16} />}
-              title="Reordenamiento automático"
+              icon={<IconInfoCircle size={16} />}
             >
-              Al cambiar el número correlativo del mismo prefijo, el sistema
-              desplazará automáticamente los demás tickets del rango afectado
-              (+1 o -1) en una transacción atómica. Si alguno pertenece a un
-              lote o despacho valorizado, la operación se cancelará.
+              El ticket anterior quedará <b>anulado</b> para auditoría y se
+              emitirá uno nuevo con la fecha y número que elijas, sin alterar
+              otros tickets.
             </Alert>
 
-            <NumberInput
-              label="Nuevo número correlativo"
-              description={
-                nuevoCorrelativoPreview
-                  ? `Correlativo resultante: ${nuevoCorrelativoPreview}`
-                  : "Ingresa un número entero mayor o igual a 1"
-              }
-              placeholder="Ej. 3"
-              value={nuevoNumero}
-              onChange={(val) => {
-                setNuevoNumero(val);
-                if (fieldError) setFieldError(null);
-              }}
-              min={1}
-              allowDecimal={false}
-              allowNegative={false}
-              hideControls
-              error={fieldError}
-              size="xs"
-              radius="lg"
-              disabled={submitting}
-            />
+            <Grid gutter="xs">
+              <Grid.Col span={{ base: 12, sm: 7 }}>
+                <TextInput
+                  type="date"
+                  label="Fecha del ticket"
+                  value={fecha}
+                  onChange={(e) => {
+                    setFecha(e.currentTarget.value);
+                    if (fieldError) setFieldError(null);
+                  }}
+                  size="xs"
+                  radius="lg"
+                  disabled={submitting}
+                />
+              </Grid.Col>
+              <Grid.Col span={{ base: 12, sm: 5 }}>
+                <NumberInput
+                  label="Número"
+                  placeholder="Ej. 9"
+                  value={nuevoNumero}
+                  onChange={(val) => {
+                    setNuevoNumero(val);
+                    if (fieldError) setFieldError(null);
+                  }}
+                  min={1}
+                  allowDecimal={false}
+                  allowNegative={false}
+                  hideControls
+                  size="xs"
+                  radius="lg"
+                  disabled={submitting}
+                />
+              </Grid.Col>
+            </Grid>
+
+            <Group justify="space-between" align="center" wrap="wrap" gap="xs">
+              <Group gap="xs" align="center">
+                <Text size="xs" c="dimmed">
+                  Nuevo código:
+                </Text>
+                <Badge variant="filled" color="indigo" size="sm">
+                  {nuevoCorrelativoPreview ?? "—"}
+                </Badge>
+                {verificando && <Loader size={12} />}
+              </Group>
+
+              {disponibilidad &&
+                disponibilidad.siguiente_disponible !== numeroValido && (
+                  <Button
+                    variant="subtle"
+                    color="indigo"
+                    size="compact-xs"
+                    onClick={() =>
+                      setNuevoNumero(disponibilidad.siguiente_disponible)
+                    }
+                    disabled={submitting}
+                  >
+                    Usar siguiente libre ({disponibilidad.siguiente_disponible})
+                  </Button>
+                )}
+            </Group>
+
+            {fieldError && (
+              <Text size="xs" c="red">
+                {fieldError}
+              </Text>
+            )}
+
+            {disponibilidad?.en_uso && (
+              <Alert
+                color="yellow"
+                variant="light"
+                icon={<IconAlertTriangle size={16} />}
+                title={`El código ${disponibilidad.correlativo} ya está en uso`}
+              >
+                <Stack gap={4}>
+                  <List size="xs" spacing={2}>
+                    {disponibilidad.usos.map((u, idx) => (
+                      <List.Item key={`${u.id_ticket_balanza}-${idx}`}>
+                        {u.tipo} <b>{u.codigo}</b>
+                      </List.Item>
+                    ))}
+                  </List>
+                  <Text size="xs" c="dimmed">
+                    Puedes continuar si necesitas asignar este mismo código
+                    (advertencia no bloqueante).
+                  </Text>
+                </Stack>
+              </Alert>
+            )}
 
             <Textarea
               label="Motivo (opcional)"
-              placeholder="Motivo del reordenamiento para el historial de auditoría"
+              placeholder="Ej. Corrección de fecha de pesaje para el historial"
               value={motivo}
               onChange={(e) => setMotivo(e.currentTarget.value)}
               autosize
@@ -242,28 +386,14 @@ export const CambiarCorrelativoTicketModal = ({
               disabled={submitting}
             />
 
-            {errorDetalle && (
+            {errorMsg && (
               <Alert
                 color="red"
                 variant="light"
                 icon={<IconAlertCircle size={16} />}
-                title="Operación bloqueada"
+                title="No se pudo completar"
               >
-                <Stack gap="xs">
-                  <Text size="xs">{errorDetalle.message}</Text>
-                  {errorDetalle.bloqueos.length > 0 && (
-                    <List size="xs" spacing={4}>
-                      {errorDetalle.bloqueos.map((b, idx) => (
-                        <List.Item key={`${b.id_ticket_balanza}-${b.codigo}-${idx}`}>
-                          <Text size="xs" span fw={600} ff="monospace">
-                            {b.ticket_correlativo}
-                          </Text>{" "}
-                          — {b.tipo} <b>{b.codigo}</b>: {b.motivo}
-                        </List.Item>
-                      ))}
-                    </List>
-                  )}
-                </Stack>
+                <Text size="xs">{errorMsg}</Text>
               </Alert>
             )}
 
@@ -279,13 +409,13 @@ export const CambiarCorrelativoTicketModal = ({
               </Button>
               <Button
                 color="indigo"
-                leftSection={<IconArrowsSort size={14} />}
+                leftSection={<IconTicket size={14} />}
                 onClick={() => void handleSubmit()}
                 loading={submitting}
                 size="xs"
                 radius="lg"
               >
-                Reordenar correlativo
+                Guardar ticket
               </Button>
             </Group>
           </>
@@ -295,54 +425,40 @@ export const CambiarCorrelativoTicketModal = ({
               color="green"
               variant="light"
               icon={<IconCircleCheck size={16} />}
-              title="Correlativo actualizado"
+              title={
+                resultado.sin_cambios
+                  ? "Sin cambios"
+                  : "Ticket actualizado correctamente"
+              }
             >
-              {resultado.reordenados.length === 0 ? (
+              {resultado.sin_cambios ? (
                 <Text size="xs">
-                  El ticket ya tenía el correlativo{" "}
-                  <b>{resultado.correlativo_nuevo}</b>. No se
-                  realizaron cambios.
+                  El ticket ya tenía el código{" "}
+                  <b>{resultado.correlativo_nuevo}</b>.
                 </Text>
               ) : (
-                <Text size="xs">
-                  Se reordenaron <b>{resultado.reordenados.length}</b> ticket(s)
-                  correctamente.
-                </Text>
+                <Stack gap="xs">
+                  <Group gap="xs" align="center" wrap="wrap">
+                    <Badge color="gray" variant="light" size="sm">
+                      {resultado.correlativo_anterior} · Anulado
+                    </Badge>
+                    <IconArrowRight size={14} />
+                    <Badge color="green" variant="filled" size="sm">
+                      {resultado.correlativo_nuevo} · Activo
+                    </Badge>
+                  </Group>
+                  {resultado.duplicados.length > 0 && (
+                    <Text size="xs" c="dimmed">
+                      Guardado compartiendo código con:{" "}
+                      {resultado.duplicados
+                        .map((d) => `${d.tipo} ${d.codigo}`)
+                        .join(", ")}
+                      .
+                    </Text>
+                  )}
+                </Stack>
               )}
             </Alert>
-
-            {resultado.reordenados.length > 0 && (
-              <Table withTableBorder striped fz="xs">
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Anterior</Table.Th>
-                    <Table.Th>Nuevo</Table.Th>
-                    <Table.Th ta="center">Rol</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {resultado.reordenados.map((item) => (
-                    <Table.Tr key={item.id_ticket_balanza}>
-                      <Table.Td ff="monospace">
-                        {item.correlativo_anterior}
-                      </Table.Td>
-                      <Table.Td ff="monospace" fw={600}>
-                        {item.correlativo_nuevo}
-                      </Table.Td>
-                      <Table.Td ta="center">
-                        <Badge
-                          size="xs"
-                          variant="light"
-                          color={item.es_origen ? "indigo" : "gray"}
-                        >
-                          {item.es_origen ? "Origen" : "Desplazado"}
-                        </Badge>
-                      </Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            )}
 
             <Group justify="flex-end" mt="xs">
               <Button color="indigo" onClick={onClose} size="xs" radius="lg">

@@ -9,11 +9,35 @@ export interface DTO_CrearLote {
    */
   correlativo?: string;
   numero_correlativo?: number;
+  id_proveedor_minero?: number | null;
+  id_cliente?: number | null;
+  id_punto_origen?: number | null;
+  numero_contacto?: string | null;
+  guia_remitente?: string | null;
+  guia_transportista?: string | null;
+  observaciones?: string | null;
+}
+
+export interface DTO_ActualizarInformacionLote {
+  id_proveedor_minero?: number | null;
+  id_cliente?: number | null;
+  id_punto_origen?: number | null;
+  numero_contacto?: string | null;
+  guia_remitente?: string | null;
+  guia_transportista?: string | null;
+  observaciones?: string | null;
+}
+
+export interface DTO_AsignacionLoteCambioTipo {
+  id_lote_mineral: number;
+  id_proveedor_minero?: number | null;
+  id_cliente?: number | null;
 }
 
 export interface DTO_ActualizarTipoIngreso {
   tipo_ingreso: "Recepción de Mineral" | "Despacho de Mineral" | "Otros Servicios";
   id_despacho?: number | null;
+  asignaciones_lotes?: DTO_AsignacionLoteCambioTipo[];
 }
 
 export interface DTO_AgregarCargaDespacho {
@@ -35,6 +59,7 @@ export interface DTO_PesoBrutoDespacho {
 
 export interface DTO_PesoInicial {
   id_proveedor_minero: number | null;
+  id_cliente?: number | null;
   id_punto_origen?: number | null;
   numero_contacto: string;
   tipo_producto?: string | null;
@@ -52,6 +77,7 @@ export interface DTO_PesoFinal {
   evidencias?: File[];
   evidencias_existentes?: IArchivo[];
   id_proveedor_minero?: number | null;
+  id_cliente?: number | null;
   id_punto_origen?: number | null;
   numero_contacto?: string;
   tipo_producto?: string | null;
@@ -74,8 +100,11 @@ export interface DTO_CrearParticion {
 
 export interface DTO_UpdateCamposNoPeso {
   id_proveedor_minero?: number | null;
+  id_cliente?: number | null;
   id_punto_origen?: number | null;
   numero_contacto?: string | null;
+  guia_remitente?: string | null;
+  guia_transportista?: string | null;
   tipo_producto?: string | null;
   tipo_mineral?: string | null;
   observaciones?: string | null;
@@ -91,6 +120,7 @@ export interface DTO_PesoInicialParticion {
   // también en `lote_mineral` para que las demás particiones del mismo lote
   // los hereden vía JOIN (cascada). Todos opcionales.
   id_proveedor_minero?: number | null;
+  id_cliente?: number | null;
   id_punto_origen?: number | null;
   numero_contacto?: string;
   tipo_producto?: string | null;
@@ -108,6 +138,7 @@ export interface DTO_PesoFinalParticion {
   // Ver DTO_PesoInicialParticion: cascada al lote padre para autocompletar
   // las demás particiones.
   id_proveedor_minero?: number | null;
+  id_cliente?: number | null;
   id_punto_origen?: number | null;
   numero_contacto?: string;
   tipo_producto?: string | null;
@@ -127,6 +158,7 @@ export interface DTO_ActualizarParticion {
   evidencias?: File[];
   evidencias_existentes?: IArchivo[];
   id_proveedor_minero?: number | null;
+  id_cliente?: number | null;
   id_punto_origen?: number | null;
   numero_contacto?: string | null;
   tipo_producto?: string | null;

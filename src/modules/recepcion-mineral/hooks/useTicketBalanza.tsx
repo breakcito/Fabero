@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { pdf } from "@react-pdf/renderer";
 import { TicketBalanzaPdf } from "../../../presentation/utils/ticket-balanza-pdf";
 import { RecepcionMineralService } from "../service/recepcion-mineral.service";
 import { useNotify } from "../../../hooks/useNotify";
@@ -115,17 +116,68 @@ export const useTicketBalanza = () => {
     [printInternal],
   );
 
+  const generarPdfTicketLote = useCallback(
+    async (
+      loteId: number,
+      etapa: "peso_inicial" | "peso_final",
+    ): Promise<File | null> => {
+      try {
+        const ticketData = await fetchTicketByLote(loteId);
+        const blob = await pdf(<TicketBalanzaPdf data={ticketData} />).toBlob();
+        const sufijo = etapa === "peso_inicial" ? "bruto" : "tara";
+        return new File(
+          [blob],
+          `ticket-${ticketData.correlativo}-${sufijo}.pdf`,
+          { type: "application/pdf" },
+        );
+      } catch (err) {
+        console.error("[Ticket] Error al generar PDF del lote:", err);
+        return null;
+      }
+    },
+    [],
+  );
+
+  const generarPdfTicketParticion = useCallback(
+    async (
+      idParticion: number,
+      etapa: "peso_inicial" | "peso_final",
+    ): Promise<File | null> => {
+      try {
+        const ticketData =
+          await RecepcionMineralService.obtener_ticket_balanza_particion(
+            idParticion,
+          );
+        const blob = await pdf(<TicketBalanzaPdf data={ticketData} />).toBlob();
+        const sufijo = etapa === "peso_inicial" ? "bruto" : "tara";
+        return new File(
+          [blob],
+          `ticket-${ticketData.correlativo}-${sufijo}.pdf`,
+          { type: "application/pdf" },
+        );
+      } catch (err) {
+        console.error("[Ticket] Error al generar PDF de la partición:", err);
+        return null;
+      }
+    },
+    [],
+  );
+
   return useMemo(
     () => ({
       printTicketBalanza,
       printTicketBalanzaParticion,
       printTicketBalanzaByDistribucionDetalle,
+      generarPdfTicketLote,
+      generarPdfTicketParticion,
       loadingTicket,
     }),
     [
       printTicketBalanza,
       printTicketBalanzaParticion,
       printTicketBalanzaByDistribucionDetalle,
+      generarPdfTicketLote,
+      generarPdfTicketParticion,
       loadingTicket,
     ],
   );

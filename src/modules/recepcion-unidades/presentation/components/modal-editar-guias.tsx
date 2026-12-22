@@ -89,6 +89,7 @@ export const ModalEditarGuias = ({
           guia_transportista: g.guia_transportista ?? "",
           guia_remitente_archivo: g.guia_remitente_archivo ?? null,
           guia_transportista_archivo: g.guia_transportista_archivo ?? null,
+          campos_bloqueados: g.campos_bloqueados ?? [],
           es_interno: g.es_interno ?? g.emisor === "Empresa",
         })),
       );
@@ -141,8 +142,6 @@ export const ModalEditarGuias = ({
     recepcion.estado_pesaje &&
       recepcion.estado_pesaje !== EstadoPesaje.SinPesar,
   );
-  const remitenteBloqueado = estaPesada;
-  const transportistaBloqueado = estaPesada;
 
   /** Actualiza un bloque por su clave. */
   const actualizarGuia = (clave: string, patch: Partial<BloqueGuia>) => {
@@ -250,6 +249,7 @@ export const ModalEditarGuias = ({
           guia_transportista: b.guia_transportista.trim().toUpperCase(),
           guia_remitente_archivo: b.guia_remitente_archivo,
           guia_transportista_archivo: b.guia_transportista_archivo,
+          campos_bloqueados: b.campos_bloqueados ?? [],
           es_interno: emisor === "Empresa",
         };
       });
@@ -330,149 +330,191 @@ export const ModalEditarGuias = ({
             La unidad no tiene guías registradas.
           </p>
         ) : (
-          bloques.map((bloque) => (
-            <div
-              key={bloque.clave}
-              className="space-y-3 rounded-lg border border-zinc-800 p-3"
-            >
-              <div className="flex items-center gap-2">
-                {/* Emisor del bloque */}
-                <div className="min-w-0 flex-1">
-                  {bloque.emisor === "Empresa" || bloque.es_interno ? (
-                    <p className="text-sm font-semibold text-zinc-300">
-                      Guías internas de la empresa
+          bloques.map((bloque) => {
+            const bloqueados = bloque.campos_bloqueados ?? [];
+            const tieneBloqueos = bloqueados.length > 0;
+            const remitenteBloqueado =
+              estaPesada || bloqueados.includes("guia_remitente");
+            const transportistaBloqueado =
+              estaPesada || bloqueados.includes("guia_transportista");
+            const archivoRemitenteBloqueado =
+              estaPesada || bloqueados.includes("guia_remitente_archivo");
+            const archivoTransportistaBloqueado =
+              estaPesada || bloqueados.includes("guia_transportista_archivo");
+
+            return (
+              <div
+                key={bloque.clave}
+                className="space-y-3 rounded-lg border border-zinc-800 p-3"
+              >
+                <div className="flex items-center gap-2">
+                  {/* Emisor del bloque */}
+                  <div className="min-w-0 flex-1">
+                    {bloque.emisor === "Empresa" || bloque.es_interno ? (
+                      <p className="text-sm font-semibold text-zinc-300">
+                        Guías internas de la empresa
+                      </p>
+                    ) : bloque.emisor === "Cliente" ? (
+                      <p className="text-sm font-semibold text-zinc-300">
+                        {recepcion.clientes?.find(
+                          (c) => c.id_cliente === bloque.id_cliente_emisor,
+                        )?.razon_social ?? "Guía de Cliente"}
+                      </p>
+                    ) : (
+                      <CampoSeleccion
+                        label="Proveedor"
+                        placeholder={
+                          loadingProveedores ? "Cargando..." : "Seleccione"
+                        }
+                        opciones={proveedoresOptions}
+                        valor={
+                          bloque.id_proveedor > 0
+                            ? String(bloque.id_proveedor)
+                            : null
+                        }
+                        onChange={(val) => {
+                          const nextId = val ? Number(val) : 0;
+                          actualizarGuia(bloque.clave, {
+                            id_proveedor: nextId,
+                            id_proveedor_emisor: nextId > 0 ? nextId : null,
+                            emisor: "Proveedor",
+                          });
+                        }}
+                        deshabilitado={
+                          loadingProveedores ||
+                          submitting ||
+                          estaPesada ||
+                          tieneBloqueos
+                        }
+                        buscable
+                      />
+                    )}
+                  </div>
+                  <BotonIcono
+                    etiqueta={
+                      tieneBloqueos
+                        ? "No se puede quitar: contiene campos registrados en la programación"
+                        : "Quitar bloque de guías"
+                    }
+                    color="rojo"
+                    onClick={() => quitarBloque(bloque.clave)}
+                    disabled={submitting || estaPesada || tieneBloqueos}
+                  >
+                    <IconTrash size={16} />
+                  </BotonIcono>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <CampoTexto
+                    label="Guía Remitente"
+                    placeholder="Ej. 001-123456"
+                    value={bloque.guia_remitente}
+                    onChange={(e) =>
+                      actualizarGuia(bloque.clave, {
+                        guia_remitente: e.currentTarget.value.toUpperCase(),
+                      })
+                    }
+                    disabled={remitenteBloqueado || submitting}
+                    readOnly={remitenteBloqueado}
+                  />
+                  <CampoTexto
+                    label="Guía Transportista (opcional)"
+                    placeholder="Ej. 001-123456"
+                    value={bloque.guia_transportista}
+                    onChange={(e) =>
+                      actualizarGuia(bloque.clave, {
+                        guia_transportista: e.currentTarget.value.toUpperCase(),
+                      })
+                    }
+                    disabled={transportistaBloqueado || submitting}
+                    readOnly={transportistaBloqueado}
+                  />
+                </div>
+
+                {/* Archivos de las guías: se ven, se reemplazan y se quitan. */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-semibold text-zinc-400">
+                      Archivo Guía Remitente
                     </p>
-                  ) : bloque.emisor === "Cliente" ? (
-                    <p className="text-sm font-semibold text-zinc-300">
-                      {recepcion.clientes?.find(
-                        (c) => c.id_cliente === bloque.id_cliente_emisor,
-                      )?.razon_social ?? "Guía de Cliente"}
-                    </p>
-                  ) : (
-                    <CampoSeleccion
-                      label="Proveedor"
-                      placeholder={
-                        loadingProveedores ? "Cargando..." : "Seleccione"
+                    <SelectorArchivo
+                      label="Sin archivo"
+                      accept="application/pdf,image/*"
+                      archivo={
+                        archivosNuevos[bloque.clave]?.guia_remitente ?? null
                       }
-                      opciones={proveedoresOptions}
-                      valor={
-                        bloque.id_proveedor > 0
-                          ? String(bloque.id_proveedor)
-                          : null
+                      archivoExistente={
+                        archivosNuevos[bloque.clave]?.guia_remitente
+                          ? null
+                          : bloque.guia_remitente_archivo
                       }
-                      onChange={(val) => {
-                        const nextId = val ? Number(val) : 0;
-                        actualizarGuia(bloque.clave, {
-                          id_proveedor: nextId,
-                          id_proveedor_emisor: nextId > 0 ? nextId : null,
-                          emisor: "Proveedor",
-                        });
-                      }}
-                      deshabilitado={loadingProveedores || submitting || estaPesada}
-                      buscable
+                      onQuitarExistente={
+                        archivoRemitenteBloqueado
+                          ? undefined
+                          : () =>
+                              quitarArchivo(
+                                bloque.clave,
+                                "guia_remitente_archivo",
+                              )
+                      }
+                      disabled={submitting || archivoRemitenteBloqueado}
+                      onChange={(archivo) =>
+                        setArchivoNuevo(bloque.clave, "guia_remitente", archivo)
+                      }
                     />
-                  )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-semibold text-zinc-400">
+                      Archivo Guía Transportista
+                    </p>
+                    <SelectorArchivo
+                      label="Sin archivo"
+                      accept="application/pdf,image/*"
+                      archivo={
+                        archivosNuevos[bloque.clave]?.guia_transportista ?? null
+                      }
+                      archivoExistente={
+                        archivosNuevos[bloque.clave]?.guia_transportista
+                          ? null
+                          : bloque.guia_transportista_archivo
+                      }
+                      onQuitarExistente={
+                        archivoTransportistaBloqueado
+                          ? undefined
+                          : () =>
+                              quitarArchivo(
+                                bloque.clave,
+                                "guia_transportista_archivo",
+                              )
+                      }
+                      disabled={submitting || archivoTransportistaBloqueado}
+                      onChange={(archivo) =>
+                        setArchivoNuevo(
+                          bloque.clave,
+                          "guia_transportista",
+                          archivo,
+                        )
+                      }
+                    />
+                  </div>
                 </div>
-                <BotonIcono
-                  etiqueta="Quitar bloque de guías"
-                  color="rojo"
-                  onClick={() => quitarBloque(bloque.clave)}
-                  disabled={submitting}
-                >
-                  <IconTrash size={16} />
-                </BotonIcono>
+
+                {estaPesada ? (
+                  <div className="flex items-center gap-2 text-xs text-amber-300">
+                    <IconLock size={14} />
+                    La unidad ya inició o completó pesaje en balanza: no se puede
+                    modificar.
+                  </div>
+                ) : tieneBloqueos ? (
+                  <div className="flex items-center gap-2 text-xs text-zinc-400">
+                    <IconLock size={14} />
+                    Los campos registrados en la programación están bloqueados.
+                  </div>
+                ) : null}
               </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <CampoTexto
-                  label="Guía Remitente"
-                  placeholder="Ej. 001-123456"
-                  value={bloque.guia_remitente}
-                  onChange={(e) =>
-                    actualizarGuia(bloque.clave, {
-                      guia_remitente: e.currentTarget.value.toUpperCase(),
-                    })
-                  }
-                  disabled={remitenteBloqueado || submitting}
-                  readOnly={remitenteBloqueado}
-                />
-                <CampoTexto
-                  label="Guía Transportista (opcional)"
-                  placeholder="Ej. 001-123456"
-                  value={bloque.guia_transportista}
-                  onChange={(e) =>
-                    actualizarGuia(bloque.clave, {
-                      guia_transportista: e.currentTarget.value.toUpperCase(),
-                    })
-                  }
-                  disabled={transportistaBloqueado || submitting}
-                  readOnly={transportistaBloqueado}
-                />
-              </div>
-
-              {/* Archivos de las guías: se ven, se reemplazan y se quitan. */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <p className="text-sm font-semibold text-zinc-400">
-                    Archivo Guía Remitente
-                  </p>
-                  <SelectorArchivo
-                    label="Sin archivo"
-                    accept="application/pdf,image/*"
-                    archivo={archivosNuevos[bloque.clave]?.guia_remitente ?? null}
-                    archivoExistente={
-                      archivosNuevos[bloque.clave]?.guia_remitente
-                        ? null
-                        : bloque.guia_remitente_archivo
-                    }
-                    onQuitarExistente={() =>
-                      quitarArchivo(bloque.clave, "guia_remitente_archivo")
-                    }
-                    disabled={submitting}
-                    onChange={(archivo) =>
-                      setArchivoNuevo(bloque.clave, "guia_remitente", archivo)
-                    }
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <p className="text-sm font-semibold text-zinc-400">
-                    Archivo Guía Transportista
-                  </p>
-                  <SelectorArchivo
-                    label="Sin archivo"
-                    accept="application/pdf,image/*"
-                    archivo={
-                      archivosNuevos[bloque.clave]?.guia_transportista ?? null
-                    }
-                    archivoExistente={
-                      archivosNuevos[bloque.clave]?.guia_transportista
-                        ? null
-                        : bloque.guia_transportista_archivo
-                    }
-                    onQuitarExistente={() =>
-                      quitarArchivo(bloque.clave, "guia_transportista_archivo")
-                    }
-                    disabled={submitting}
-                    onChange={(archivo) =>
-                      setArchivoNuevo(
-                        bloque.clave,
-                        "guia_transportista",
-                        archivo,
-                      )
-                    }
-                  />
-                </div>
-              </div>
-
-              {estaPesada ? (
-                <div className="flex items-center gap-2 text-xs text-amber-300">
-                  <IconLock size={14} />
-                  La unidad ya inició o completó pesaje en balanza: no se puede modificar.
-                </div>
-              ) : null}
-            </div>
-          ))
+            );
+          })
         )}
 
         {/* Agregar otro bloque de guías */}

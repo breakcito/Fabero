@@ -18,6 +18,7 @@ import type {
   RES_ResultadoValidarParticion,
   RES_ResultadoValidarLote,
   RES_ResultadoValidarLotes,
+  RES_DisponibilidadTicket,
   RES_CambioCorrelativoTicket,
 } from "./validacion-distribucion.responses";
 import type { RES_TicketBalanzaData } from "../../../service/responses/ticket-balanza";
@@ -55,6 +56,21 @@ export const ValidacionDistribucionService = {
     payload: DTO_UpdateLote
   ): Promise<RES_LotePendiente> => {
     const { data } = await api.put(`${PATH}/lotes/${idLote}`, payload);
+    return data.data;
+  },
+
+  verificarDisponibilidadTicket: async (params: {
+    fecha: string;
+    numero_correlativo: number;
+    excluir_ticket_id?: number | null;
+  }): Promise<RES_DisponibilidadTicket> => {
+    const { data } = await api.get(`${PATH}/tickets/verificar-disponibilidad`, {
+      params: {
+        fecha: params.fecha,
+        numero_correlativo: params.numero_correlativo,
+        excluir_ticket_id: params.excluir_ticket_id ?? undefined,
+      },
+    });
     return data.data;
   },
 

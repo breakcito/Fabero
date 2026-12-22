@@ -32,7 +32,7 @@ export const opcionesProveedor = (
 
     porId.set(p.id_proveedor, {
       value: String(p.id_proveedor),
-      label: `${p.razon_social} (${p.documento})`,
+      label: `${p.razon_social || "-"} (${p.documento || "-"})`,
     });
   }
 

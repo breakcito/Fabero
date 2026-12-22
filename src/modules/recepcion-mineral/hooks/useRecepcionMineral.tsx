@@ -15,6 +15,9 @@ import type {
   DTO_PesoFinalParticion,
   DTO_UpdateCamposNoPeso,
   DTO_ActualizarTipoIngreso,
+  DTO_AsignacionLoteCambioTipo,
+  DTO_ActualizarInformacionLote,
+  DTO_CrearLote,
 } from "../service/recepcion-mineral.requests";
 import { useUIStore } from "../../../stores/ui.store";
 import { useNotify } from "../../../hooks/useNotify";
@@ -269,12 +272,16 @@ export const useRecepcionMineral = (
     id: number,
     tipoIngreso: DTO_ActualizarTipoIngreso["tipo_ingreso"],
     idDespacho: number | null = null,
+    asignacionesLotes?: DTO_AsignacionLoteCambioTipo[],
   ): Promise<boolean> => {
     setValidatingField({ id, field: "tipo_ingreso" });
     try {
       const res = await RecepcionMineralService.actualizar_tipo_ingreso(id, {
         tipo_ingreso: tipoIngreso,
         id_despacho: idDespacho,
+        ...(asignacionesLotes && asignacionesLotes.length > 0
+          ? { asignaciones_lotes: asignacionesLotes }
+          : {}),
       });
       notifySuccess("Tipo de ingreso actualizado correctamente");
       setEnProcesoList((prev) => prev.map((r) => (r.id === id ? res : r)));
@@ -294,22 +301,24 @@ export const useRecepcionMineral = (
   const crearLote = async (
     id: number,
     idEmpresa: number,
-    flags?: {
-      particionar?: boolean;
-      correlativo?: string;
-      numero_correlativo?: number;
-    },
+    flags?: Omit<DTO_CrearLote, "id_empresa">,
   ): Promise<RES_LoteMineral | null> => {
     setCreatingLote(true);
     try {
       const nuevoLote = await RecepcionMineralService.crear_lote(id, {
         id_empresa: idEmpresa,
+        ...flags,
         particionar: flags?.particionar ?? false,
-        correlativo: flags?.correlativo,
-        numero_correlativo: flags?.numero_correlativo,
       });
 
       if (nuevoLote.particionado_desde_balanza) {
+        if (nuevoLote.primera_particion) {
+          const p = nuevoLote.primera_particion;
+          setParticionesByLote((prev) => ({
+            ...prev,
+            [nuevoLote.id]: [p],
+          }));
+        }
         await Promise.all([
           refreshLotesPadreParticionados(),
           refreshParticionesLote(nuevoLote.id),
@@ -338,6 +347,57 @@ export const useRecepcionMineral = (
       return null;
     } finally {
       setCreatingLote(false);
+    }
+  };
+
+  const actualizarInformacionLote = async (
+    recepcionId: number,
+    loteId: number,
+    dto: DTO_ActualizarInformacionLote,
+  ): Promise<RES_LoteMineral | null> => {
+    try {
+      const actualizado = await RecepcionMineralService.actualizar_informacion_lote(
+        loteId,
+        dto,
+      );
+      const reemplazar = (ru: RecepcionMineralResponse) => {
+        if (ru.id !== recepcionId) return ru;
+        return {
+          ...ru,
+          lotes: (ru.lotes ?? []).map((l) => (l.id === loteId ? actualizado : l)),
+        };
+      };
+      setEnProcesoList((prev) => prev.map(reemplazar));
+      setSelectedRecepcion((prev) => (prev ? reemplazar(prev) : null));
+      notifySuccess("Información del lote guardada.");
+      return actualizado;
+    } catch (e: unknown) {
+      console.error(e);
+      notifyError(extractApiErrorMessage(e, "No se pudo guardar la información del lote"));
+      return null;
+    }
+  };
+
+  const actualizarInformacionParticion = async (
+    idParticion: number,
+    idLotePadre: number,
+    dto: DTO_UpdateCamposNoPeso,
+  ): Promise<RES_ParticionBalanza | null> => {
+    try {
+      const res = await RecepcionMineralService.actualizar_campos_no_peso(
+        idParticion,
+        dto,
+      );
+      setParticionesByLote((prev) => ({
+        ...prev,
+        [idLotePadre]: res.particiones,
+      }));
+      notifySuccess("Información de la partición guardada.");
+      return res.particiones.find((p) => p.id === idParticion) ?? null;
+    } catch (e: unknown) {
+      console.error(e);
+      notifyError(extractApiErrorMessage(e, "No se pudo guardar la información"));
+      return null;
     }
   };
 
@@ -385,6 +445,35 @@ export const useRecepcionMineral = (
       },
     });
   };
+
+  const actualizarRecepcionLocal = useCallback(
+    (actualizada: RecepcionMineralResponse) => {
+      setEnProcesoList((prev) =>
+        prev.map((r) => (r.id === actualizada.id ? actualizada : r)),
+      );
+      setSelectedRecepcion((prev) =>
+        prev?.id === actualizada.id ? actualizada : prev,
+      );
+    },
+    [],
+  );
+
+  const actualizarLoteLocal = useCallback(
+    (recepcionId: number, loteActualizado: RES_LoteMineral) => {
+      const reemplazar = (ru: RecepcionMineralResponse) => {
+        if (ru.id !== recepcionId) return ru;
+        return {
+          ...ru,
+          lotes: (ru.lotes ?? []).map((l) =>
+            l.id === loteActualizado.id ? loteActualizado : l,
+          ),
+        };
+      };
+      setEnProcesoList((prev) => prev.map(reemplazar));
+      setSelectedRecepcion((prev) => (prev ? reemplazar(prev) : null));
+    },
+    [],
+  );
 
   const actualizarDetalleDistribucion = (
     recepcionId: number,
@@ -1032,9 +1121,13 @@ export const useRecepcionMineral = (
     validarCampo,
     actualizarTipoIngreso,
     crearLote,
+    actualizarInformacionLote,
+    actualizarInformacionParticion,
     eliminarLote,
     registrarPesoInicial,
     registrarPesoFinal,
+    actualizarLoteLocal,
+    actualizarRecepcionLocal,
     actualizarParticionLocal,
     actualizarDetalleDistribucion,
     cerrarProceso,

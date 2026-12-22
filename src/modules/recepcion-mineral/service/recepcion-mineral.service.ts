@@ -114,6 +114,36 @@ export const RecepcionMineralService = {
   },
 
   /**
+   * Subir o reemplazar archivos PDF/imagen de guía remitente y/o transportista de una recepción.
+   */
+  actualizar_archivos_guia: async (
+    idRecepcion: number,
+    params: {
+      id_guia?: number | null;
+      guia_remitente_archivo?: File | null;
+      guia_transportista_archivo?: File | null;
+    },
+  ): Promise<RecepcionMineralResponse> => {
+    const formData = new FormData();
+    if (params.id_guia) {
+      formData.append("id_guia", String(params.id_guia));
+    }
+    if (params.guia_remitente_archivo) {
+      formData.append("guia_remitente_archivo", params.guia_remitente_archivo);
+    }
+    if (params.guia_transportista_archivo) {
+      formData.append(
+        "guia_transportista_archivo",
+        params.guia_transportista_archivo,
+      );
+    }
+    const response = await api.post(`${PATH}/${idRecepcion}/guias/archivos`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return unwrapApiResponse<RecepcionMineralResponse>(response);
+  },
+
+  /**
    * Despachos disponibles (no anulados, no finalizados) con sus detalles.
    */
   get_despachos_disponibles: async (): Promise<RES_DespachoDisponible[]> => {
@@ -180,13 +210,24 @@ export const RecepcionMineralService = {
       id_empresa: dto.id_empresa,
       particionar: dto.particionar ?? false,
     };
-    if (dto.correlativo) {
-      body.correlativo = dto.correlativo;
-    }
-    if (dto.numero_correlativo) {
-      body.numero_correlativo = dto.numero_correlativo;
-    }
+    if (dto.correlativo) body.correlativo = dto.correlativo;
+    if (dto.numero_correlativo) body.numero_correlativo = dto.numero_correlativo;
+    if (dto.id_proveedor_minero !== undefined) body.id_proveedor_minero = dto.id_proveedor_minero;
+    if (dto.id_cliente !== undefined) body.id_cliente = dto.id_cliente;
+    if (dto.id_punto_origen !== undefined) body.id_punto_origen = dto.id_punto_origen;
+    if (dto.numero_contacto !== undefined) body.numero_contacto = dto.numero_contacto;
+    if (dto.guia_remitente !== undefined) body.guia_remitente = dto.guia_remitente;
+    if (dto.guia_transportista !== undefined) body.guia_transportista = dto.guia_transportista;
+    if (dto.observaciones !== undefined) body.observaciones = dto.observaciones;
     const response = await api.post(`${PATH}/${id}/lotes`, body);
+    return unwrapApiResponse<RES_LoteMineral>(response);
+  },
+
+  actualizar_informacion_lote: async (
+    loteId: number,
+    dto: import("./recepcion-mineral.requests").DTO_ActualizarInformacionLote,
+  ): Promise<RES_LoteMineral> => {
+    const response = await api.put(`${PATH}/lotes/${loteId}/informacion`, dto);
     return unwrapApiResponse<RES_LoteMineral>(response);
   },
 
@@ -222,6 +263,9 @@ export const RecepcionMineralService = {
     const formData = new FormData();
     if (dto.id_proveedor_minero !== null && dto.id_proveedor_minero !== undefined) {
       formData.append("id_proveedor_minero", String(dto.id_proveedor_minero));
+    }
+    if (dto.id_cliente !== null && dto.id_cliente !== undefined) {
+      formData.append("id_cliente", String(dto.id_cliente));
     }
     if (dto.id_punto_origen !== null && dto.id_punto_origen !== undefined) {
       formData.append("id_punto_origen", String(dto.id_punto_origen));
@@ -266,6 +310,9 @@ export const RecepcionMineralService = {
 
     if (dto.id_proveedor_minero !== null && dto.id_proveedor_minero !== undefined) {
       formData.append("id_proveedor_minero", String(dto.id_proveedor_minero));
+    }
+    if (dto.id_cliente !== null && dto.id_cliente !== undefined) {
+      formData.append("id_cliente", String(dto.id_cliente));
     }
     if (dto.id_punto_origen !== null && dto.id_punto_origen !== undefined) {
       formData.append("id_punto_origen", String(dto.id_punto_origen));
@@ -485,6 +532,7 @@ export const RecepcionMineralService = {
     appendIfPresent(formData, "peso_inicial", dto.peso_inicial);
     appendIfPresent(formData, "peso_final", dto.peso_final);
     appendIfPresent(formData, "id_proveedor_minero", dto.id_proveedor_minero);
+    appendIfPresent(formData, "id_cliente", dto.id_cliente);
     appendIfPresent(formData, "id_punto_origen", dto.id_punto_origen);
     appendIfPresent(formData, "tipo_producto", dto.tipo_producto);
     appendIfPresent(formData, "tipo_mineral", dto.tipo_mineral);
@@ -538,6 +586,7 @@ export const RecepcionMineralService = {
     // Campos no-peso (cascada al lote padre). Solo se envían si tienen valor
     // para no sobrescribir con null datos que el operador no tocó.
     appendIfPresent(formData, "id_proveedor_minero", dto.id_proveedor_minero);
+    appendIfPresent(formData, "id_cliente", dto.id_cliente);
     appendIfPresent(formData, "id_punto_origen", dto.id_punto_origen);
     appendIfPresent(formData, "guia_remitente", dto.guia_remitente);
     appendIfPresent(formData, "guia_transportista", dto.guia_transportista);
@@ -575,6 +624,7 @@ export const RecepcionMineralService = {
       });
     }
     appendIfPresent(formData, "id_proveedor_minero", dto.id_proveedor_minero);
+    appendIfPresent(formData, "id_cliente", dto.id_cliente);
     appendIfPresent(formData, "id_punto_origen", dto.id_punto_origen);
     appendIfPresent(formData, "guia_remitente", dto.guia_remitente);
     appendIfPresent(formData, "guia_transportista", dto.guia_transportista);
@@ -613,6 +663,42 @@ export const RecepcionMineralService = {
       `${PATH}/particiones/${idParticion}/ticket-balanza`,
     );
     return unwrapApiResponse<RES_TicketBalanzaData>(response);
+  },
+
+  /**
+   * Guarda un archivo (ej. PDF del ticket) en evidencias.peso_inicial o evidencias.peso_final de un lote.
+   */
+  guardar_evidencia_peso_lote: async (
+    loteId: number,
+    etapa: "peso_inicial" | "peso_final",
+    archivo: File,
+  ): Promise<RES_LoteMineral> => {
+    const formData = new FormData();
+    formData.append("etapa", etapa);
+    formData.append("archivo", archivo);
+    const response = await api.post(`${PATH}/lotes/${loteId}/evidencia-peso`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return unwrapApiResponse<RES_LoteMineral>(response);
+  },
+
+  /**
+   * Guarda un archivo (ej. PDF del ticket) en evidencias.peso_inicial o evidencias.peso_final de una partición.
+   */
+  guardar_evidencia_peso_particion: async (
+    idParticion: number,
+    etapa: "peso_inicial" | "peso_final",
+    archivo: File,
+  ): Promise<RES_ParticionBalanza> => {
+    const formData = new FormData();
+    formData.append("etapa", etapa);
+    formData.append("archivo", archivo);
+    const response = await api.post(
+      `${PATH}/particiones/${idParticion}/evidencia-peso`,
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } },
+    );
+    return unwrapApiResponse<RES_ParticionBalanza>(response);
   },
 };
 

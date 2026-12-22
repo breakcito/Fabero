@@ -163,7 +163,7 @@ textarea:disabled,
 .mantine-InputWrapper-description,
 .mantine-Input-description {
   font-size: 0.8rem;
-  color: #979797;
+  color: #9b9b9b;
 }
 
 .mantine-InputWrapper-error,
@@ -171,6 +171,6 @@ textarea:disabled,
   font-size: 0.8rem;
 }
 
-:root[data-mantine-color-scheme="light"] {
-  --mantine-color-dimmed: #979797; /* Por defecto es gray-6 (#868e96) */
+:root[data-mantine-color-scheme="dark"] {
+  --mantine-color-dimmed: #9b9b9b; /* Por defecto es gray-6 (#868e96) */
 }

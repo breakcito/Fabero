@@ -8,7 +8,7 @@ import {
   Badge,
   Stack,
 } from "@mantine/core";
-import { IconPrinter, IconTrash } from "@tabler/icons-react";
+import { IconPencil, IconPrinter, IconTrash } from "@tabler/icons-react";
 import type {
   RES_ParticionBalanza,
   RES_LoteMineral,
@@ -26,6 +26,7 @@ interface ParticionCardInlineProps {
    * (id_proveedor_minero, id_zona_origen, etc.) — necesario para abrir el modal de pesaje.
    */
   lotePadreVirtual: RES_LoteMineral;
+  onEditarInfo?: (p: RES_ParticionBalanza, lotePadre: RES_LoteMineral) => void;
   onPesarInicial: (p: RES_ParticionBalanza, lotePadre: RES_LoteMineral) => void;
   onPesarFinal: (p: RES_ParticionBalanza, lotePadre: RES_LoteMineral) => void;
   onImprimirTicket: (p: RES_ParticionBalanza) => void;
@@ -49,6 +50,7 @@ const formatNumber = (n: number) => n.toLocaleString();
 export const ParticionCardInline = ({
   particion,
   lotePadreVirtual,
+  onEditarInfo,
   onPesarInicial,
   onPesarFinal,
   onImprimirTicket,
@@ -79,6 +81,19 @@ export const ParticionCardInline = ({
           >
             {particion.correlativo}
           </Badge>
+          {onEditarInfo && (
+            <Tooltip label="Editar información" withArrow>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                radius="sm"
+                size="sm"
+                onClick={() => onEditarInfo(particion, lotePadreVirtual)}
+              >
+                <IconPencil size={14} />
+              </ActionIcon>
+            </Tooltip>
+          )}
           {tieneTicket && (
             <Tooltip label="Imprimir ticket" withArrow>
               <ActionIcon
@@ -119,6 +134,8 @@ export const ParticionCardInline = ({
               gradient={{ from: "teal", to: "green", deg: 45 }}
               size="md"
               radius="sm"
+              style={{ cursor: "pointer" }}
+              onClick={() => onPesarInicial(particion, lotePadreVirtual)}
             >
               {formatNumber(particion.peso_inicial!)} Kg
             </Badge>
@@ -134,8 +151,8 @@ export const ParticionCardInline = ({
           )}
         </Group>
         <Group gap={6}>
-          <Text size="xs" fw={700} tt="uppercase">
-            Final:
+          <Text size="11px" fw={700} tt="uppercase">
+            Tara:
           </Text>
           {tienePesoFinal ? (
             <Badge
@@ -143,6 +160,8 @@ export const ParticionCardInline = ({
               gradient={{ from: "teal", to: "green", deg: 45 }}
               size="md"
               radius="sm"
+              style={{ cursor: "pointer" }}
+              onClick={() => onPesarFinal(particion, lotePadreVirtual)}
             >
               {formatNumber(particion.peso_final!)} Kg
             </Badge>
