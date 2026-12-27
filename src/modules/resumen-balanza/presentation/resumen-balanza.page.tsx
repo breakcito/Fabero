@@ -733,8 +733,6 @@ export const ResumenBalanzaPage = () => {
                               : "Editar Lote"
                         }
                         withArrow
-                        multiline
-                        w={280}
                       >
                         <span>
                           <ActionIcon

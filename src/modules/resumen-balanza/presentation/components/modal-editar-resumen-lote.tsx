@@ -9,12 +9,20 @@ import {
   Select,
   Tooltip,
   ActionIcon,
-  Paper,
   Input,
   Loader,
+  Badge,
+  FileButton,
+  Paper,
 } from "@mantine/core";
-import { IconPlus, IconDeviceFloppy } from "@tabler/icons-react";
-import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
+import {
+  IconPlus,
+  IconDeviceFloppy,
+  IconUpload,
+  IconTrash,
+  IconX,
+} from "@tabler/icons-react";
+import { ArchivoCard } from "../../../../presentation/utils/archivo/archivo-card";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { RegistroPlanta } from "../../../plantas-destino/presentation/registro-planta/registro-planta";
 import { RegistroPuntoOrigenForm } from "../../../programar-recepcion/presentation/components/registro-punto-origen-form";
@@ -34,7 +42,7 @@ import type { RES_Vehiculo } from "../../../../service/responses/vehiculo";
 import type { RES_TipoVehiculo } from "../../../../service/responses/tipo-vehiculo";
 import type { RES_EmpresaTransporte } from "../../../../service/responses/empresa-transporte";
 import {
-  evidenciasPesajeAArray,
+  normalizarEvidenciasPesaje,
   type RES_ResumenBalanzaItem,
 } from "../../service/resumen-balanza.responses";
 import type { DTO_PesoFinal } from "../../../recepcion-mineral/service/recepcion-mineral.requests";
@@ -79,6 +87,13 @@ export const ModalEditarResumenLote = ({
   const [loadingPuntos, setLoadingPuntos] = useState(false);
 
   const esOtrosServicios = lote.tipo_ingreso === "Otros Servicios";
+  const esDespacho = lote.tipo_ingreso === "Despacho de Mineral";
+  const labelEvidenciaInicial = esDespacho
+    ? "Peso Inicial (Tara)"
+    : "Peso Inicial (Bruto)";
+  const labelEvidenciaFinal = esDespacho
+    ? "Peso Final (Bruto)"
+    : "Peso Final (Tara)";
 
   // Estados Sub-Modals
   const [openPuntoOrigenModal, setOpenPuntoOrigenModal] = useState(false);
@@ -128,32 +143,42 @@ export const ModalEditarResumenLote = ({
     lote.id_conductor ? String(lote.id_conductor) : null,
   );
 
-  // Evidencias
-  const [evidencias, setEvidencias] = useState<File[]>([]);
-  const [evidenciasExistentes, setEvidenciasExistentes] = useState<IArchivo[]>(
-    () => evidenciasPesajeAArray(lote.lote_evidencias),
-  );
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleRemoveExistente = (path_relativo: string) => {
-    setEvidenciasExistentes((prev) =>
-      prev.filter((e) => e.path_relativo !== path_relativo),
+  // Evidencias separadas por etapa (peso_inicial / peso_final)
+  const [evidenciaInicialExistente, setEvidenciaInicialExistente] =
+    useState<IArchivo | null>(
+      () => normalizarEvidenciasPesaje(lote.lote_evidencias).peso_inicial,
     );
-  };
+  const [evidenciaFinalExistente, setEvidenciaFinalExistente] =
+    useState<IArchivo | null>(
+      () => normalizarEvidenciasPesaje(lote.lote_evidencias).peso_final,
+    );
+  const [evidenciasExtras, setEvidenciasExtras] = useState<IArchivo[]>(
+    () => normalizarEvidenciasPesaje(lote.lote_evidencias).extras,
+  );
+  const [nuevaEvidenciaInicial, setNuevaEvidenciaInicial] =
+    useState<File | null>(null);
+  const [nuevaEvidenciaFinal, setNuevaEvidenciaFinal] = useState<File | null>(
+    null,
+  );
+  const [eliminarInicial, setEliminarInicial] = useState(false);
+  const [eliminarFinal, setEliminarFinal] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   // Carga de catálogos
   const fetchCatalogos = async () => {
     setLoadingCatalogos(true);
     try {
-      const [resEntidad, resCond, resVeh, resTipos, resEmp] = await Promise.all([
-        esOtrosServicios
-          ? AuxService.get_clientes()
-          : AuxService.get_proveedores(),
-        AuxService.get_conductores(),
-        AuxService.get_vehiculos(),
-        AuxService.get_tipos_vehiculo(),
-        AuxService.get_empresas_transporte(),
-      ]);
+      const [resEntidad, resCond, resVeh, resTipos, resEmp] = await Promise.all(
+        [
+          esOtrosServicios
+            ? AuxService.get_clientes()
+            : AuxService.get_proveedores(),
+          AuxService.get_conductores(),
+          AuxService.get_vehiculos(),
+          AuxService.get_tipos_vehiculo(),
+          AuxService.get_empresas_transporte(),
+        ],
+      );
 
       if (esOtrosServicios) {
         setClientes((resEntidad.data as RES_Cliente[]) || []);
@@ -193,8 +218,14 @@ export const ModalEditarResumenLote = ({
         lote.id_empresa_transporte ? String(lote.id_empresa_transporte) : null,
       );
       setIdConductor(lote.id_conductor ? String(lote.id_conductor) : null);
-      setEvidenciasExistentes(evidenciasPesajeAArray(lote.lote_evidencias));
-      setEvidencias([]);
+      const evNorm = normalizarEvidenciasPesaje(lote.lote_evidencias);
+      setEvidenciaInicialExistente(evNorm.peso_inicial);
+      setEvidenciaFinalExistente(evNorm.peso_final);
+      setEvidenciasExtras(evNorm.extras);
+      setNuevaEvidenciaInicial(null);
+      setNuevaEvidenciaFinal(null);
+      setEliminarInicial(false);
+      setEliminarFinal(false);
       setMotivo("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -407,8 +438,6 @@ export const ModalEditarResumenLote = ({
       const dto: DTO_PesoFinal = {
         peso_inicial: pesoBruto,
         peso_final: pesoFinal ? Number(pesoFinal) : 0,
-        evidencias: evidencias,
-        evidencias_existentes: evidenciasExistentes,
         id_proveedor_minero:
           !esOtrosServicios && idProveedor ? Number(idProveedor) : null,
         id_cliente: esOtrosServicios && idCliente ? Number(idCliente) : null,
@@ -430,6 +459,34 @@ export const ModalEditarResumenLote = ({
         return;
       }
       await RecepcionMineralService.actualizar_lote(lote.id_lote, dto);
+
+      // Sincronizar evidencias por etapa si hubo cambios
+      if (nuevaEvidenciaInicial) {
+        await RecepcionMineralService.guardar_evidencia_peso_lote(
+          lote.id_lote,
+          "peso_inicial",
+          nuevaEvidenciaInicial,
+        );
+      } else if (eliminarInicial && evidenciaInicialExistente) {
+        await RecepcionMineralService.eliminar_evidencia_peso_lote(
+          lote.id_lote,
+          "peso_inicial",
+        );
+      }
+
+      if (nuevaEvidenciaFinal) {
+        await RecepcionMineralService.guardar_evidencia_peso_lote(
+          lote.id_lote,
+          "peso_final",
+          nuevaEvidenciaFinal,
+        );
+      } else if (eliminarFinal && evidenciaFinalExistente) {
+        await RecepcionMineralService.eliminar_evidencia_peso_lote(
+          lote.id_lote,
+          "peso_final",
+        );
+      }
+
       notifySuccess("Lote actualizado correctamente");
       onSuccess();
       onClose();
@@ -463,7 +520,7 @@ export const ModalEditarResumenLote = ({
     <ModalEstandar
       opened={opened}
       close={onClose}
-      title={`Editar Información del Lote: ${lote.lote_correlativo}`}
+      title={`Editar: ${lote.lote_correlativo}`}
       size="xl"
       validateClose
     >
@@ -473,400 +530,513 @@ export const ModalEditarResumenLote = ({
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {/* Sección 1: Detalles del Lote y Mineral (3 columnas, todas md:4) */}
-        <Paper
-          radius="xl"
-          p="md"
-          className="bg-zinc-900/10 border border-zinc-900/80"
-        >
-          <Text
-            size="xs"
-            fw={800}
-            className="text-indigo-400 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900"
-          >
-            Detalles del Lote y Mineral
-          </Text>
-
-          <Grid gutter="sm">
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              {esOtrosServicios ? (
-                <Group gap="xs" align="flex-end" wrap="nowrap">
-                  <Select
-                    label="Cliente:"
-                    placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
-                    searchable
-                    clearable
-                    disabled={loadingCatalogos}
-                    rightSection={
-                      loadingCatalogos ? <Loader size={16} /> : undefined
-                    }
-                    data={clientes.map((c) => ({
-                      value: String(c.id_cliente),
-                      label: c.ruc
-                        ? `${c.razon_social} (${c.ruc})`
-                        : c.razon_social,
-                    }))}
-                    value={idCliente}
-                    onChange={handleClienteChange}
-                    classNames={selectClassNames}
-                    radius="lg"
-                    comboboxProps={selectComboboxProps}
-                    className="flex-1"
-                  />
-                  <Tooltip label="Registrar Cliente" withArrow>
-                    <ActionIcon
-                      type="button"
-                      variant="filled"
-                      color="indigo"
-                      radius="lg"
-                      size="lg"
-                      onClick={() => setOpenClienteModal(true)}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
-                    >
-                      <IconPlus size={16} />
-                    </ActionIcon>
-                  </Tooltip>
-                </Group>
-              ) : (
-                <Group gap="xs" align="flex-end" wrap="nowrap">
-                  <Select
-                    label="Proveedor Minero:"
-                    placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
-                    searchable
-                    clearable
-                    disabled={loadingCatalogos}
-                    rightSection={
-                      loadingCatalogos ? <Loader size={16} /> : undefined
-                    }
-                    data={proveedores.map((p) => ({
-                      value: String(p.id_proveedor),
-                      label: `${p.razon_social} (${p.documento})`,
-                    }))}
-                    value={idProveedor}
-                    onChange={handleProveedorChange}
-                    classNames={selectClassNames}
-                    radius="lg"
-                    comboboxProps={selectComboboxProps}
-                    className="flex-1"
-                  />
-                  <Tooltip label="Registrar Proveedor Minero" withArrow>
-                    <ActionIcon
-                      type="button"
-                      variant="filled"
-                      color="indigo"
-                      radius="lg"
-                      size="lg"
-                      onClick={() => setOpenProveedorModal(true)}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
-                    >
-                      <IconPlus size={16} />
-                    </ActionIcon>
-                  </Tooltip>
-                </Group>
-              )}
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <Select
-                label="Producto:"
-                placeholder="Seleccione"
-                data={[TipoProducto.Aurifero, TipoProducto.Polimetalico]}
-                value={producto}
-                onChange={(val) => setProducto(val || TipoProducto.Aurifero)}
-                classNames={selectClassNames}
-                radius="lg"
-                comboboxProps={selectComboboxProps}
-                required
-              />
-            </Grid.Col>
-
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <Select
-                label="Tipo Material:"
-                placeholder="Seleccione"
-                data={["Mixto", "Óxido", "Sulfuro"]}
-                value={material}
-                onChange={(val) => setMaterial(val || "Mixto")}
-                classNames={selectClassNames}
-                radius="lg"
-                comboboxProps={selectComboboxProps}
-                required
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+        <Grid gutter="sm">
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            {esOtrosServicios ? (
               <Group gap="xs" align="flex-end" wrap="nowrap">
                 <Select
-                  label="Punto de Origen:"
-                  placeholder={
-                    loadingPuntos ? "Cargando..." : "Seleccione..."
-                  }
+                  label="Cliente:"
+                  placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
                   searchable
                   clearable
-                  disabled={
-                    loadingPuntos ||
-                    (esOtrosServicios ? !idCliente : !idProveedor)
-                  }
+                  disabled={loadingCatalogos}
                   rightSection={
-                    loadingPuntos ? <Loader size={16} /> : undefined
+                    loadingCatalogos ? <Loader size={16} /> : undefined
                   }
-                  data={
-                    idPuntoOrigen &&
-                    !puntosOrigen.some((p) => p.value === idPuntoOrigen) &&
-                    lote.punto_origen_direccion
-                      ? [
-                          {
-                            value: idPuntoOrigen,
-                            label: lote.punto_origen_direccion,
-                          },
-                          ...puntosOrigen,
-                        ]
-                      : puntosOrigen
-                  }
-                  value={idPuntoOrigen}
-                  onChange={setIdPuntoOrigen}
+                  data={clientes.map((c) => ({
+                    value: String(c.id_cliente),
+                    label: c.ruc
+                      ? `${c.razon_social} (${c.ruc})`
+                      : c.razon_social,
+                  }))}
+                  value={idCliente}
+                  onChange={handleClienteChange}
                   classNames={selectClassNames}
                   radius="lg"
                   comboboxProps={selectComboboxProps}
                   className="flex-1"
                 />
-                {((esOtrosServicios && idCliente) ||
-                  (!esOtrosServicios && idProveedor)) && (
-                  <Tooltip label="Agregar Punto de Origen" withArrow>
-                    <ActionIcon
-                      type="button"
-                      variant="filled"
-                      color="indigo"
-                      radius="lg"
-                      size="lg"
-                      onClick={() => setOpenPuntoOrigenModal(true)}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
-                    >
-                      <IconPlus size={16} />
-                    </ActionIcon>
-                  </Tooltip>
-                )}
-              </Group>
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <TextInput
-                label="N° Contacto:"
-                value={contacto}
-                onChange={(e) => setContacto(e.currentTarget.value)}
-                classNames={fieldClasses}
-                radius="lg"
-              />
-            </Grid.Col>
-
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <TextInput
-                label="Peso Inicial (Kg):"
-                value={pesoInicial}
-                onChange={(e) =>
-                  setPesoInicial(e.currentTarget.value.replace(/\D/g, ""))
-                }
-                classNames={fieldClasses}
-                radius="lg"
-                required
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <TextInput
-                label="Peso Final (Kg):"
-                value={pesoFinal}
-                onChange={(e) =>
-                  setPesoFinal(e.currentTarget.value.replace(/\D/g, ""))
-                }
-                classNames={fieldClasses}
-                radius="lg"
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <Input.Wrapper label="Peso Neto (Kg):" classNames={fieldClasses}>
-                <Tooltip
-                  label="Calculado automáticamente (Peso Inicial − Tara)"
-                  withArrow
-                >
-                  <div className="bg-gradient from-emerald-950/40 to-zinc-950/60 border border-emerald-500/30 rounded-xl flex flex-col items-center justify-center h-9.5 shadow-inner shadow-emerald-900/20">
-                    <Text
-                      size="sm"
-                      fw={900}
-                      c="emerald.3"
-                      className="font-mono leading-none"
-                    >
-                      {pesoNeto >= 0 ? pesoNeto.toLocaleString() : "0"}
-                    </Text>
-                  </div>
+                <Tooltip label="Registrar Cliente" withArrow>
+                  <ActionIcon
+                    type="button"
+                    variant="filled"
+                    color="indigo"
+                    radius="lg"
+                    size="lg"
+                    onClick={() => setOpenClienteModal(true)}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
+                  >
+                    <IconPlus size={16} />
+                  </ActionIcon>
                 </Tooltip>
-              </Input.Wrapper>
-            </Grid.Col>
-          </Grid>
-        </Paper>
+              </Group>
+            ) : (
+              <Group gap="xs" align="flex-end" wrap="nowrap">
+                <Select
+                  label="Proveedor Minero:"
+                  placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
+                  searchable
+                  clearable
+                  disabled={loadingCatalogos}
+                  rightSection={
+                    loadingCatalogos ? <Loader size={16} /> : undefined
+                  }
+                  data={proveedores.map((p) => ({
+                    value: String(p.id_proveedor),
+                    label: `${p.razon_social} (${p.documento})`,
+                  }))}
+                  value={idProveedor}
+                  onChange={handleProveedorChange}
+                  classNames={selectClassNames}
+                  radius="lg"
+                  comboboxProps={selectComboboxProps}
+                  className="flex-1"
+                />
+                <Tooltip label="Registrar Proveedor Minero" withArrow>
+                  <ActionIcon
+                    type="button"
+                    variant="filled"
+                    color="indigo"
+                    radius="lg"
+                    size="lg"
+                    onClick={() => setOpenProveedorModal(true)}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
+                  >
+                    <IconPlus size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              </Group>
+            )}
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <Select
+              label="Producto:"
+              placeholder="Seleccione"
+              data={[TipoProducto.Aurifero, TipoProducto.Polimetalico]}
+              value={producto}
+              onChange={(val) => setProducto(val || TipoProducto.Aurifero)}
+              classNames={selectClassNames}
+              radius="lg"
+              comboboxProps={selectComboboxProps}
+              required
+            />
+          </Grid.Col>
+
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <Select
+              label="Tipo Material:"
+              placeholder="Seleccione"
+              data={["Mixto", "Óxido", "Sulfuro"]}
+              value={material}
+              onChange={(val) => setMaterial(val || "Mixto")}
+              classNames={selectClassNames}
+              radius="lg"
+              comboboxProps={selectComboboxProps}
+              required
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <Group gap="xs" align="flex-end" wrap="nowrap">
+              <Select
+                label="Punto de Origen:"
+                placeholder={loadingPuntos ? "Cargando..." : "Seleccione..."}
+                searchable
+                clearable
+                disabled={
+                  loadingPuntos ||
+                  (esOtrosServicios ? !idCliente : !idProveedor)
+                }
+                rightSection={loadingPuntos ? <Loader size={16} /> : undefined}
+                data={
+                  idPuntoOrigen &&
+                  !puntosOrigen.some((p) => p.value === idPuntoOrigen) &&
+                  lote.punto_origen_direccion
+                    ? [
+                        {
+                          value: idPuntoOrigen,
+                          label: lote.punto_origen_direccion,
+                        },
+                        ...puntosOrigen,
+                      ]
+                    : puntosOrigen
+                }
+                value={idPuntoOrigen}
+                onChange={setIdPuntoOrigen}
+                classNames={selectClassNames}
+                radius="lg"
+                comboboxProps={selectComboboxProps}
+                className="flex-1"
+              />
+              {((esOtrosServicios && idCliente) ||
+                (!esOtrosServicios && idProveedor)) && (
+                <Tooltip label="Agregar Punto de Origen" withArrow>
+                  <ActionIcon
+                    type="button"
+                    variant="filled"
+                    color="indigo"
+                    radius="lg"
+                    size="lg"
+                    onClick={() => setOpenPuntoOrigenModal(true)}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
+                  >
+                    <IconPlus size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+            </Group>
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <TextInput
+              label="N° Contacto:"
+              value={contacto}
+              onChange={(e) => setContacto(e.currentTarget.value)}
+              classNames={fieldClasses}
+              radius="lg"
+            />
+          </Grid.Col>
+
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <TextInput
+              label="Peso Inicial (Kg):"
+              value={pesoInicial}
+              onChange={(e) =>
+                setPesoInicial(e.currentTarget.value.replace(/\D/g, ""))
+              }
+              classNames={fieldClasses}
+              radius="lg"
+              required
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <TextInput
+              label="Peso Final (Kg):"
+              value={pesoFinal}
+              onChange={(e) =>
+                setPesoFinal(e.currentTarget.value.replace(/\D/g, ""))
+              }
+              classNames={fieldClasses}
+              radius="lg"
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <Input.Wrapper label="Peso Neto (Kg):" classNames={fieldClasses}>
+              <Tooltip
+                label="Calculado automáticamente (Peso Inicial − Tara)"
+                withArrow
+              >
+                <div className="bg-gradient from-emerald-950/40 to-zinc-950/60 border border-emerald-500/30 rounded-xl flex flex-col items-center justify-center h-9.5 shadow-inner shadow-emerald-900/20">
+                  <Text
+                    size="sm"
+                    fw={900}
+                    c="emerald.3"
+                    className="font-mono leading-none"
+                  >
+                    {pesoNeto >= 0 ? pesoNeto.toLocaleString() : "0"}
+                  </Text>
+                </div>
+              </Tooltip>
+            </Input.Wrapper>
+          </Grid.Col>
+        </Grid>
 
         {/* Sección 2: Datos de Transporte (3 columnas) */}
-        <Paper
-          radius="xl"
-          p="md"
-          className="bg-zinc-900/10 border border-zinc-900/80"
-        >
-          <Text
-            size="xs"
-            fw={800}
-            className="text-amber-500 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900"
-          >
-            Datos de Transporte
+        <Grid gutter="sm">
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <Group gap="xs" align="flex-end" wrap="nowrap">
+              <Select
+                label="Vehículo / Placa:"
+                placeholder={
+                  loadingCatalogos ? "Cargando..." : "Seleccione placa"
+                }
+                searchable
+                disabled={loadingCatalogos}
+                rightSection={
+                  loadingCatalogos ? <Loader size={16} /> : undefined
+                }
+                data={vehiculos.map((v) => ({
+                  value: String(v.id_vehiculo),
+                  label: String(v.placa || `Vehículo #${v.id_vehiculo}`),
+                }))}
+                value={idVehiculo}
+                onChange={setIdVehiculo}
+                classNames={selectClassNames}
+                radius="lg"
+                comboboxProps={selectComboboxProps}
+                className="flex-1"
+              />
+              <Tooltip label="Agregar Vehículo" withArrow>
+                <ActionIcon
+                  type="button"
+                  variant="filled"
+                  color="indigo"
+                  radius="lg"
+                  size="lg"
+                  onClick={() => setOpenVehiculoModal(true)}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
+                >
+                  <IconPlus size={16} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <Group gap="xs" align="flex-end" wrap="nowrap">
+              <Select
+                label="Empresa de Transporte:"
+                placeholder={
+                  loadingCatalogos ? "Cargando..." : "Particular / Propio"
+                }
+                searchable
+                clearable
+                disabled={loadingCatalogos}
+                rightSection={
+                  loadingCatalogos ? <Loader size={16} /> : undefined
+                }
+                data={empresasTransporte.map((et) => ({
+                  value: String(et.id_empresa_transporte),
+                  label: et.razon_social,
+                }))}
+                value={idEmpresaTransporte}
+                onChange={setIdEmpresaTransporte}
+                classNames={selectClassNames}
+                radius="lg"
+                comboboxProps={selectComboboxProps}
+                className="flex-1"
+              />
+              <Tooltip label="Agregar Empresa de Transporte" withArrow>
+                <ActionIcon
+                  type="button"
+                  variant="filled"
+                  color="indigo"
+                  radius="lg"
+                  size="lg"
+                  onClick={() => setOpenEmpresaTransporteModal(true)}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
+                >
+                  <IconPlus size={16} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <Group gap="xs" align="flex-end" wrap="nowrap">
+              <Select
+                label="Conductor:"
+                placeholder={
+                  loadingCatalogos ? "Cargando..." : "Seleccione conductor"
+                }
+                searchable
+                disabled={loadingCatalogos}
+                rightSection={
+                  loadingCatalogos ? <Loader size={16} /> : undefined
+                }
+                data={conductores.map((c) => ({
+                  value: String(c.id_conductor),
+                  label: `${c.nombre_completo} (${c.numero_licencia || "Sin Licencia"})`,
+                }))}
+                value={idConductor}
+                onChange={setIdConductor}
+                classNames={selectClassNames}
+                radius="lg"
+                comboboxProps={selectComboboxProps}
+                className="flex-1"
+              />
+              <Tooltip label="Agregar Conductor" withArrow>
+                <ActionIcon
+                  type="button"
+                  variant="filled"
+                  color="indigo"
+                  radius="lg"
+                  size="lg"
+                  onClick={() => setOpenConductorModal(true)}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
+                >
+                  <IconPlus size={16} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          </Grid.Col>
+        </Grid>
+
+        {/* Sección 3: Evidencias separadas por etapa (peso_inicial / peso_final) */}
+        <Stack gap="xs">
+          <Text size="xs" fw={700} tt="uppercase" c="dimmed">
+            Evidencias de Pesaje
           </Text>
-
           <Grid gutter="sm">
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <Group gap="xs" align="flex-end" wrap="nowrap">
-                <Select
-                  label="Vehículo / Placa:"
-                  placeholder={
-                    loadingCatalogos ? "Cargando..." : "Seleccione placa"
-                  }
-                  searchable
-                  disabled={loadingCatalogos}
-                  rightSection={
-                    loadingCatalogos ? <Loader size={16} /> : undefined
-                  }
-                  data={vehiculos.map((v) => ({
-                    value: String(v.id_vehiculo),
-                    label: String(v.placa || `Vehículo #${v.id_vehiculo}`),
-                  }))}
-                  value={idVehiculo}
-                  onChange={setIdVehiculo}
-                  classNames={selectClassNames}
-                  radius="lg"
-                  comboboxProps={selectComboboxProps}
-                  className="flex-1"
-                />
-                <Tooltip label="Agregar Vehículo" withArrow>
-                  <ActionIcon
-                    type="button"
-                    variant="filled"
-                    color="indigo"
-                    radius="lg"
-                    size="lg"
-                    onClick={() => setOpenVehiculoModal(true)}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
-                  >
-                    <IconPlus size={16} />
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <Group gap="xs" align="flex-end" wrap="nowrap">
-                <Select
-                  label="Empresa de Transporte:"
-                  placeholder={
-                    loadingCatalogos ? "Cargando..." : "Particular / Propio"
-                  }
-                  searchable
-                  clearable
-                  disabled={loadingCatalogos}
-                  rightSection={
-                    loadingCatalogos ? <Loader size={16} /> : undefined
-                  }
-                  data={empresasTransporte.map((et) => ({
-                    value: String(et.id_empresa_transporte),
-                    label: et.razon_social,
-                  }))}
-                  value={idEmpresaTransporte}
-                  onChange={setIdEmpresaTransporte}
-                  classNames={selectClassNames}
-                  radius="lg"
-                  comboboxProps={selectComboboxProps}
-                  className="flex-1"
-                />
-                <Tooltip label="Agregar Empresa de Transporte" withArrow>
-                  <ActionIcon
-                    type="button"
-                    variant="filled"
-                    color="indigo"
-                    radius="lg"
-                    size="lg"
-                    onClick={() => setOpenEmpresaTransporteModal(true)}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
-                  >
-                    <IconPlus size={16} />
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <Group gap="xs" align="flex-end" wrap="nowrap">
-                <Select
-                  label="Conductor:"
-                  placeholder={
-                    loadingCatalogos ? "Cargando..." : "Seleccione conductor"
-                  }
-                  searchable
-                  disabled={loadingCatalogos}
-                  rightSection={
-                    loadingCatalogos ? <Loader size={16} /> : undefined
-                  }
-                  data={conductores.map((c) => ({
-                    value: String(c.id_conductor),
-                    label: `${c.nombre_completo} (${c.numero_licencia || "Sin Licencia"})`,
-                  }))}
-                  value={idConductor}
-                  onChange={setIdConductor}
-                  classNames={selectClassNames}
-                  radius="lg"
-                  comboboxProps={selectComboboxProps}
-                  className="flex-1"
-                />
-                <Tooltip label="Agregar Conductor" withArrow>
-                  <ActionIcon
-                    type="button"
-                    variant="filled"
-                    color="indigo"
-                    radius="lg"
-                    size="lg"
-                    onClick={() => setOpenConductorModal(true)}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
-                  >
-                    <IconPlus size={16} />
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
-            </Grid.Col>
-          </Grid>
-        </Paper>
+            {(
+              [
+                {
+                  key: "peso_inicial",
+                  titulo: labelEvidenciaInicial,
+                  existente: evidenciaInicialExistente,
+                  nuevo: nuevaEvidenciaInicial,
+                  marcadoEliminar: eliminarInicial,
+                  onSelect: (file: File | null) => {
+                    if (!file) return;
+                    setNuevaEvidenciaInicial(file);
+                    setEliminarInicial(false);
+                  },
+                  onQuitarNuevo: () => setNuevaEvidenciaInicial(null),
+                  onMarcarEliminar: () => setEliminarInicial(true),
+                  onDeshacerEliminar: () => setEliminarInicial(false),
+                },
+                {
+                  key: "peso_final",
+                  titulo: labelEvidenciaFinal,
+                  existente: evidenciaFinalExistente,
+                  nuevo: nuevaEvidenciaFinal,
+                  marcadoEliminar: eliminarFinal,
+                  onSelect: (file: File | null) => {
+                    if (!file) return;
+                    setNuevaEvidenciaFinal(file);
+                    setEliminarFinal(false);
+                  },
+                  onQuitarNuevo: () => setNuevaEvidenciaFinal(null),
+                  onMarcarEliminar: () => setEliminarFinal(true),
+                  onDeshacerEliminar: () => setEliminarFinal(false),
+                },
+              ] as const
+            ).map((slot) => {
+              const hayActivo =
+                Boolean(slot.nuevo) ||
+                (Boolean(slot.existente) && !slot.marcadoEliminar);
 
-        {/* Sección 3: Gestor de Evidencias (ancho completo) */}
-        <div className="bg-zinc-900/30 border border-zinc-800/80 p-3 rounded-2xl">
-          <MultiFilePicker
-            files={evidencias}
-            onFilesChange={setEvidencias}
-            existingFiles={evidenciasExistentes}
-            onRemoveExisting={handleRemoveExistente}
-            label="Gestor de Evidencias"
-            description="Archivos existentes en el servidor y nuevos por adjuntar"
-          />
-        </div>
+              return (
+                <Grid.Col key={slot.key} span={{ base: 12, sm: 6 }}>
+                  <Paper withBorder radius="md" p="sm" h="100%">
+                    <Stack gap="xs">
+                      <Group justify="space-between" align="center" wrap="wrap">
+                        <Text size="xs" fw={700} tt="uppercase" c="dimmed">
+                          {slot.titulo}
+                        </Text>
+                        <Group gap="xs">
+                          <FileButton
+                            accept="image/*,application/pdf"
+                            disabled={submitting}
+                            onChange={slot.onSelect}
+                          >
+                            {(props) => (
+                              <Button
+                                {...props}
+                                size="xs"
+                                radius="lg"
+                                variant="light"
+                                color="indigo"
+                                disabled={submitting}
+                                leftSection={<IconUpload size={14} />}
+                              >
+                                {hayActivo ? "Reemplazar" : "Subir archivo"}
+                              </Button>
+                            )}
+                          </FileButton>
+                          {slot.nuevo ? (
+                            <Button
+                              size="xs"
+                              radius="lg"
+                              variant="light"
+                              color="gray"
+                              disabled={submitting}
+                              leftSection={<IconX size={14} />}
+                              onClick={slot.onQuitarNuevo}
+                            >
+                              Quitar
+                            </Button>
+                          ) : slot.existente && !slot.marcadoEliminar ? (
+                            <Button
+                              size="xs"
+                              radius="lg"
+                              variant="light"
+                              color="red"
+                              disabled={submitting}
+                              leftSection={<IconTrash size={14} />}
+                              onClick={slot.onMarcarEliminar}
+                            >
+                              Eliminar
+                            </Button>
+                          ) : null}
+                        </Group>
+                      </Group>
+
+                      {slot.nuevo ? (
+                        <Paper withBorder radius="sm" p="xs">
+                          <Group justify="space-between" gap="xs" wrap="nowrap">
+                            <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+                              <Badge size="xs" color="teal" variant="light">
+                                Nuevo
+                              </Badge>
+                              <Text size="xs" truncate>
+                                {slot.nuevo.name}
+                              </Text>
+                            </Group>
+                            <ActionIcon
+                              size="sm"
+                              variant="subtle"
+                              color="gray"
+                              disabled={submitting}
+                              aria-label="Quitar archivo seleccionado"
+                              onClick={slot.onQuitarNuevo}
+                            >
+                              <IconX size={14} />
+                            </ActionIcon>
+                          </Group>
+                        </Paper>
+                      ) : slot.existente && !slot.marcadoEliminar ? (
+                        <ArchivoCard archivo={slot.existente} />
+                      ) : slot.existente && slot.marcadoEliminar ? (
+                        <Group justify="space-between" align="center">
+                          <Text size="xs" c="red.4" fs="italic">
+                            Se eliminará al guardar.
+                          </Text>
+                          <Button
+                            size="xs"
+                            radius="lg"
+                            variant="subtle"
+                            color="gray"
+                            disabled={submitting}
+                            onClick={slot.onDeshacerEliminar}
+                          >
+                            Deshacer
+                          </Button>
+                        </Group>
+                      ) : (
+                        <Text size="xs" c="dimmed" fs="italic">
+                          Sin archivo adjunto.
+                        </Text>
+                      )}
+                    </Stack>
+                  </Paper>
+                </Grid.Col>
+              );
+            })}
+          </Grid>
+
+          {evidenciasExtras.length > 0 && (
+            <Paper withBorder radius="md" p="sm">
+              <Stack gap="xs">
+                <Text size="xs" fw={700} tt="uppercase" c="dimmed">
+                  Otros archivos adjuntos
+                </Text>
+                {evidenciasExtras.map((archivo, idx) => (
+                  <ArchivoCard
+                    key={archivo.path_relativo || idx}
+                    archivo={archivo}
+                  />
+                ))}
+              </Stack>
+            </Paper>
+          )}
+        </Stack>
 
         {/* Sección 4: Auditoría */}
-        <Paper
-          radius="xl"
-          p="md"
-          className="bg-zinc-900/10 border border-zinc-900/80"
-        >
-          <Text
-            size="xs"
-            fw={800}
-            className="text-amber-500 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900"
-          >
-            Auditoría
-          </Text>
-          <TextInput
-            label="Motivo del Cambio (Opcional):"
-            placeholder="Indique el motivo por el cual realiza los cambios (auditoría)..."
-            value={motivo}
-            onChange={(e) => setMotivo(e.currentTarget.value)}
-            classNames={fieldClasses}
-            radius="lg"
-          />
-        </Paper>
+        <TextInput
+          label="Motivo del Cambio (Opcional):"
+          placeholder="Indique el motivo por el cual realiza los cambios (auditoría)..."
+          value={motivo}
+          onChange={(e) => setMotivo(e.currentTarget.value)}
+          classNames={fieldClasses}
+          radius="lg"
+        />
 
         {/* Botones de acción */}
         <div className="flex justify-end gap-3 mt-2 pt-4 border-t border-zinc-800">
