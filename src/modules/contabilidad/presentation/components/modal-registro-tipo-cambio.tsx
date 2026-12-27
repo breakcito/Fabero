@@ -8,8 +8,12 @@ import { useNotify } from "../../../../hooks/useNotify";
 import { useTipoCambioStore } from "../../../../stores/tipo-cambio.store";
 
 const tipoCambioSchema = z.object({
-  valor_compra: z.number({ message: "Ingrese valor de compra." }).positive("Debe ser > 0"),
-  valor_venta: z.number({ message: "Ingrese valor de venta." }).positive("Debe ser > 0"),
+  valor_compra: z
+    .number({ message: "Ingrese valor de compra." })
+    .positive("Debe ser > 0"),
+  valor_venta: z
+    .number({ message: "Ingrese valor de venta." })
+    .positive("Debe ser > 0"),
 });
 
 interface ModalRegistroTipoCambioProps {
@@ -40,8 +44,10 @@ export const ModalRegistroTipoCambio = ({
 
   const handleSubmit = async () => {
     const parsed = tipoCambioSchema.safeParse({
-      valor_compra: typeof valorCompra === "number" ? valorCompra : Number(valorCompra),
-      valor_venta: typeof valorVenta === "number" ? valorVenta : Number(valorVenta),
+      valor_compra:
+        typeof valorCompra === "number" ? valorCompra : Number(valorCompra),
+      valor_venta:
+        typeof valorVenta === "number" ? valorVenta : Number(valorVenta),
     });
 
     if (!parsed.success) {
@@ -89,8 +95,8 @@ export const ModalRegistroTipoCambio = ({
     >
       <Stack gap="md">
         <Text fz="xs" c="dimmed">
-          Estás registrando el tipo de cambio para la fecha <b>{fecha}</b>. Solo puede existir un
-          registro activo por día.
+          Estás registrando el tipo de cambio para la fecha <b>{fecha}</b>. Solo
+          puede existir un registro activo por día.
         </Text>
         <a
           href="https://e-consulta.sunat.gob.pe/cl-at-ittipcam/tcS01Alias"
@@ -106,7 +112,6 @@ export const ModalRegistroTipoCambio = ({
         </a>
         <NumberInput
           label="Valor de Compra"
-          decimalScale={3}
           fixedDecimalScale
           min={0.001}
           value={valorCompra}
@@ -116,7 +121,6 @@ export const ModalRegistroTipoCambio = ({
         />
         <NumberInput
           label="Valor de Venta"
-          decimalScale={3}
           fixedDecimalScale
           min={0.001}
           value={valorVenta}
@@ -125,10 +129,22 @@ export const ModalRegistroTipoCambio = ({
           radius="lg"
         />
         <Group justify="flex-end" gap="sm">
-          <Button variant="default" onClick={onClose} radius="lg" size="xs" disabled={submitting}>
+          <Button
+            variant="default"
+            onClick={onClose}
+            radius="lg"
+            size="xs"
+            disabled={submitting}
+          >
             Cancelar
           </Button>
-          <Button color="indigo" onClick={handleSubmit} loading={submitting} radius="lg" size="xs">
+          <Button
+            color="indigo"
+            onClick={handleSubmit}
+            loading={submitting}
+            radius="lg"
+            size="xs"
+          >
             Registrar
           </Button>
         </Group>

@@ -48,7 +48,8 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
   close,
   onSuccess,
 }) => {
-  const [modalOptimizacionAbierto, setModalOptimizacionAbierto] = useState<boolean>(false);
+  const [modalOptimizacionAbierto, setModalOptimizacionAbierto] =
+    useState<boolean>(false);
 
   const {
     disponibles,
@@ -99,7 +100,12 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
     if (opened && !idEmpresaSeleccionada && empresas.length > 0) {
       seleccionarEmpresaFabero();
     }
-  }, [opened, idEmpresaSeleccionada, empresas.length, seleccionarEmpresaFabero]);
+  }, [
+    opened,
+    idEmpresaSeleccionada,
+    empresas.length,
+    seleccionarEmpresaFabero,
+  ]);
 
   const fieldClasses = {
     input:
@@ -140,7 +146,9 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
               />
             </Box>
             <Select
-              placeholder={loadingEmpresas ? "Cargando..." : "Seleccionar Empresa"}
+              placeholder={
+                loadingEmpresas ? "Cargando..." : "Seleccionar Empresa"
+              }
               disabled={loadingEmpresas || seleccionados.length > 0}
               rightSection={loadingEmpresas ? <Loader size={14} /> : undefined}
               allowDeselect={false}
@@ -150,8 +158,12 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                 value: String(e.id_empresa),
                 label: e.razon_social,
               }))}
-              value={idEmpresaSeleccionada ? String(idEmpresaSeleccionada) : null}
-              onChange={(val) => setIdEmpresaSeleccionada(val ? Number(val) : null)}
+              value={
+                idEmpresaSeleccionada ? String(idEmpresaSeleccionada) : null
+              }
+              onChange={(val) =>
+                setIdEmpresaSeleccionada(val ? Number(val) : null)
+              }
               size="xs"
               radius="lg"
               w={200}
@@ -163,9 +175,15 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
               }
             />
             <Select
-              placeholder={loadingProveedores ? "Cargando..." : "Filtrar por Proveedor (Opcional)"}
+              placeholder={
+                loadingProveedores
+                  ? "Cargando..."
+                  : "Filtrar por Proveedor (Opcional)"
+              }
               disabled={loadingProveedores}
-              rightSection={loadingProveedores ? <Loader size={14} /> : undefined}
+              rightSection={
+                loadingProveedores ? <Loader size={14} /> : undefined
+              }
               clearable
               searchable
               comboboxProps={{ withinPortal: true }}
@@ -173,8 +191,12 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                 value: String(p.id_proveedor),
                 label: `${p.razon_social} (${p.documento || ""})`,
               }))}
-              value={idProveedorSeleccionado ? String(idProveedorSeleccionado) : null}
-              onChange={(val) => setIdProveedorSeleccionado(val ? Number(val) : null)}
+              value={
+                idProveedorSeleccionado ? String(idProveedorSeleccionado) : null
+              }
+              onChange={(val) =>
+                setIdProveedorSeleccionado(val ? Number(val) : null)
+              }
               size="xs"
               radius="lg"
               w={220}
@@ -210,13 +232,20 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
               Lotes Disponibles:
             </Text>
             <Paper className="bg-zinc-900/60 border border-zinc-800 rounded-xl overflow-hidden">
-              <Table striped highlightOnHover verticalSpacing="xs" horizontalSpacing="sm">
+              <Table
+                striped
+                highlightOnHover
+                verticalSpacing="xs"
+                horizontalSpacing="sm"
+              >
                 <Table.Thead className="bg-zinc-900/90 text-zinc-300">
                   <Table.Tr>
                     <Table.Th className="text-left">Empresa</Table.Th>
                     <Table.Th className="text-left">Proveedor</Table.Th>
                     <Table.Th className="text-center">Código</Table.Th>
-                    <Table.Th className="text-right">TMH (Peso Húmedo)</Table.Th>
+                    <Table.Th className="text-right">
+                      TMH (Peso Húmedo)
+                    </Table.Th>
                     <Table.Th className="text-right">H2O (Humedad)</Table.Th>
                     <Table.Th className="text-right">TMS (Peso Seco)</Table.Th>
                     <Table.Th className="text-right">Ley Au</Table.Th>
@@ -230,7 +259,10 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                 <Table.Tbody>
                   {loadingDisponibles ? (
                     <Table.Tr>
-                      <Table.Td colSpan={10} className="text-center py-6 text-zinc-400">
+                      <Table.Td
+                        colSpan={10}
+                        className="text-center py-6 text-zinc-400"
+                      >
                         <Group justify="center" gap="xs">
                           <Loader size={18} />
                           <Text fz="xs">Cargando lotes disponibles...</Text>
@@ -239,7 +271,10 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                     </Table.Tr>
                   ) : disponibles.length === 0 ? (
                     <Table.Tr>
-                      <Table.Td colSpan={10} className="text-center py-6 text-zinc-500">
+                      <Table.Td
+                        colSpan={10}
+                        className="text-center py-6 text-zinc-500"
+                      >
                         No hay lotes ni blendings disponibles con stock actual.
                       </Table.Td>
                     </Table.Tr>
@@ -248,16 +283,20 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                       const yaSeleccionado = seleccionados.some((s) =>
                         item.tipo_origen === "lote"
                           ? s.item.id_lote_mineral === item.id_lote_mineral
-                          : s.item.id_reblending === item.id_reblending
+                          : s.item.id_reblending === item.id_reblending,
                       );
 
                       return (
-                        <Table.Tr key={`${item.tipo_origen}-${item.codigo}-${idx}`}>
+                        <Table.Tr
+                          key={`${item.tipo_origen}-${item.codigo}-${idx}`}
+                        >
                           <Table.Td className="font-medium text-zinc-300">
                             {item.empresa_nombre || "-"}
                           </Table.Td>
                           <Table.Td className="font-medium text-zinc-200">
-                            {item.tipo_origen === "blending" ? "Blending" : item.proveedor_nombre}
+                            {item.tipo_origen === "blending"
+                              ? "Blending"
+                              : item.proveedor_nombre}
                           </Table.Td>
                           <Table.Td className="text-center font-bold text-zinc-100">
                             {item.codigo}
@@ -307,7 +346,12 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
               Lotes Seleccionados:
             </Text>
             <Paper className="bg-zinc-900/60 border border-zinc-800 rounded-xl overflow-hidden">
-              <Table striped highlightOnHover verticalSpacing="xs" horizontalSpacing="sm">
+              <Table
+                striped
+                highlightOnHover
+                verticalSpacing="xs"
+                horizontalSpacing="sm"
+              >
                 <Table.Thead className="bg-emerald-950/40 text-emerald-200">
                   <Table.Tr>
                     <Table.Th className="text-left">Proveedor</Table.Th>
@@ -329,15 +373,21 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                 <Table.Tbody>
                   {seleccionados.length === 0 ? (
                     <Table.Tr>
-                      <Table.Td colSpan={10} className="text-center py-6 text-zinc-500">
-                        Haga clic en (+) en la tabla superior para agregar lotes a la mezcla.
+                      <Table.Td
+                        colSpan={10}
+                        className="text-center py-6 text-zinc-500"
+                      >
+                        Haga clic en (+) en la tabla superior para agregar lotes
+                        a la mezcla.
                       </Table.Td>
                     </Table.Tr>
                   ) : (
                     seleccionados.map(({ item, peso_tomado }, idx) => (
                       <Table.Tr key={`sel-${item.codigo}-${idx}`}>
                         <Table.Td className="font-medium text-zinc-200">
-                          {item.tipo_origen === "blending" ? "Blending" : item.proveedor_nombre}
+                          {item.tipo_origen === "blending"
+                            ? "Blending"
+                            : item.proveedor_nombre}
                         </Table.Td>
                         <Table.Td className="text-center font-bold text-zinc-100">
                           {item.codigo}
@@ -363,10 +413,14 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                         <Table.Td className="text-right">
                           <NumberInput
                             value={peso_tomado}
-                            onChange={(val) => setPesoTomado(item, typeof val === "number" ? val : 0)}
+                            onChange={(val) =>
+                              setPesoTomado(
+                                item,
+                                typeof val === "number" ? val : 0,
+                              )
+                            }
                             min={0.01}
                             max={item.tmh_disponible}
-                            decimalScale={2}
                             hideControls
                             size="xs"
                             radius="md"
@@ -396,7 +450,12 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
           <Paper className="bg-zinc-900/80 border border-zinc-800 p-4 rounded-xl">
             <Stack gap="xs">
               <Group justify="space-between" align="center">
-                <Text fw={700} fz="xs" c="zinc.4" className="uppercase tracking-wider">
+                <Text
+                  fw={700}
+                  fz="xs"
+                  c="zinc.4"
+                  className="uppercase tracking-wider"
+                >
                   PROMEDIOS FÍSICOS Y LEYES DE MEZCLA
                 </Text>
                 <Button
@@ -480,11 +539,21 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
           {MOSTRAR_VALORIZACION_ESTIMADA && (
             <Paper className="bg-zinc-900/80 border border-zinc-800 p-4 rounded-xl">
               <Stack gap="sm">
-                <Text fw={700} fz="xs" c="zinc.4" className="uppercase tracking-wider">
+                <Text
+                  fw={700}
+                  fz="xs"
+                  c="zinc.4"
+                  className="uppercase tracking-wider"
+                >
                   VALORIZACIÓN COMERCIAL ESTIMADA (OPCIONAL)
                 </Text>
 
-                <Group justify="space-between" align="center" gap="md" wrap="nowrap">
+                <Group
+                  justify="space-between"
+                  align="center"
+                  gap="md"
+                  wrap="nowrap"
+                >
                   {/* ORO */}
                   <Paper className="bg-zinc-950/60 border border-amber-900/30 p-3 rounded-lg flex-1">
                     <Stack gap="xs">
@@ -497,8 +566,9 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                             label="Precio Oro ($/oz)"
                             placeholder="0.00"
                             value={precioOro}
-                            onChange={(val) => setPrecioOro(typeof val === "number" ? val : 0)}
-                            decimalScale={2}
+                            onChange={(val) =>
+                              setPrecioOro(typeof val === "number" ? val : 0)
+                            }
                             min={0}
                             size="xs"
                             radius="md"
@@ -506,11 +576,18 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                           />
                         </Box>
                         <Stack gap={0} align="flex-end">
-                          <Text fz={10} c="zinc.5" fw={600} className="uppercase">
+                          <Text
+                            fz={10}
+                            c="zinc.5"
+                            fw={600}
+                            className="uppercase"
+                          >
                             Subtotal Oro:
                           </Text>
                           <Text fw={800} fz="sm" className="text-amber-400">
-                            $ {formatNumber(valoresEstimados.valorAuEstimado, 2)} USD
+                            ${" "}
+                            {formatNumber(valoresEstimados.valorAuEstimado, 2)}{" "}
+                            USD
                           </Text>
                         </Stack>
                       </Group>
@@ -529,8 +606,9 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                             label="Precio Plata ($/oz)"
                             placeholder="0.00"
                             value={precioPlata}
-                            onChange={(val) => setPrecioPlata(typeof val === "number" ? val : 0)}
-                            decimalScale={2}
+                            onChange={(val) =>
+                              setPrecioPlata(typeof val === "number" ? val : 0)
+                            }
                             min={0}
                             size="xs"
                             radius="md"
@@ -538,11 +616,18 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                           />
                         </Box>
                         <Stack gap={0} align="flex-end">
-                          <Text fz={10} c="zinc.5" fw={600} className="uppercase">
+                          <Text
+                            fz={10}
+                            c="zinc.5"
+                            fw={600}
+                            className="uppercase"
+                          >
                             Subtotal Plata:
                           </Text>
                           <Text fw={800} fz="sm" className="text-zinc-200">
-                            $ {formatNumber(valoresEstimados.valorAgEstimado, 2)} USD
+                            ${" "}
+                            {formatNumber(valoresEstimados.valorAgEstimado, 2)}{" "}
+                            USD
                           </Text>
                         </Stack>
                       </Group>
@@ -552,11 +637,17 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                   {/* TOTAL COMERCIAL */}
                   <Paper className="bg-emerald-950/30 border border-emerald-800/40 p-3.5 rounded-lg w-64 text-right">
                     <Stack gap={2} align="flex-end" justify="center">
-                      <Text fz={10} c="emerald.4" fw={700} className="uppercase tracking-wider">
+                      <Text
+                        fz={10}
+                        c="emerald.4"
+                        fw={700}
+                        className="uppercase tracking-wider"
+                      >
                         VALOR COMERCIAL TOTAL ESTIMADO:
                       </Text>
                       <Text fw={800} fz="1.25rem" className="text-emerald-400">
-                        $ {formatNumber(valoresEstimados.valorTotalEstimado, 2)} USD
+                        $ {formatNumber(valoresEstimados.valorTotalEstimado, 2)}{" "}
+                        USD
                       </Text>
                     </Stack>
                   </Paper>

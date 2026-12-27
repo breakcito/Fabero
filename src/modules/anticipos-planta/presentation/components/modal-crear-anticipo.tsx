@@ -73,7 +73,8 @@ export const ModalCrearAnticipoPlanta = ({
 
     const parseResult = anticipoPlantaSchema.safeParse(rawDto);
     if (!parseResult.success) {
-      const errorMsg = parseResult.error.issues[0]?.message || "Datos inválidos";
+      const errorMsg =
+        parseResult.error.issues[0]?.message || "Datos inválidos";
       notifyError(errorMsg);
       return;
     }
@@ -148,7 +149,6 @@ export const ModalCrearAnticipoPlanta = ({
             value={saldoInicial}
             onChange={setSaldoInicial}
             min={0.01}
-            decimalScale={2}
             fixedDecimalScale
             classNames={fieldClasses}
             size="xs"

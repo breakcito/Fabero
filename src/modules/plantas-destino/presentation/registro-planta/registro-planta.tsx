@@ -74,7 +74,7 @@ export const RegistroPlanta = ({ planta, onCancel, onSuccess }: Props) => {
             size="xs"
             radius="lg"
             value={payload.direccion || ""}
-            onChange={(e) => handleChange("direccion", e.target.value)}
+            onChange={(e) => handleChange("direccion", e.target.value.toUpperCase())}
             classNames={{
               input:
                 "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",

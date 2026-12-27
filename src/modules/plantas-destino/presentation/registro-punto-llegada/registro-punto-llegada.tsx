@@ -61,13 +61,17 @@ export const RegistroPuntoLlegada = ({
             withAsterisk
             comboboxProps={{ withinPortal: true }}
             disabled={loading || loadingDepartamentos}
-            rightSection={loadingDepartamentos ? <Loader size={16} /> : undefined}
+            rightSection={
+              loadingDepartamentos ? <Loader size={16} /> : undefined
+            }
             classNames={fieldClasses}
             data={departamentos.map((d) => ({
               value: String(d.id),
               label: d.nombre,
             }))}
-            value={payload.id_departamento ? String(payload.id_departamento) : null}
+            value={
+              payload.id_departamento ? String(payload.id_departamento) : null
+            }
             onChange={(val) => handleDepartamentoChange(val ? Number(val) : 0)}
           />
         </Grid.Col>
@@ -136,7 +140,9 @@ export const RegistroPuntoLlegada = ({
             maxLength={500}
             disabled={loading}
             value={payload.direccion}
-            onChange={(e) => setField("direccion", e.currentTarget.value)}
+            onChange={(e) =>
+              setField("direccion", e.currentTarget.value.toUpperCase())
+            }
             classNames={fieldClasses}
           />
         </Grid.Col>

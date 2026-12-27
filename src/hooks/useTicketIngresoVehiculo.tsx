@@ -31,19 +31,21 @@ export const useTicketIngresoVehiculo = () => {
       idRecepcionUnidad: number,
       idGuia?: number | null,
       idProveedor?: number | null,
+      idCliente?: number | null,
     ) => {
       if (!idRecepcionUnidad) return;
       setLoadingTicket(true);
       try {
         const target = `ticket-ingreso-${idRecepcionUnidad}${
           idGuia ? `-${idGuia}` : ""
-        }${idProveedor ? `-p${idProveedor}` : ""}`;
+        }${idProveedor ? `-p${idProveedor}` : ""}${idCliente ? `-c${idCliente}` : ""}`;
         prepare(target);
         const data: RES_TicketIngresoVehiculoData =
           await TicketIngresoService.getTicketIngreso(
             idRecepcionUnidad,
             idGuia,
             idProveedor,
+            idCliente,
           );
 
         print(<TicketIngresoVehiculoPdf data={data} />, {
@@ -81,7 +83,8 @@ export const useTicketIngresoVehiculo = () => {
           await printTicketIngreso(
             idRecepcionUnidad,
             tickets[0].id_guia_primer_tramo,
-            tickets[0].id_proveedor,
+            tickets[0].id_proveedor || null,
+            tickets[0].id_cliente ?? null,
           );
           return;
         }

@@ -676,6 +676,23 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
     notifySuccess(`Proveedor ${nuevo.razon_social} registrado`);
   }, [notifySuccess]);
 
+  const handleClienteCreado = useCallback((nuevo: RES_Cliente) => {
+    setClientesCatalog((prev) => [
+      nuevo,
+      ...prev.filter((c) => c.id_cliente !== nuevo.id_cliente),
+    ]);
+    if (!lockedClientes) {
+      setClientesSeleccionadosState((prev) => {
+        const next = prev.includes(nuevo.id_cliente)
+          ? prev
+          : [...prev, nuevo.id_cliente];
+        setGuiasConfirmacion((prevGuias) => guiasDeClientes(next, prevGuias));
+        return next;
+      });
+    }
+    notifySuccess(`Cliente ${nuevo.razon_social} registrado`);
+  }, [lockedClientes, notifySuccess]);
+
   const eliminarVehiculo = useCallback(
     async (idVehiculoParam: number) => {
       setLoadingVehiculo(true);
@@ -1210,7 +1227,7 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
 
         const created = await RecepcionUnidadesService.crearRecepcion(payload);
         notifySuccess(
-          "Recepción de unidad registrada correctamente. Los tickets de ingreso están disponibles en la columna Ticket.",
+          "Ingreso registrado correctamente.",
         );
         setEvidencias([]);
         return { updatedRecepcion: created };
@@ -1306,6 +1323,7 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
     handleTipoVehiculoCreado,
     handleEmpresaCreada,
     handleProveedorCreado,
+    handleClienteCreado,
     vehiculos,
     visitantes,
     setVisitante,

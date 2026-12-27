@@ -24,7 +24,11 @@ import { RegistroTipoVehiculoSimple } from "../../../../presentation/utils/regis
 import { RegistroProveedorMineroSimple } from "../../../../presentation/utils/registro-proveedor-minero-simple";
 
 /** Grupo de campos editables de la fila. */
-export type GrupoEdicion = "vehiculo" | "transportista" | "conductor" | "proveedor";
+export type GrupoEdicion =
+  | "vehiculo"
+  | "transportista"
+  | "conductor"
+  | "proveedor";
 
 interface Props {
   opened: boolean;
@@ -58,7 +62,9 @@ export const ModalEditarCampoUnidad = ({
 
   const [idVehiculo, setIdVehiculo] = useState<string | null>(null);
   const [idTipoVehiculo, setIdTipoVehiculo] = useState<string | null>(null);
-  const [idVehiculoCarreta, setIdVehiculoCarreta] = useState<string | null>(null);
+  const [idVehiculoCarreta, setIdVehiculoCarreta] = useState<string | null>(
+    null,
+  );
   const [idEmpresa, setIdEmpresa] = useState<string | null>(null);
   const [idConductor, setIdConductor] = useState<string | null>(null);
   const [idsProveedor, setIdsProveedor] = useState<string[]>([]);
@@ -148,7 +154,7 @@ export const ModalEditarCampoUnidad = ({
 
   const estaPesada = Boolean(
     recepcion.estado_pesaje &&
-      recepcion.estado_pesaje !== EstadoPesaje.SinPesar,
+    recepcion.estado_pesaje !== EstadoPesaje.SinPesar,
   );
   const bloqueado = (_campo: string) => estaPesada;
 
@@ -192,7 +198,9 @@ export const ModalEditarCampoUnidad = ({
 
       if (grupo === "vehiculo") {
         campos.id_vehiculo = idVehiculo ? Number(idVehiculo) : null;
-        campos.id_tipo_vehiculo = idTipoVehiculo ? Number(idTipoVehiculo) : null;
+        campos.id_tipo_vehiculo = idTipoVehiculo
+          ? Number(idTipoVehiculo)
+          : null;
         campos.id_vehiculo_carreta = idVehiculoCarreta
           ? Number(idVehiculoCarreta)
           : null;

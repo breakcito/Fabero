@@ -80,7 +80,8 @@ const hoy = (): Date => {
 const EMPTY_FORM = (tipo: TipoNotaComprobante): FormState => ({
   monto: "",
   codigo_nota: "",
-  motivo: tipo === TipoNotaComprobante.Credito ? MOTIVO_NC_MONTO : SENTIDO_ND_AUMENTO,
+  motivo:
+    tipo === TipoNotaComprobante.Credito ? MOTIVO_NC_MONTO : SENTIDO_ND_AUMENTO,
   sentido: SENTIDO_ND_AUMENTO,
   fecha_emision: hoy(),
   refacturar: false,
@@ -151,7 +152,9 @@ export const ModalRegistroNotaComprobante = ({
           serie: comprobante?.serie ?? "",
           numero: comprobante?.numero ?? "",
           fecha_emision_comprobante: parseFechaISO(comprobante?.fecha_emision),
-          tipo_cambio_venta: comprobante ? Number(comprobante.tipo_cambio_venta ?? 0) : "",
+          tipo_cambio_venta: comprobante
+            ? Number(comprobante.tipo_cambio_venta ?? 0)
+            : "",
         });
         setErrores({});
         setFiles([]);
@@ -191,7 +194,10 @@ export const ModalRegistroNotaComprobante = ({
   const avancePagoDetraccion = comprobante?.avance_pago_detraccion ?? 0;
 
   const montoNumerico = esMonetaria ? Number(form.monto) || 0 : 0;
-  const netoProyectado = Math.max(0, montoNeto + deltaActual + signo * montoNumerico);
+  const netoProyectado = Math.max(
+    0,
+    montoNeto + deltaActual + signo * montoNumerico,
+  );
   const detraccionProyectada =
     montoNeto > 0
       ? Math.max(0, (montoDetraccionSoles * netoProyectado) / montoNeto)
@@ -232,14 +238,21 @@ export const ModalRegistroNotaComprobante = ({
       const serieLimpia = form.serie.trim().toUpperCase();
       const numeroLimpio = form.numero.trim();
       const tcNum = Number(form.tipo_cambio_venta);
-      if (!serieLimpia && !numeroLimpio && !form.fecha_emision_comprobante && !(tcNum > 0)) {
+      if (
+        !serieLimpia &&
+        !numeroLimpio &&
+        !form.fecha_emision_comprobante &&
+        !(tcNum > 0)
+      ) {
         notifyError("Ingrese al menos un dato de refacturación.");
         return;
       }
       if (serieLimpia) payloadBase.serie = serieLimpia;
       if (numeroLimpio) payloadBase.numero = numeroLimpio;
       if (form.fecha_emision_comprobante) {
-        payloadBase.fecha_emision_comprobante = toFechaISO(form.fecha_emision_comprobante);
+        payloadBase.fecha_emision_comprobante = toFechaISO(
+          form.fecha_emision_comprobante,
+        );
       }
       if (tcNum > 0) payloadBase.tipo_cambio_venta = tcNum;
       if (form.motivo_refacturacion.trim()) {
@@ -313,7 +326,11 @@ export const ModalRegistroNotaComprobante = ({
                 $ {formatMoneda(montoNeto)}
               </Text>
               {deltaActual !== 0 && (
-                <Text fz={10} c={deltaActual < 0 ? "teal.4" : "orange.4"} fw={700}>
+                <Text
+                  fz={10}
+                  c={deltaActual < 0 ? "teal.4" : "orange.4"}
+                  fw={700}
+                >
                   Ajuste vigente: {deltaActual < 0 ? "−" : "+"}$
                   {formatMoneda(Math.abs(deltaActual))}
                 </Text>
@@ -326,7 +343,12 @@ export const ModalRegistroNotaComprobante = ({
               <Text fz={10} c="zinc.5" tt="uppercase" fw={700}>
                 Resultado de la nota
               </Text>
-              <Text fz="md" fw={800} c={signo < 0 ? "teal.4" : colorTipo} className="font-mono">
+              <Text
+                fz="md"
+                fw={800}
+                c={signo < 0 ? "teal.4" : colorTipo}
+                className="font-mono"
+              >
                 $ {formatMoneda(netoProyectado)}
               </Text>
               <Text fz={10} c="zinc.5">
@@ -403,7 +425,6 @@ export const ModalRegistroNotaComprobante = ({
               radius="lg"
               hideControls
               fixedDecimalScale
-              decimalScale={2}
               min={0}
               value={form.monto}
               onChange={(value) => setField("monto", value)}
@@ -419,7 +440,9 @@ export const ModalRegistroNotaComprobante = ({
             size="xs"
             radius="lg"
             value={form.codigo_nota}
-            onChange={(event) => setField("codigo_nota", event.currentTarget.value)}
+            onChange={(event) =>
+              setField("codigo_nota", event.currentTarget.value)
+            }
             error={errores.codigo_nota}
             classNames={fieldClasses}
           />
@@ -435,14 +458,17 @@ export const ModalRegistroNotaComprobante = ({
           >
             <Text fz="xs" lh={1.45}>
               Esta nota solo adjunta documentación de respaldo por corrección de
-              datos. <strong>No altera los montos</strong> ni genera correlativo de
-              dirimencia.
+              datos. <strong>No altera los montos</strong> ni genera correlativo
+              de dirimencia.
             </Text>
           </Alert>
         )}
 
         {esNcAnulacion && (
-          <Stack gap="sm" className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-3">
+          <Stack
+            gap="sm"
+            className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-3"
+          >
             <Switch
               label="Refacturar comprobante (opcional)"
               description="Si está desactivado, el comprobante se marcará como Anulado."
@@ -475,7 +501,9 @@ export const ModalRegistroNotaComprobante = ({
                     size="xs"
                     radius="lg"
                     value={form.serie}
-                    onChange={(e) => setField("serie", e.currentTarget.value.toUpperCase())}
+                    onChange={(e) =>
+                      setField("serie", e.currentTarget.value.toUpperCase())
+                    }
                     error={errores.serie}
                     classNames={fieldClasses}
                   />
@@ -498,7 +526,9 @@ export const ModalRegistroNotaComprobante = ({
                     size="xs"
                     radius="lg"
                     value={form.fecha_emision_comprobante}
-                    onChange={(val) => setField("fecha_emision_comprobante", val)}
+                    onChange={(val) =>
+                      setField("fecha_emision_comprobante", val)
+                    }
                     error={errores.fecha_emision_comprobante}
                   />
                   <NumberInput
@@ -507,7 +537,6 @@ export const ModalRegistroNotaComprobante = ({
                     size="xs"
                     radius="lg"
                     hideControls
-                    decimalScale={6}
                     min={0}
                     value={form.tipo_cambio_venta}
                     onChange={(val) => setField("tipo_cambio_venta", val)}
@@ -523,7 +552,9 @@ export const ModalRegistroNotaComprobante = ({
                   size="xs"
                   radius="lg"
                   value={form.motivo_refacturacion}
-                  onChange={(e) => setField("motivo_refacturacion", e.currentTarget.value)}
+                  onChange={(e) =>
+                    setField("motivo_refacturacion", e.currentTarget.value)
+                  }
                   classNames={fieldClasses}
                 />
               </Stack>
@@ -536,9 +567,9 @@ export const ModalRegistroNotaComprobante = ({
                 p="xs"
               >
                 <Text fz="xs" lh={1.4}>
-                  Al registrar sin datos de refacturación, el comprobante pasará a
-                  estado <strong>Anulado</strong> y sus pagos y notas previas se
-                  anularán en cascada.
+                  Al registrar sin datos de refacturación, el comprobante pasará
+                  a estado <strong>Anulado</strong> y sus pagos y notas previas
+                  se anularán en cascada.
                 </Text>
               </Alert>
             )}
@@ -565,8 +596,11 @@ export const ModalRegistroNotaComprobante = ({
             p="sm"
           >
             <Text fz="xs" lh={1.5}>
-              El comprobante ya tiene pagado un monto mayor al neto ajustado: quedaría
-              un <strong>saldo a favor de ${formatMoneda(Math.abs(saldoProyectado))}</strong>{" "}
+              El comprobante ya tiene pagado un monto mayor al neto ajustado:
+              quedaría un{" "}
+              <strong>
+                saldo a favor de ${formatMoneda(Math.abs(saldoProyectado))}
+              </strong>{" "}
               a recuperar del proveedor. La nota se puede emitir igual.
             </Text>
           </Alert>
@@ -574,7 +608,13 @@ export const ModalRegistroNotaComprobante = ({
 
         <Group justify="flex-end" mt="xs">
           <Tooltip label="Cerrar sin emitir la nota">
-            <Button variant="subtle" color="gray" radius="xl" size="xs" onClick={handleClose}>
+            <Button
+              variant="subtle"
+              color="gray"
+              radius="xl"
+              size="xs"
+              onClick={handleClose}
+            >
               Cancelar
             </Button>
           </Tooltip>

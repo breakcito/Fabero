@@ -69,10 +69,16 @@ export const TicketIngresoService = {
     idRecepcionUnidad: number,
     idGuia?: number | null,
     idProveedor?: number | null,
+    idCliente?: number | null,
   ): Promise<RES_TicketIngresoVehiculoData> => {
-    const params: { id_guia?: number; id_proveedor?: number } = {};
+    const params: {
+      id_guia?: number;
+      id_proveedor?: number;
+      id_cliente?: number;
+    } = {};
     if (idGuia) params.id_guia = idGuia;
     if (idProveedor) params.id_proveedor = idProveedor;
+    if (idCliente) params.id_cliente = idCliente;
 
     const { data } = await api.get<IRespuesta<RES_TicketIngresoVehiculoData>>(
       `/recepcion-unidades/${idRecepcionUnidad}/ticket-ingreso`,

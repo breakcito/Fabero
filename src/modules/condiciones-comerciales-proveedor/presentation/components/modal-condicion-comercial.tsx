@@ -4,7 +4,10 @@ import { z } from "zod";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import type { RES_Proveedor } from "../../../../service/responses/proveedor";
 import type { RES_CondicionComercialProveedor } from "../../service/condiciones-comerciales-proveedor.responses";
-import type { DTO_CrearCondicionComercial, DTO_ActualizarCondicionComercial } from "../../service/condiciones-comerciales-proveedor.requests";
+import type {
+  DTO_CrearCondicionComercial,
+  DTO_ActualizarCondicionComercial,
+} from "../../service/condiciones-comerciales-proveedor.requests";
 import { useNotify } from "../../../../hooks/useNotify";
 import { ElementoQuimicoValorizacion } from "../../../../shared/enums/_generic/elemento-quimico-valorizacion";
 
@@ -14,30 +17,39 @@ interface ModalCondicionComercialProps {
   idProveedor: number | null;
   proveedores: RES_Proveedor[];
   condicionEditar?: RES_CondicionComercialProveedor | null;
-  onSubmit: (data: DTO_CrearCondicionComercial | DTO_ActualizarCondicionComercial) => Promise<boolean>;
+  onSubmit: (
+    data: DTO_CrearCondicionComercial | DTO_ActualizarCondicionComercial,
+  ) => Promise<boolean>;
   loading?: boolean;
 }
 
-const formSchema = z.object({
-  id_proveedor_minero: z.number().min(1, "Debe seleccionar un proveedor"),
-  elemento_quimico: z.nativeEnum(ElementoQuimicoValorizacion, {
-    message: "Debe seleccionar un elemento químico",
-  }),
-  ley_inicio: z.number().min(0, "La ley de inicio no puede ser menor a 0"),
-  ley_fin: z.number().min(0, "La ley de fin no puede ser menor a 0"),
-  maquila: z.number().min(0, "La maquila no puede ser menor a 0"),
-  recuperacion: z.number().min(0, "La recuperación debe ser entre 0 y 100").max(100, "La recuperación debe ser entre 0 y 100"),
-  consumo: z.number().min(0, "El consumo no puede ser menor a 0"),
-  riesgo_comercial: z.number().min(0, "El riesgo comercial no puede ser menor a 0"),
-  observacion: z
-    .string()
-    .max(1000, "La observación no debe superar los 1000 caracteres")
-    .nullable()
-    .optional(),
-}).refine((data) => data.ley_inicio <= data.ley_fin, {
-  message: "La ley inicio no puede ser mayor que la ley fin",
-  path: ["ley_fin"],
-});
+const formSchema = z
+  .object({
+    id_proveedor_minero: z.number().min(1, "Debe seleccionar un proveedor"),
+    elemento_quimico: z.nativeEnum(ElementoQuimicoValorizacion, {
+      message: "Debe seleccionar un elemento químico",
+    }),
+    ley_inicio: z.number().min(0, "La ley de inicio no puede ser menor a 0"),
+    ley_fin: z.number().min(0, "La ley de fin no puede ser menor a 0"),
+    maquila: z.number().min(0, "La maquila no puede ser menor a 0"),
+    recuperacion: z
+      .number()
+      .min(0, "La recuperación debe ser entre 0 y 100")
+      .max(100, "La recuperación debe ser entre 0 y 100"),
+    consumo: z.number().min(0, "El consumo no puede ser menor a 0"),
+    riesgo_comercial: z
+      .number()
+      .min(0, "El riesgo comercial no puede ser menor a 0"),
+    observacion: z
+      .string()
+      .max(1000, "La observación no debe superar los 1000 caracteres")
+      .nullable()
+      .optional(),
+  })
+  .refine((data) => data.ley_inicio <= data.ley_fin, {
+    message: "La ley inicio no puede ser mayor que la ley fin",
+    path: ["ley_fin"],
+  });
 
 const opcionesElemento = [
   { value: ElementoQuimicoValorizacion.Oro, label: "Oro (Au)" },
@@ -64,7 +76,8 @@ export const ModalCondicionComercial = ({
 
   const [form, setForm] = useState({
     id_proveedor_minero: idProveedor ?? 0,
-    elemento_quimico: ElementoQuimicoValorizacion.Oro as ElementoQuimicoValorizacion,
+    elemento_quimico:
+      ElementoQuimicoValorizacion.Oro as ElementoQuimicoValorizacion,
     ley_inicio: 0,
     ley_fin: 0,
     maquila: 0,
@@ -94,7 +107,7 @@ export const ModalCondicionComercial = ({
         });
       } else {
         setForm({
-          id_proveedor_minero: idProveedor ?? (proveedores[0]?.id_proveedor ?? 0),
+          id_proveedor_minero: idProveedor ?? proveedores[0]?.id_proveedor ?? 0,
           elemento_quimico: ElementoQuimicoValorizacion.Oro,
           ley_inicio: 0,
           ley_fin: 0,
@@ -113,10 +126,13 @@ export const ModalCondicionComercial = ({
 
     const result = formSchema.safeParse({
       ...form,
-      observacion: form.observacion.trim() === "" ? null : form.observacion.trim(),
+      observacion:
+        form.observacion.trim() === "" ? null : form.observacion.trim(),
     });
     if (!result.success) {
-      const msg = result.error.issues[0]?.message || "Por favor revise los campos ingresados";
+      const msg =
+        result.error.issues[0]?.message ||
+        "Por favor revise los campos ingresados";
       notifyError(msg);
       return;
     }
@@ -136,7 +152,9 @@ export const ModalCondicionComercial = ({
     <ModalEstandar
       opened={opened}
       close={onClose}
-      title={isEdit ? "Editar condición comercial" : "Nueva condición comercial"}
+      title={
+        isEdit ? "Editar condición comercial" : "Nueva condición comercial"
+      }
       size="md"
       validateClose
     >
@@ -145,8 +163,15 @@ export const ModalCondicionComercial = ({
         <Select
           label="Proveedor"
           data={opcionesProveedores}
-          value={form.id_proveedor_minero ? String(form.id_proveedor_minero) : null}
-          onChange={(val) => setForm((prev) => ({ ...prev, id_proveedor_minero: val ? Number(val) : 0 }))}
+          value={
+            form.id_proveedor_minero ? String(form.id_proveedor_minero) : null
+          }
+          onChange={(val) =>
+            setForm((prev) => ({
+              ...prev,
+              id_proveedor_minero: val ? Number(val) : 0,
+            }))
+          }
           disabled={isEdit}
           searchable
           size="xs"
@@ -167,7 +192,9 @@ export const ModalCondicionComercial = ({
           onChange={(val) =>
             setForm((prev) => ({
               ...prev,
-              elemento_quimico: (val as ElementoQuimicoValorizacion) ?? ElementoQuimicoValorizacion.Oro,
+              elemento_quimico:
+                (val as ElementoQuimicoValorizacion) ??
+                ElementoQuimicoValorizacion.Oro,
             }))
           }
           size="xs"
@@ -185,9 +212,13 @@ export const ModalCondicionComercial = ({
           <NumberInput
             label="Ley Inicio (oz/tc)"
             value={form.ley_inicio}
-            onChange={(val) => setForm((prev) => ({ ...prev, ley_inicio: typeof val === "number" ? val : 0 }))}
+            onChange={(val) =>
+              setForm((prev) => ({
+                ...prev,
+                ley_inicio: typeof val === "number" ? val : 0,
+              }))
+            }
             min={0}
-            decimalScale={4}
             step={0.0001}
             size="xs"
             radius="lg"
@@ -200,9 +231,13 @@ export const ModalCondicionComercial = ({
           <NumberInput
             label="Ley Final (oz/tc)"
             value={form.ley_fin}
-            onChange={(val) => setForm((prev) => ({ ...prev, ley_fin: typeof val === "number" ? val : 0 }))}
+            onChange={(val) =>
+              setForm((prev) => ({
+                ...prev,
+                ley_fin: typeof val === "number" ? val : 0,
+              }))
+            }
             min={0}
-            decimalScale={4}
             step={0.0001}
             size="xs"
             radius="lg"
@@ -218,9 +253,13 @@ export const ModalCondicionComercial = ({
           <NumberInput
             label="Maquila ($/TC)"
             value={form.maquila}
-            onChange={(val) => setForm((prev) => ({ ...prev, maquila: typeof val === "number" ? val : 0 }))}
+            onChange={(val) =>
+              setForm((prev) => ({
+                ...prev,
+                maquila: typeof val === "number" ? val : 0,
+              }))
+            }
             min={0}
-            decimalScale={3}
             step={0.001}
             size="xs"
             radius="lg"
@@ -234,10 +273,14 @@ export const ModalCondicionComercial = ({
             label="Recuperación Máxima (%)"
             description="Es el máximo permitido. En la valorización puede usarse un valor menor, nunca mayor."
             value={form.recuperacion}
-            onChange={(val) => setForm((prev) => ({ ...prev, recuperacion: typeof val === "number" ? val : 0 }))}
+            onChange={(val) =>
+              setForm((prev) => ({
+                ...prev,
+                recuperacion: typeof val === "number" ? val : 0,
+              }))
+            }
             min={0}
             max={100}
-            decimalScale={3}
             step={0.001}
             size="xs"
             radius="lg"
@@ -254,9 +297,13 @@ export const ModalCondicionComercial = ({
           <NumberInput
             label="Consumo ($/TC)"
             value={form.consumo}
-            onChange={(val) => setForm((prev) => ({ ...prev, consumo: typeof val === "number" ? val : 0 }))}
+            onChange={(val) =>
+              setForm((prev) => ({
+                ...prev,
+                consumo: typeof val === "number" ? val : 0,
+              }))
+            }
             min={0}
-            decimalScale={3}
             step={0.001}
             size="xs"
             radius="lg"
@@ -269,9 +316,13 @@ export const ModalCondicionComercial = ({
           <NumberInput
             label="Riesgo Comercial ($/TC)"
             value={form.riesgo_comercial}
-            onChange={(val) => setForm((prev) => ({ ...prev, riesgo_comercial: typeof val === "number" ? val : 0 }))}
+            onChange={(val) =>
+              setForm((prev) => ({
+                ...prev,
+                riesgo_comercial: typeof val === "number" ? val : 0,
+              }))
+            }
             min={0}
-            decimalScale={3}
             step={0.001}
             size="xs"
             radius="lg"
@@ -292,7 +343,10 @@ export const ModalCondicionComercial = ({
           maxLength={1000}
           value={form.observacion}
           onChange={(event) =>
-            setForm((prev) => ({ ...prev, observacion: event.currentTarget.value }))
+            setForm((prev) => ({
+              ...prev,
+              observacion: event.currentTarget.value,
+            }))
           }
           size="xs"
           radius="lg"

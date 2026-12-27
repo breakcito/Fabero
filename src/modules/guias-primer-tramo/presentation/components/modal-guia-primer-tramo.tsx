@@ -2498,7 +2498,6 @@ export const ModalGuiaPrimerTramo = ({
                 onChange={(val) =>
                   setPesoGuiaRemision(typeof val === "number" ? val : null)
                 }
-                decimalScale={2}
                 thousandSeparator=","
                 classNames={fieldClasses}
                 radius="lg"
@@ -2514,7 +2513,6 @@ export const ModalGuiaPrimerTramo = ({
                 onChange={(val) =>
                   setPesoVehicularTotal(typeof val === "number" ? val : null)
                 }
-                decimalScale={2}
                 thousandSeparator=","
                 classNames={fieldClasses}
                 radius="lg"
@@ -3109,7 +3107,6 @@ const PesoGuiaInput = ({
         onChange(parsed);
       }}
       min={0}
-      decimalScale={2}
       fixedDecimalScale
       thousandSeparator=","
       hideControls

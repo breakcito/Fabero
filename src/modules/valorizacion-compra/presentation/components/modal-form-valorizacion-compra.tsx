@@ -25,10 +25,7 @@ import {
 import { AuxService } from "../../../../service/auxiliar.service";
 import { useFormValorizacionCompra } from "../../hooks/useFormValorizacionCompra";
 import { ModalAgregarLote } from "./modal-agregar-lote";
-import {
-  LoteDesgloseCard,
-  agruparDetallesPorLote,
-} from "./lote-desglose-card";
+import { LoteDesgloseCard, agruparDetallesPorLote } from "./lote-desglose-card";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
 import { CustomDatePicker } from "../../../../presentation/utils/date-picker-input";
@@ -62,7 +59,8 @@ interface Props {
 const fieldClasses = {
   input:
     "bg-zinc-900/50 border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-white placeholder:text-zinc-500 transition-all h-9.5",
-  label: "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
+  label:
+    "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
 };
 
 const getProveedorId = (p: RES_Proveedor): number => {
@@ -150,12 +148,16 @@ export const ModalFormValorizacionCompra = ({
 
   const proveedorEntity = useMemo<ProveedorResponse | null>(() => {
     if (!idProveedor) return null;
-    const encontrado = proveedores.find((p) => getProveedorId(p) === idProveedor);
+    const encontrado = proveedores.find(
+      (p) => getProveedorId(p) === idProveedor,
+    );
     return {
       id_proveedor: idProveedor,
       tipo_entidad: "juridica",
       dni: null,
-      ruc: encontrado ? getProveedorDoc(encontrado) : (valorizacionEditar?.proveedor_ruc ?? null),
+      ruc: encontrado
+        ? getProveedorDoc(encontrado)
+        : (valorizacionEditar?.proveedor_ruc ?? null),
       razon_social:
         encontrado?.razon_social ??
         valorizacionEditar?.proveedor_nombre ??
@@ -198,7 +200,9 @@ export const ModalFormValorizacionCompra = ({
       setLoadingProveedores(true);
       try {
         if (valorizacionEditar) {
-          const res = await AuxService.get_proveedores({ estado: EstadoBase.Activo });
+          const res = await AuxService.get_proveedores({
+            estado: EstadoBase.Activo,
+          });
           if (res.success && res.data) {
             setProveedores(res.data);
           }
@@ -217,7 +221,8 @@ export const ModalFormValorizacionCompra = ({
   }, [opened, valorizacionEditar]);
 
   const igvEstimado = totalSubtotal * (porcentajeIgv / 100);
-  const detraccionEstimada = (totalSubtotal + igvEstimado) * (porcentajeDetraccion / 100);
+  const detraccionEstimada =
+    (totalSubtotal + igvEstimado) * (porcentajeDetraccion / 100);
 
   const modalTitle = (
     <Group gap="xs">
@@ -232,7 +237,9 @@ export const ModalFormValorizacionCompra = ({
   const modalHeaderRight = (
     <Group gap="md" wrap="nowrap" align="center">
       <Select
-        placeholder={loadingProveedores ? "Cargando..." : "[Seleccione Proveedor]"}
+        placeholder={
+          loadingProveedores ? "Cargando..." : "[Seleccione Proveedor]"
+        }
         disabled={loadingProveedores || isEdit}
         rightSection={loadingProveedores ? <Loader size={16} /> : undefined}
         data={proveedores.map((p) => {
@@ -316,15 +323,24 @@ export const ModalFormValorizacionCompra = ({
                 className="border border-zinc-800 h-full flex flex-col justify-between"
               >
                 <Stack gap="xs">
-                  <Text fw={700} fz="xs" c="amber.4" className="flex items-center gap-1.5">
+                  <Text
+                    fw={700}
+                    fz="xs"
+                    c="amber.4"
+                    className="flex items-center gap-1.5"
+                  >
                     <IconBuildingBank size={15} /> Información Concesión
                   </Text>
 
                   <Select
                     label="Concesión:"
-                    placeholder={loadingCatalogo ? "Cargando..." : "[Seleccione Concesión]"}
+                    placeholder={
+                      loadingCatalogo ? "Cargando..." : "[Seleccione Concesión]"
+                    }
                     disabled={loadingCatalogo || !idProveedor}
-                    rightSection={loadingCatalogo ? <Loader size={16} /> : undefined}
+                    rightSection={
+                      loadingCatalogo ? <Loader size={16} /> : undefined
+                    }
                     data={concesiones.map((c) => ({
                       value: String(c.id),
                       label: c.nombre,
@@ -338,7 +354,11 @@ export const ModalFormValorizacionCompra = ({
                   />
 
                   {concesionSeleccionada ? (
-                    <Box p="xs" bg="#27272a" className="rounded-lg border border-zinc-800 space-y-1">
+                    <Box
+                      p="xs"
+                      bg="#27272a"
+                      className="rounded-lg border border-zinc-800 space-y-1"
+                    >
                       <Group justify="space-between">
                         <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
                           Código Único:
@@ -369,7 +389,12 @@ export const ModalFormValorizacionCompra = ({
                   )}
 
                   {/* Contacto del Proveedor */}
-                  <Text fw={700} fz="xs" c="amber.4" className="flex items-center gap-1.5 mt-1">
+                  <Text
+                    fw={700}
+                    fz="xs"
+                    c="amber.4"
+                    className="flex items-center gap-1.5 mt-1"
+                  >
                     <IconUser size={15} /> Contacto y Cuentas
                   </Text>
 
@@ -385,15 +410,21 @@ export const ModalFormValorizacionCompra = ({
                             : "[Seleccione Contacto]"
                     }
                     disabled={loadingContactos || !idProveedor}
-                    rightSection={loadingContactos ? <Loader size={16} /> : undefined}
+                    rightSection={
+                      loadingContactos ? <Loader size={16} /> : undefined
+                    }
                     data={contactosProveedor.map((c) => ({
                       value: String(c.id),
                       label: c.telefono
                         ? `${c.nombre_completo} (${c.telefono})`
                         : c.nombre_completo,
                     }))}
-                    value={idContactoProveedor ? String(idContactoProveedor) : null}
-                    onChange={(val) => setIdContactoProveedor(val ? Number(val) : null)}
+                    value={
+                      idContactoProveedor ? String(idContactoProveedor) : null
+                    }
+                    onChange={(val) =>
+                      setIdContactoProveedor(val ? Number(val) : null)
+                    }
                     searchable
                     clearable
                     size="xs"
@@ -402,13 +433,19 @@ export const ModalFormValorizacionCompra = ({
                   />
 
                   {contactoSeleccionado && (
-                    <Box p="xs" bg="#27272a" className="rounded-lg border border-zinc-800 space-y-0.5">
+                    <Box
+                      p="xs"
+                      bg="#27272a"
+                      className="rounded-lg border border-zinc-800 space-y-0.5"
+                    >
                       <Text fz={11} fw={600} c="white">
                         {contactoSeleccionado.nombre_completo}
                       </Text>
                       <Text fz={10} c="zinc.4" className="font-mono">
                         {contactoSeleccionado.telefono || "Sin teléfono"}
-                        {contactoSeleccionado.correo ? ` · ${contactoSeleccionado.correo}` : ""}
+                        {contactoSeleccionado.correo
+                          ? ` · ${contactoSeleccionado.correo}`
+                          : ""}
                       </Text>
                     </Box>
                   )}
@@ -425,7 +462,12 @@ export const ModalFormValorizacionCompra = ({
                     Cuentas bancarias del proveedor ({totalCuentasProveedor})
                   </Button>
 
-                  <Text fw={700} fz="xs" c="amber.4" className="flex items-center gap-1.5 mt-1">
+                  <Text
+                    fw={700}
+                    fz="xs"
+                    c="amber.4"
+                    className="flex items-center gap-1.5 mt-1"
+                  >
                     <IconReceiptTax size={15} /> Configuración Tributaria
                   </Text>
 
@@ -435,10 +477,11 @@ export const ModalFormValorizacionCompra = ({
                         label="% IGV:"
                         placeholder="0.00"
                         value={porcentajeIgv}
-                        onChange={(val) => setPorcentajeIgv(typeof val === "number" ? val : 0)}
+                        onChange={(val) =>
+                          setPorcentajeIgv(typeof val === "number" ? val : 0)
+                        }
                         min={0}
                         max={100}
-                        decimalScale={2}
                         suffix=" %"
                         size="xs"
                         radius="lg"
@@ -451,11 +494,12 @@ export const ModalFormValorizacionCompra = ({
                         placeholder="0.00"
                         value={porcentajeDetraccion}
                         onChange={(val) =>
-                          setPorcentajeDetraccion(typeof val === "number" ? val : 0)
+                          setPorcentajeDetraccion(
+                            typeof val === "number" ? val : 0,
+                          )
                         }
                         min={0}
                         max={100}
-                        decimalScale={2}
                         suffix=" %"
                         size="xs"
                         radius="lg"
@@ -464,7 +508,11 @@ export const ModalFormValorizacionCompra = ({
                     </Grid.Col>
                   </Grid>
 
-                  <Box p="xs" bg="#27272a" className="rounded-lg border border-zinc-800 space-y-1 mt-1">
+                  <Box
+                    p="xs"
+                    bg="#27272a"
+                    className="rounded-lg border border-zinc-800 space-y-1 mt-1"
+                  >
                     <Group justify="space-between" align="center">
                       <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
                         IGV Estimado ({porcentajeIgv}%):
@@ -487,7 +535,8 @@ export const ModalFormValorizacionCompra = ({
                     <Group gap="xs" mb={4}>
                       <IconPaperclip size={14} className="text-amber-400" />
                       <Text fw={700} fz="xs" c="amber.4">
-                        Evidencias ({evidencias.length + evidenciasExistentes.length})
+                        Evidencias (
+                        {evidencias.length + evidenciasExistentes.length})
                       </Text>
                     </Group>
                     <MultiFilePicker
@@ -519,8 +568,9 @@ export const ModalFormValorizacionCompra = ({
                     <Group gap="xs">
                       <IconFileText size={16} className="text-amber-400" />
                       <Text fw={700} fz="xs" c="white">
-                        Lotes Valorizados ({lotesUnicosCount}/{MAX_LOTES_POR_PROPUESTA} lotes |{" "}
-                        {detalles.length}/{MAX_ELEMENTOS_POR_PROPUESTA} ítems)
+                        Lotes Valorizados ({lotesUnicosCount}/
+                        {MAX_LOTES_POR_PROPUESTA} lotes | {detalles.length}/
+                        {MAX_ELEMENTOS_POR_PROPUESTA} ítems)
                       </Text>
                     </Group>
                     <Button
@@ -529,7 +579,8 @@ export const ModalFormValorizacionCompra = ({
                       size="xs"
                       radius="lg"
                       disabled={
-                        !idProveedor || detalles.length >= MAX_ELEMENTOS_POR_PROPUESTA
+                        !idProveedor ||
+                        detalles.length >= MAX_ELEMENTOS_POR_PROPUESTA
                       }
                       onClick={() => {
                         setDetalleEditando(null);
@@ -553,11 +604,15 @@ export const ModalFormValorizacionCompra = ({
                         No hay lotes agregados a la valorización.
                       </Text>
                       <Text fz={11} c="zinc.5">
-                        Haga clic en &quot;Nuevo Lote&quot; para comenzar a valorar minerales.
+                        Haga clic en &quot;Nuevo Lote&quot; para comenzar a
+                        valorar minerales.
                       </Text>
                     </Box>
                   ) : (
-                    <Stack gap="xs" className="max-h-[58vh] overflow-y-auto pr-1 flex-1">
+                    <Stack
+                      gap="xs"
+                      className="max-h-[58vh] overflow-y-auto pr-1 flex-1"
+                    >
                       {gruposLote.map((grupo, gIdx) => (
                         <LoteDesgloseCard
                           key={grupo.idLoteMineral}
@@ -656,8 +711,8 @@ export const ModalFormValorizacionCompra = ({
       >
         <Stack gap="sm">
           <Text size="xs" c="dimmed">
-            Ingrese un motivo u observación para esta modificación (Opcional). Si lo deja en
-            blanco, se guardará con la descripción por defecto.
+            Ingrese un motivo u observación para esta modificación (Opcional).
+            Si lo deja en blanco, se guardará con la descripción por defecto.
           </Text>
           <TextInput
             label="Motivo o Justificación del Cambio"

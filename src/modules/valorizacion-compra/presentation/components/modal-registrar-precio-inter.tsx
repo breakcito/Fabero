@@ -1,12 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  Stack,
-  Group,
-  Button,
-  NumberInput,
-  Text,
-  Loader,
-} from "@mantine/core";
+import { Stack, Group, Button, NumberInput, Text, Loader } from "@mantine/core";
 import { IconCheck, IconCoin } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
@@ -28,7 +21,8 @@ interface Props {
 const fieldClasses = {
   input:
     "bg-zinc-900/50 border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-white placeholder:text-zinc-500 transition-all h-9.5",
-  label: "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
+  label:
+    "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
 };
 
 export const ModalRegistrarPrecioInter = ({
@@ -131,7 +125,9 @@ export const ModalRegistrarPrecioInter = ({
     }
   };
 
-  const fechaMostrada = fechaLocal ? dayjs(fechaLocal).format("DD/MM/YYYY") : "-";
+  const fechaMostrada = fechaLocal
+    ? dayjs(fechaLocal).format("DD/MM/YYYY")
+    : "-";
 
   return (
     <ModalEstandar
@@ -170,7 +166,6 @@ export const ModalRegistrarPrecioInter = ({
           value={inter}
           onChange={(val) => setInter(val ?? 0)}
           min={0}
-          decimalScale={2}
           fixedDecimalScale
           hideControls
           leftSection={<IconCoin size={14} />}
@@ -203,7 +198,11 @@ export const ModalRegistrarPrecioInter = ({
             radius="lg"
             size="xs"
             leftSection={
-              loading ? <Loader size={14} color="white" /> : <IconCheck size={14} />
+              loading ? (
+                <Loader size={14} color="white" />
+              ) : (
+                <IconCheck size={14} />
+              )
             }
             className="bg-indigo-600 hover:bg-indigo-700 text-white"
           >

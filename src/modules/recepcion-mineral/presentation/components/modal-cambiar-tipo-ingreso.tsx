@@ -267,7 +267,7 @@ export const ModalCambiarTipoIngreso = ({
     }
     if (ventaMineral.length > 0) {
       grupos.push({
-        group: "Clientes (también venta de mineral)",
+        group: "Clientes para venta de mineral",
         items: ventaMineral,
       });
     }

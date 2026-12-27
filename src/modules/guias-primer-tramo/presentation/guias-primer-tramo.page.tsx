@@ -20,9 +20,11 @@ import {
   IconPlus,
   IconPencil,
   IconPrinter,
+  IconTicket,
   IconAlertTriangle,
 } from "@tabler/icons-react";
 import { useTitlePage } from "../../../hooks/useTitlePage";
+import { useTicketIngresoVehiculo } from "../../../hooks/useTicketIngresoVehiculo";
 import { useUIStore } from "../../../stores/ui.store";
 import { useTicketBalanza } from "../../recepcion-mineral/hooks/useTicketBalanza";
 import { useGuiasPrimerTramo } from "../hooks/useGuiasPrimerTramo";
@@ -51,6 +53,10 @@ export const GuiasPrimerTramoPage = () => {
   const idSucursal = sucursal?.id_sucursal ?? null;
   const { printTicketBalanza, printTicketBalanzaParticion } =
     useTicketBalanza();
+  const { printTicketIngreso } = useTicketIngresoVehiculo();
+  const [imprimiendoIngresoId, setImprimiendoIngresoId] = useState<
+    number | null
+  >(null);
 
   const {
     guias,
@@ -185,9 +191,9 @@ export const GuiasPrimerTramoPage = () => {
       case "Cliente":
         return "cyan";
       case "Empresa":
-        return "blue";
+        return "teal";
       default:
-        return "indigo";
+        return "yellow";
     }
   };
 
@@ -320,13 +326,27 @@ export const GuiasPrimerTramoPage = () => {
                 ? g.vehiculo_placa.toUpperCase()
                 : "—";
               return (
-                <Stack gap={2}>
+                <Stack gap={2} align="center">
                   <Text size="sm" c={"white"} fw={700}>
                     {tractor}
                   </Text>
                   <Text size="xs" c={"gray"}>
                     {g.vehiculo_carreta_placa ?? "—"}
                   </Text>
+                  <Group gap={4}>
+                    <Badge size="sm" color="cyan">
+                      {g.codigo_ticket_ingreso}
+                    </Badge>
+                    <button
+                      type="button"
+                      title="Imprimir Ticket de Ingreso"
+                      aria-label="Imprimir Ticket de Ingreso"
+
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-amber-500/20 bg-amber-500/10 text-amber-400 transition-colors hover:bg-amber-500/20 disabled:opacity-40"
+                    >
+                      <IconPrinter size={16} />
+                    </button>
+                  </Group>
                 </Stack>
               );
             },
@@ -339,7 +359,12 @@ export const GuiasPrimerTramoPage = () => {
             width: 200,
             render: (g: RES_GuiaPrimerTramo) => (
               <Stack gap={12} align="center">
-                <Badge size="sm" radius={"md"} variant="outline" color="">
+                <Badge
+                  size="sm"
+                  radius={"md"}
+                  variant="outline"
+                  color={emisorColor(g.emisor)}
+                >
                   {g.recepcion_tipo_ingreso}
                 </Badge>
                 <Text size="12px" className="italic" fw={500}>
@@ -607,7 +632,38 @@ export const GuiasPrimerTramoPage = () => {
                       : "Enviar guía y tickets por correo";
 
               return (
-                <div className="flex gap-2 justify-center">
+                <div
+                  className="flex gap-2 justify-center"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Tooltip label="Imprimir ticket de ingreso" withArrow>
+                    <span>
+                      <ActionIcon
+                        size="sm"
+                        variant="subtle"
+                        color="yellow"
+                        loading={imprimiendoIngresoId === g.id}
+                        disabled={
+                          !g.id_recepcion_unidad ||
+                          imprimiendoIngresoId !== null
+                        }
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!g.id_recepcion_unidad) return;
+                          setImprimiendoIngresoId(g.id);
+                          void printTicketIngreso(
+                            g.id_recepcion_unidad,
+                            g.id,
+                            g.id_proveedor_emisor ?? undefined,
+                            g.id_cliente_emisor ?? undefined,
+                          ).finally(() => setImprimiendoIngresoId(null));
+                        }}
+                        className="text-zinc-300 hover:text-amber-400 disabled:text-zinc-600"
+                      >
+                        <IconTicket size={18} />
+                      </ActionIcon>
+                    </span>
+                  </Tooltip>
                   <Tooltip label={tooltipCorreo} withArrow>
                     <span>
                       <ActionIcon
@@ -621,8 +677,8 @@ export const GuiasPrimerTramoPage = () => {
                         }}
                         className={
                           g.correo_enviado
-                            ? "disabled:opacity-20"
-                            : "text-zinc-400 hover:text-indigo-400 disabled:opacity-20"
+                            ? "disabled:text-zinc-600"
+                            : "text-zinc-300 hover:text-indigo-400 disabled:text-zinc-600"
                         }
                       >
                         {g.correo_enviado ? (
@@ -643,7 +699,7 @@ export const GuiasPrimerTramoPage = () => {
                         setOpenModal(true);
                       }}
                       disabled={!isActivo}
-                      className="text-zinc-400 hover:text-blue-400 disabled:opacity-20"
+                      className="text-zinc-300 hover:text-blue-400 disabled:text-zinc-600"
                     >
                       <IconPencil size={18} />
                     </ActionIcon>

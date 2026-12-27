@@ -18,6 +18,10 @@ export interface DTO_CrearParticion {
   peso_final?: number | null;
   fecha_hora_peso_final?: string | null;
   peso_neto?: number | null;
+  id_punto_origen?: number | null;
+  numero_contacto?: string | null;
+  guia_remitente?: string | null;
+  guia_transportista?: string | null;
 }
 
 export interface DTO_PesoInicialParticion {
@@ -40,6 +44,10 @@ export interface DTO_UpdateParticion {
   estado?: string;
   con_codigo_temporal?: boolean;
   muestreo_confirmado?: boolean;
+  id_punto_origen?: number | null;
+  numero_contacto?: string | null;
+  guia_remitente?: string | null;
+  guia_transportista?: string | null;
   recepcion?: {
     id_vehiculo?: number | null;
     id_vehiculo_carreta?: number | null;
@@ -54,7 +62,10 @@ export interface DTO_UpdateParticion {
 
 export interface DTO_UpdateLote {
   id_proveedor_minero?: number | null;
+  id_cliente?: number | null;
   id_punto_origen?: number | null;
+  guia_remitente?: string | null;
+  guia_transportista?: string | null;
   tipo_producto?: string | null;
   tipo_mineral?: string | null;
   numero_contacto?: string | null;

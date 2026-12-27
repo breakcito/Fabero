@@ -55,7 +55,8 @@ const CheckboxConfirmacionPopover = ({
               Valorizado en Venta
             </Text>
             <Text size="10px" c="zinc.4">
-              Este item ya fue valorizado para {elemento}. No se puede modificar ni desconfirmar.
+              Este item ya fue valorizado para {elemento}. No se puede modificar
+              ni desconfirmar.
             </Text>
           </div>
         </Group>
@@ -65,13 +66,17 @@ const CheckboxConfirmacionPopover = ({
     if (!puedeConfirmar && !confirmado) {
       return (
         <Group gap={8} wrap="nowrap" align="start">
-          <IconAlertCircle size={16} className="text-amber-400 shrink-0 mt-0.5" />
+          <IconAlertCircle
+            size={16}
+            className="text-amber-400 shrink-0 mt-0.5"
+          />
           <div>
             <Text size="11px" fw={700} c="amber.3">
               Confirmación Bloqueada
             </Text>
             <Text size="10px" c="zinc.4">
-              Todas las distribuciones deben tener fecha de llegada al cliente y ley de {elemento} registrada.
+              Todas las distribuciones deben tener fecha de llegada al cliente y
+              ley de {elemento} registrada.
             </Text>
           </div>
         </Group>
@@ -160,14 +165,20 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
   // Valores de inputs de leyes finales
   const [leyOro, setLeyOro] = useState<number | string>(() => {
     if (d.ley_oro_final && d.ley_oro_final > 0) return d.ley_oro_final;
-    if (d.ley_oro_cliente_promedio !== null && d.ley_oro_cliente_promedio !== undefined)
+    if (
+      d.ley_oro_cliente_promedio !== null &&
+      d.ley_oro_cliente_promedio !== undefined
+    )
       return d.ley_oro_cliente_promedio;
     return 0;
   });
 
   const [leyPlata, setLeyPlata] = useState<number | string>(() => {
     if (d.ley_plata_final && d.ley_plata_final > 0) return d.ley_plata_final;
-    if (d.ley_plata_cliente_promedio !== null && d.ley_plata_cliente_promedio !== undefined)
+    if (
+      d.ley_plata_cliente_promedio !== null &&
+      d.ley_plata_cliente_promedio !== undefined
+    )
       return d.ley_plata_cliente_promedio;
     return 0;
   });
@@ -239,9 +250,7 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
     nuevoConfirmado: boolean,
   ) => {
     const valor =
-      elemento === "Oro"
-        ? Number(leyOro || 0)
-        : Number(leyPlata || 0);
+      elemento === "Oro" ? Number(leyOro || 0) : Number(leyPlata || 0);
 
     if (nuevoConfirmado && valor < 0) {
       notifyError("La ley final no puede ser negativa.");
@@ -288,7 +297,6 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
       <td className="py-2.5 px-3 text-center align-middle">
         <div className="flex flex-col items-center justify-center gap-1">
           <Group justify="center" gap={6} wrap="nowrap">
-            
             <Badge
               color={esLote ? "yellow" : "gray"}
               variant="filled"
@@ -307,10 +315,13 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
                 {d.codigo_preliminar}
               </span>
             )}
-            
           </Group>
           {d.proveedor_razon_social && (
-            <Text size="10px" c="dimmed" className="truncate max-w-44 text-center">
+            <Text
+              size="10px"
+              c="dimmed"
+              className="truncate max-w-44 text-center"
+            >
               {d.proveedor_razon_social}
             </Text>
           )}
@@ -322,16 +333,30 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
         <div className="flex flex-col items-center justify-center gap-1">
           <Group gap="sm" justify="center" wrap="nowrap">
             <div className="text-center">
-              <Text size="9px" c="dimmed" tt="uppercase" fw={600} className="tracking-wider">
+              <Text
+                size="9px"
+                c="dimmed"
+                tt="uppercase"
+                fw={600}
+                className="tracking-wider"
+              >
                 Tomado
               </Text>
               <Text size="xs" fw={700} className="text-zinc-200 font-mono">
                 {formatNumber(total, 3)}
               </Text>
             </div>
-            <Text c="zinc.7" className="select-none">|</Text>
+            <Text c="zinc.7" className="select-none">
+              |
+            </Text>
             <div className="text-center">
-              <Text size="9px" c="dimmed" tt="uppercase" fw={600} className="tracking-wider">
+              <Text
+                size="9px"
+                c="dimmed"
+                tt="uppercase"
+                fw={600}
+                className="tracking-wider"
+              >
                 Pendiente
               </Text>
               <Text
@@ -373,7 +398,15 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
       <td className="py-2.5 px-3 text-center align-middle">
         <Stack gap={3} align="center">
           <Group gap={4} justify="center">
-            <Badge size="xs" color="yellow" variant="light" radius="sm" px={4} py={0} className="font-bold text-[9px]">
+            <Badge
+              size="xs"
+              color="yellow"
+              variant="light"
+              radius="sm"
+              px={4}
+              py={0}
+              className="font-bold text-[9px]"
+            >
               Au
             </Badge>
             <Text size="xs" fw={600} className="font-mono text-zinc-200">
@@ -381,7 +414,15 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
             </Text>
           </Group>
           <Group gap={4} justify="center">
-            <Badge size="xs" color="gray" variant="light" radius="sm" px={4} py={0} className="font-bold text-[9px]">
+            <Badge
+              size="xs"
+              color="gray"
+              variant="light"
+              radius="sm"
+              px={4}
+              py={0}
+              className="font-bold text-[9px]"
+            >
               Ag
             </Badge>
             <Text size="xs" fw={600} className="font-mono text-zinc-400">
@@ -395,37 +436,57 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
       <td className="py-2.5 px-3 text-center align-middle">
         <Stack gap={3} align="center">
           <Group gap={4} justify="center">
-            <Badge size="xs" color="yellow" variant="light" radius="sm" px={4} py={0} className="font-bold text-[9px]">
+            <Badge
+              size="xs"
+              color="yellow"
+              variant="light"
+              radius="sm"
+              px={4}
+              py={0}
+              className="font-bold text-[9px]"
+            >
               Au
             </Badge>
             <Text
               size="xs"
               fw={600}
               className={`font-mono ${
-                d.ley_oro_cliente_promedio !== null && d.ley_oro_cliente_promedio !== undefined
+                d.ley_oro_cliente_promedio !== null &&
+                d.ley_oro_cliente_promedio !== undefined
                   ? "text-zinc-200"
                   : "text-zinc-500"
               }`}
             >
-              {d.ley_oro_cliente_promedio !== null && d.ley_oro_cliente_promedio !== undefined
+              {d.ley_oro_cliente_promedio !== null &&
+              d.ley_oro_cliente_promedio !== undefined
                 ? d.ley_oro_cliente_promedio.toFixed(3)
                 : "—"}
             </Text>
           </Group>
           <Group gap={4} justify="center">
-            <Badge size="xs" color="gray" variant="light" radius="sm" px={4} py={0} className="font-bold text-[9px]">
+            <Badge
+              size="xs"
+              color="gray"
+              variant="light"
+              radius="sm"
+              px={4}
+              py={0}
+              className="font-bold text-[9px]"
+            >
               Ag
             </Badge>
             <Text
               size="xs"
               fw={600}
               className={`font-mono ${
-                d.ley_plata_cliente_promedio !== null && d.ley_plata_cliente_promedio !== undefined
+                d.ley_plata_cliente_promedio !== null &&
+                d.ley_plata_cliente_promedio !== undefined
                   ? "text-zinc-300"
                   : "text-zinc-500"
               }`}
             >
-              {d.ley_plata_cliente_promedio !== null && d.ley_plata_cliente_promedio !== undefined
+              {d.ley_plata_cliente_promedio !== null &&
+              d.ley_plata_cliente_promedio !== undefined
                 ? d.ley_plata_cliente_promedio.toFixed(3)
                 : "—"}
             </Text>
@@ -438,13 +499,20 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
         <Stack gap={4} align="center">
           {/* Fila Oro */}
           <Group gap={6} justify="center" wrap="nowrap">
-            <Badge size="xs" color="yellow" variant="filled" radius="sm" px={5} py={1} className="font-bold text-[9px]">
+            <Badge
+              size="xs"
+              color="yellow"
+              variant="filled"
+              radius="sm"
+              px={5}
+              py={1}
+              className="font-bold text-[9px]"
+            >
               Au
             </Badge>
             <NumberInput
               size="xs"
               radius="md"
-              decimalScale={3}
               fixedDecimalScale
               hideControls
               w={75}
@@ -471,13 +539,20 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
 
           {/* Fila Plata */}
           <Group gap={6} justify="center" wrap="nowrap">
-            <Badge size="xs" color="gray" variant="filled" radius="sm" px={5} py={1} className="font-bold text-[9px]">
+            <Badge
+              size="xs"
+              color="gray"
+              variant="filled"
+              radius="sm"
+              px={5}
+              py={1}
+              className="font-bold text-[9px]"
+            >
               Ag
             </Badge>
             <NumberInput
               size="xs"
               radius="md"
-              decimalScale={3}
               fixedDecimalScale
               hideControls
               w={75}

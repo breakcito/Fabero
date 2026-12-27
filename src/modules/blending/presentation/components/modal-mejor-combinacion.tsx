@@ -48,21 +48,29 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
 }) => {
   const [leyMinOro, setLeyMinOro] = useState<number | string>(0);
   const [leyMinPlata, setLeyMinPlata] = useState<number | string>(0);
-  const [leyMinRecuperacion, setLeyMinRecuperacion] = useState<number | string>(0);
-  const [pesoMaxOverride, setPesoMaxOverride] = useState<number | string | null>(null);
+  const [leyMinRecuperacion, setLeyMinRecuperacion] = useState<number | string>(
+    0,
+  );
+  const [pesoMaxOverride, setPesoMaxOverride] = useState<
+    number | string | null
+  >(null);
   const [oroObjetivoOz, setOroObjetivoOz] = useState<number | string>("");
   const [plataObjetivoOz, setPlataObjetivoOz] = useState<number | string>("");
   const [capMaxPorLote, setCapMaxPorLote] = useState<number | string>(100);
-  const [usarRecuperacionOverride, setUsarRecuperacionOverride] = useState<boolean | null>(null);
+  const [usarRecuperacionOverride, setUsarRecuperacionOverride] = useState<
+    boolean | null
+  >(null);
   const [precioOro, setPrecioOro] = useState<number | string>("");
   const [precioPlata, setPrecioPlata] = useState<number | string>("");
-  const [resultado, setResultado] = useState<ResultadoOptimizacion | null>(null);
+  const [resultado, setResultado] = useState<ResultadoOptimizacion | null>(
+    null,
+  );
 
   const resumenCandidatos = useMemo(() => {
     const totalTmh = candidatos.reduce((acc, c) => acc + c.tmh_disponible, 0);
     const totalTms = candidatos.reduce(
       (acc, c) => acc + c.tmh_disponible * Math.max(0, 1 - c.ley_humedad / 100),
-      0
+      0,
     );
     const tieneRecPositiva = candidatos.some((c) => c.ley_recuperacion > 0);
     return { totalTmh, totalTms, tieneRecPositiva };
@@ -140,7 +148,11 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
         <Paper className="bg-zinc-900/70 border border-zinc-800 p-3 rounded-xl">
           <Group justify="space-between" align="center" wrap="wrap" gap="xs">
             <Text fz="xs" c="zinc.3">
-              Evaluando <Text span fw={700} c="white">{candidatos.length}</Text> lote(s) seleccionados
+              Evaluando{" "}
+              <Text span fw={700} c="white">
+                {candidatos.length}
+              </Text>{" "}
+              lote(s) seleccionados
             </Text>
             <Group gap="sm">
               <Badge color="blue" variant="light" size="xs">
@@ -154,12 +166,23 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
         </Paper>
 
         {candidatos.length === 0 ? (
-          <Alert color="yellow" variant="light" icon={<IconAlertTriangle size={16} />} radius="lg">
-            Agrega al menos un lote en la tabla de seleccionados antes de optimizar la mezcla.
+          <Alert
+            color="yellow"
+            variant="light"
+            icon={<IconAlertTriangle size={16} />}
+            radius="lg"
+          >
+            Agrega al menos un lote en la tabla de seleccionados antes de
+            optimizar la mezcla.
           </Alert>
         ) : (
           <>
-            <Text fz="xs" c="zinc.5" fw={700} className="uppercase tracking-wider">
+            <Text
+              fz="xs"
+              c="zinc.5"
+              fw={700}
+              className="uppercase tracking-wider"
+            >
               Leyes mínimas y recuperación
             </Text>
 
@@ -169,7 +192,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                 placeholder="0.0000"
                 value={leyMinOro}
                 onChange={setLeyMinOro}
-                decimalScale={4}
                 min={0}
                 size="xs"
                 radius="lg"
@@ -180,7 +202,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                 placeholder="0.0000"
                 value={leyMinPlata}
                 onChange={setLeyMinPlata}
-                decimalScale={4}
                 min={0}
                 size="xs"
                 radius="lg"
@@ -191,7 +212,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                 placeholder="0.00"
                 value={leyMinRecuperacion}
                 onChange={setLeyMinRecuperacion}
-                decimalScale={2}
                 min={0}
                 max={100}
                 suffix=" %"
@@ -201,7 +221,12 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
               />
             </Group>
 
-            <Text fz="xs" c="zinc.5" fw={700} className="uppercase tracking-wider">
+            <Text
+              fz="xs"
+              c="zinc.5"
+              fw={700}
+              className="uppercase tracking-wider"
+            >
               Pesos y metales objetivo
             </Text>
 
@@ -211,7 +236,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                 placeholder="0.00"
                 value={pesoMax}
                 onChange={(val) => setPesoMaxOverride(val)}
-                decimalScale={2}
                 min={0}
                 size="xs"
                 radius="lg"
@@ -224,7 +248,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                 value={capMaxPorLote}
                 onChange={setCapMaxPorLote}
                 suffix=" %"
-                decimalScale={0}
                 min={1}
                 max={100}
                 size="xs"
@@ -240,7 +263,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                 placeholder="Ej. 12.50"
                 value={oroObjetivoOz}
                 onChange={setOroObjetivoOz}
-                decimalScale={3}
                 min={0}
                 size="xs"
                 radius="lg"
@@ -252,7 +274,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                 placeholder="Ej. 45.00"
                 value={plataObjetivoOz}
                 onChange={setPlataObjetivoOz}
-                decimalScale={3}
                 min={0}
                 size="xs"
                 radius="lg"
@@ -264,7 +285,9 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
               size="xs"
               color="teal"
               checked={usarRecuperacion}
-              onChange={(e) => setUsarRecuperacionOverride(e.currentTarget.checked)}
+              onChange={(e) =>
+                setUsarRecuperacionOverride(e.currentTarget.checked)
+              }
               label="Aplicar ley de recuperación (%) al calcular onzas objetivo de Au y Ag"
               classNames={{ label: "text-zinc-300 text-xs" }}
             />
@@ -272,7 +295,8 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
             {!resumenCandidatos.tieneRecPositiva && usarRecuperacion && (
               <Alert color="yellow" variant="light" radius="lg" p="xs">
                 <Text fz="xs">
-                  Ningún lote seleccionado tiene recuperación mayor a 0%. Desactiva el selector para calcular sobre onzas contenidas.
+                  Ningún lote seleccionado tiene recuperación mayor a 0%.
+                  Desactiva el selector para calcular sobre onzas contenidas.
                 </Text>
               </Alert>
             )}
@@ -283,7 +307,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                 placeholder="0.00"
                 value={precioOro}
                 onChange={setPrecioOro}
-                decimalScale={2}
                 min={0}
                 size="xs"
                 radius="lg"
@@ -294,7 +317,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                 placeholder="0.00"
                 value={precioPlata}
                 onChange={setPrecioPlata}
-                decimalScale={2}
                 min={0}
                 size="xs"
                 radius="lg"
@@ -331,34 +353,64 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                     </Badge>
                   </Group>
 
-                  <Text fz="xs" c={resultado.factible ? "emerald.4" : "orange.3"}>
+                  <Text
+                    fz="xs"
+                    c={resultado.factible ? "emerald.4" : "orange.3"}
+                  >
                     {resultado.mensaje}
                   </Text>
 
-                  <Group justify="space-around" className="py-1 border-y border-zinc-800/80">
+                  <Group
+                    justify="space-around"
+                    className="py-1 border-y border-zinc-800/80"
+                  >
                     <Box className="text-center">
-                      <Text fw={700} fz="xs" c="blue.4">{formatNumber(resultado.totales.pesoHumedoTotal, 2)}</Text>
-                      <Text fz={10} c="zinc.5">TMH (kg)</Text>
+                      <Text fw={700} fz="xs" c="blue.4">
+                        {formatNumber(resultado.totales.pesoHumedoTotal, 2)}
+                      </Text>
+                      <Text fz={10} c="zinc.5">
+                        TMH (kg)
+                      </Text>
                     </Box>
                     <Box className="text-center">
-                      <Text fw={700} fz="xs" c="emerald.4">{formatNumber(resultado.totales.pesoSecoTotal, 2)}</Text>
-                      <Text fz={10} c="zinc.5">TMS (kg)</Text>
+                      <Text fw={700} fz="xs" c="emerald.4">
+                        {formatNumber(resultado.totales.pesoSecoTotal, 2)}
+                      </Text>
+                      <Text fz={10} c="zinc.5">
+                        TMS (kg)
+                      </Text>
                     </Box>
                     <Box className="text-center">
-                      <Text fw={700} fz="xs" c="cyan.4">{formatNumber(resultado.totales.leyHumedad, 2)}%</Text>
-                      <Text fz={10} c="zinc.5">H2O</Text>
+                      <Text fw={700} fz="xs" c="cyan.4">
+                        {formatNumber(resultado.totales.leyHumedad, 2)}%
+                      </Text>
+                      <Text fz={10} c="zinc.5">
+                        H2O
+                      </Text>
                     </Box>
                     <Box className="text-center">
-                      <Text fw={700} fz="xs" c="teal.4">{formatNumber(resultado.totales.leyRecuperacion, 2)}%</Text>
-                      <Text fz={10} c="zinc.5">Recup.</Text>
+                      <Text fw={700} fz="xs" c="teal.4">
+                        {formatNumber(resultado.totales.leyRecuperacion, 2)}%
+                      </Text>
+                      <Text fz={10} c="zinc.5">
+                        Recup.
+                      </Text>
                     </Box>
                     <Box className="text-center">
-                      <Text fw={700} fz="xs" c="amber.4">{formatNumber(resultado.totales.leyOro, 4)}</Text>
-                      <Text fz={10} c="zinc.5">Au oz/tc</Text>
+                      <Text fw={700} fz="xs" c="amber.4">
+                        {formatNumber(resultado.totales.leyOro, 4)}
+                      </Text>
+                      <Text fz={10} c="zinc.5">
+                        Au oz/tc
+                      </Text>
                     </Box>
                     <Box className="text-center">
-                      <Text fw={700} fz="xs" c="zinc.2">{formatNumber(resultado.totales.leyPlata, 4)}</Text>
-                      <Text fz={10} c="zinc.5">Ag oz/tc</Text>
+                      <Text fw={700} fz="xs" c="zinc.2">
+                        {formatNumber(resultado.totales.leyPlata, 4)}
+                      </Text>
+                      <Text fz={10} c="zinc.5">
+                        Ag oz/tc
+                      </Text>
                     </Box>
                     <Box className="text-center">
                       <Text fw={700} fz="xs" c="amber.3">
@@ -366,10 +418,12 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                           usarRecuperacion
                             ? resultado.totales.ozAuRecuperable
                             : resultado.totales.ozAuContenido,
-                          3
+                          3,
                         )}
                       </Text>
-                      <Text fz={10} c="zinc.5">Au (oz)</Text>
+                      <Text fz={10} c="zinc.5">
+                        Au (oz)
+                      </Text>
                     </Box>
                     <Box className="text-center">
                       <Text fw={700} fz="xs" c="zinc.3">
@@ -377,10 +431,12 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                           usarRecuperacion
                             ? resultado.totales.ozAgRecuperable
                             : resultado.totales.ozAgContenido,
-                          3
+                          3,
                         )}
                       </Text>
-                      <Text fz={10} c="zinc.5">Ag (oz)</Text>
+                      <Text fz={10} c="zinc.5">
+                        Ag (oz)
+                      </Text>
                     </Box>
                   </Group>
 
@@ -389,7 +445,9 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                       <Table.Thead className="text-zinc-400">
                         <Table.Tr>
                           <Table.Th>Lote</Table.Th>
-                          <Table.Th className="text-right">Peso asignado (kg)</Table.Th>
+                          <Table.Th className="text-right">
+                            Peso asignado (kg)
+                          </Table.Th>
                           <Table.Th className="text-right">% mezcla</Table.Th>
                         </Table.Tr>
                       </Table.Thead>
@@ -397,11 +455,15 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
                         {resultado.asignaciones.map((a) => {
                           const pct =
                             resultado.totales.pesoHumedoTotal > 0
-                              ? (a.peso_tomado / resultado.totales.pesoHumedoTotal) * 100
+                              ? (a.peso_tomado /
+                                  resultado.totales.pesoHumedoTotal) *
+                                100
                               : 0;
                           return (
                             <Table.Tr key={a.key}>
-                              <Table.Td className="font-semibold text-zinc-100">{a.codigo}</Table.Td>
+                              <Table.Td className="font-semibold text-zinc-100">
+                                {a.codigo}
+                              </Table.Td>
                               <Table.Td className="text-right text-blue-400">
                                 {formatNumber(a.peso_tomado, 2)}
                               </Table.Td>

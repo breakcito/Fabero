@@ -1,6 +1,21 @@
 import { useState } from "react";
-import { IconDeviceFloppy, IconExclamationCircle, IconSettings } from "@tabler/icons-react";
-import { Button, Grid, Select, TextInput, Alert, ActionIcon, Group, NumberInput, Tooltip, Loader } from "@mantine/core";
+import {
+  IconDeviceFloppy,
+  IconExclamationCircle,
+  IconSettings,
+} from "@tabler/icons-react";
+import {
+  Button,
+  Grid,
+  Select,
+  TextInput,
+  Alert,
+  ActionIcon,
+  Group,
+  NumberInput,
+  Tooltip,
+  Loader,
+} from "@mantine/core";
 import { useRegistroVehiculo } from "../../hooks/useRegistroVehiculo";
 import type { VehiculoResponse } from "../../service/vehiculos.responses";
 import { EstadoBase } from "../../../../shared/enums/_generic/estado-base";
@@ -45,7 +60,11 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
   // Filter lists: Active ones + currently selected one
   const getEmpresasDropdown = () => {
     return empresas
-      .filter((e) => e.estado === EstadoBase.Activo || e.id_empresa_transporte === payload.id_empresa_transporte)
+      .filter(
+        (e) =>
+          e.estado === EstadoBase.Activo ||
+          e.id_empresa_transporte === payload.id_empresa_transporte,
+      )
       .map((e) => ({
         value: String(e.id_empresa_transporte),
         label: `${e.razon_social} (${e.ruc})`,
@@ -54,7 +73,9 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
 
   const getMarcasDropdown = () => {
     return marcas
-      .filter((m) => m.estado === EstadoBase.Activo || m.id === payload.id_marca)
+      .filter(
+        (m) => m.estado === EstadoBase.Activo || m.id === payload.id_marca,
+      )
       .map((m) => ({
         value: String(m.id),
         label: m.nombre,
@@ -63,7 +84,11 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
 
   const getTiposDropdown = () => {
     return tipos
-      .filter((t) => t.estado === EstadoBase.Activo || t.id_tipo_vehiculo === payload.id_tipo_vehiculo)
+      .filter(
+        (t) =>
+          t.estado === EstadoBase.Activo ||
+          t.id_tipo_vehiculo === payload.id_tipo_vehiculo,
+      )
       .map((t) => ({
         value: String(t.id_tipo_vehiculo),
         label: t.nombre,
@@ -96,8 +121,14 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
               disabled={loadingEmpresas}
               rightSection={loadingEmpresas ? <Loader size={16} /> : undefined}
               data={getEmpresasDropdown()}
-              value={payload.id_empresa_transporte ? String(payload.id_empresa_transporte) : null}
-              onChange={(val) => handleChange("id_empresa_transporte", val ? Number(val) : 0)}
+              value={
+                payload.id_empresa_transporte
+                  ? String(payload.id_empresa_transporte)
+                  : null
+              }
+              onChange={(val) =>
+                handleChange("id_empresa_transporte", val ? Number(val) : 0)
+              }
               classNames={{
                 input:
                   "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
@@ -120,7 +151,9 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
                 rightSection={loadingMarcas ? <Loader size={16} /> : undefined}
                 data={getMarcasDropdown()}
                 value={payload.id_marca ? String(payload.id_marca) : null}
-                onChange={(val) => handleChange("id_marca", val ? Number(val) : 0)}
+                onChange={(val) =>
+                  handleChange("id_marca", val ? Number(val) : 0)
+                }
                 classNames={{
                   input:
                     "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
@@ -155,8 +188,14 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
                 disabled={loadingTipos}
                 rightSection={loadingTipos ? <Loader size={16} /> : undefined}
                 data={getTiposDropdown()}
-                value={payload.id_tipo_vehiculo ? String(payload.id_tipo_vehiculo) : null}
-                onChange={(val) => handleChange("id_tipo_vehiculo", val ? Number(val) : 0)}
+                value={
+                  payload.id_tipo_vehiculo
+                    ? String(payload.id_tipo_vehiculo)
+                    : null
+                }
+                onChange={(val) =>
+                  handleChange("id_tipo_vehiculo", val ? Number(val) : 0)
+                }
                 classNames={{
                   input:
                     "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
@@ -203,7 +242,9 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
               placeholder="Opcional"
               radius="xl"
               value={payload.numero_constancia_mtc || ""}
-              onChange={(e) => handleChange("numero_constancia_mtc", e.target.value)}
+              onChange={(e) =>
+                handleChange("numero_constancia_mtc", e.target.value)
+              }
               classNames={{
                 input:
                   "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
@@ -221,7 +262,12 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
               min={0}
               radius="xl"
               value={payload.capacidad || undefined}
-              onChange={(val) => handleChange("capacidad", typeof val === "number" ? val : Number(val) || 0)}
+              onChange={(val) =>
+                handleChange(
+                  "capacidad",
+                  typeof val === "number" ? val : Number(val) || 0,
+                )
+              }
               classNames={{
                 input:
                   "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
@@ -237,7 +283,12 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
               min={0}
               radius="xl"
               value={payload.tara || undefined}
-              onChange={(val) => handleChange("tara", typeof val === "number" ? val : Number(val) || 0)}
+              onChange={(val) =>
+                handleChange(
+                  "tara",
+                  typeof val === "number" ? val : Number(val) || 0,
+                )
+              }
               classNames={{
                 input:
                   "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
@@ -252,10 +303,18 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
               label="Largo (Metros)"
               placeholder="Opcional"
               min={0}
-              decimalScale={2}
               radius="xl"
               value={payload.largo || undefined}
-              onChange={(val) => handleChange("largo", typeof val === "number" ? val : val === "" ? "" : (Number(val) || null))}
+              onChange={(val) =>
+                handleChange(
+                  "largo",
+                  typeof val === "number"
+                    ? val
+                    : val === ""
+                      ? ""
+                      : Number(val) || null,
+                )
+              }
               classNames={{
                 input:
                   "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
@@ -268,10 +327,18 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
               label="Ancho (Metros)"
               placeholder="Opcional"
               min={0}
-              decimalScale={2}
               radius="xl"
               value={payload.ancho || undefined}
-              onChange={(val) => handleChange("ancho", typeof val === "number" ? val : val === "" ? "" : (Number(val) || null))}
+              onChange={(val) =>
+                handleChange(
+                  "ancho",
+                  typeof val === "number"
+                    ? val
+                    : val === ""
+                      ? ""
+                      : Number(val) || null,
+                )
+              }
               classNames={{
                 input:
                   "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
@@ -284,10 +351,18 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
               label="Alto (Metros)"
               placeholder="Opcional"
               min={0}
-              decimalScale={2}
               radius="xl"
               value={payload.alto || undefined}
-              onChange={(val) => handleChange("alto", typeof val === "number" ? val : val === "" ? "" : (Number(val) || null))}
+              onChange={(val) =>
+                handleChange(
+                  "alto",
+                  typeof val === "number"
+                    ? val
+                    : val === ""
+                      ? ""
+                      : Number(val) || null,
+                )
+              }
               classNames={{
                 input:
                   "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
@@ -334,7 +409,10 @@ export const RegistroVehiculo = ({ vehiculo, onCancel, onSuccess }: Props) => {
         <FormMarca
           nombre={nombreMarca}
           setNombre={setNombreMarca}
-          marcasExistentes={marcas.map((m) => ({ id_marca: m.id, nombre: m.nombre }))}
+          marcasExistentes={marcas.map((m) => ({
+            id_marca: m.id,
+            nombre: m.nombre,
+          }))}
           onSuccess={(nuevaMarca) => {
             handleChange("id_marca", nuevaMarca.id_marca);
             setOpenMarcasModal(false);

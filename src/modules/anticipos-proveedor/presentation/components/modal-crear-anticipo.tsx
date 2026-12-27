@@ -25,10 +25,14 @@ interface ModalCrearAnticipoProps {
 }
 
 const anticipoSchema = z.object({
-  id_proveedor_minero: z.number({ message: "Debe seleccionar un proveedor minero." }).min(1, "Debe seleccionar un proveedor minero."),
+  id_proveedor_minero: z
+    .number({ message: "Debe seleccionar un proveedor minero." })
+    .min(1, "Debe seleccionar un proveedor minero."),
   serie_factura: z.string().optional(),
   numero_factura: z.string().optional(),
-  saldo_inicial: z.number({ message: "Debe ingresar el saldo inicial." }).min(0.01, "El saldo inicial debe ser mayor a 0."),
+  saldo_inicial: z
+    .number({ message: "Debe ingresar el saldo inicial." })
+    .min(0.01, "El saldo inicial debe ser mayor a 0."),
 });
 
 export const ModalCrearAnticipo = ({
@@ -65,12 +69,14 @@ export const ModalCrearAnticipo = ({
       id_proveedor_minero: idProveedor ? Number(idProveedor) : 0,
       serie_factura: serieFactura.trim() || undefined,
       numero_factura: numeroFactura.trim() || undefined,
-      saldo_inicial: typeof saldoInicial === "number" ? saldoInicial : Number(saldoInicial),
+      saldo_inicial:
+        typeof saldoInicial === "number" ? saldoInicial : Number(saldoInicial),
     };
 
     const parseResult = anticipoSchema.safeParse(rawDto);
     if (!parseResult.success) {
-      const errorMsg = parseResult.error.issues[0]?.message || "Datos inválidos";
+      const errorMsg =
+        parseResult.error.issues[0]?.message || "Datos inválidos";
       notifyError(errorMsg);
       return;
     }
@@ -104,7 +110,11 @@ export const ModalCrearAnticipo = ({
         {/* Proveedor Minero */}
         <Select
           label="Proveedor Minero:"
-          placeholder={loadingProveedores ? "Cargando proveedores..." : "Seleccione un proveedor"}
+          placeholder={
+            loadingProveedores
+              ? "Cargando proveedores..."
+              : "Seleccione un proveedor"
+          }
           searchable
           disabled={loadingProveedores}
           rightSection={loadingProveedores ? <Loader size={16} /> : undefined}
@@ -152,7 +162,6 @@ export const ModalCrearAnticipo = ({
           value={saldoInicial}
           onChange={setSaldoInicial}
           min={0.01}
-          decimalScale={2}
           fixedDecimalScale
           classNames={fieldClasses}
           size="xs"

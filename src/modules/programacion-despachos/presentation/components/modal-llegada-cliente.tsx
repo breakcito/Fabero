@@ -63,9 +63,8 @@ export const ModalLlegadaCliente = ({
   const { notifyError } = useNotify();
   const { loading, submit } = useLlegadaCliente();
 
-  const [fechaLlegadaCliente, setFechaLlegadaCliente] = useState<string>(
-    fechaInicial,
-  );
+  const [fechaLlegadaCliente, setFechaLlegadaCliente] =
+    useState<string>(fechaInicial);
   const [errorFecha, setErrorFecha] = useState<string | null>(null);
 
   // Estado por detalle: claves = id_detalle, valores = campos opcionales.
@@ -107,7 +106,6 @@ export const ModalLlegadaCliente = ({
     if (loading) return;
     onClose();
   };
-
 
   const setDato = (
     idDetalle: number,
@@ -205,7 +203,11 @@ export const ModalLlegadaCliente = ({
       rightSection={headerRightSection}
       validateClose
     >
-      <Stack gap="md" className="max-h-[80vh] overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+      <Stack
+        gap="md"
+        className="max-h-[80vh] overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+      >
         <Box className="rounded-xl border border-zinc-800/80 bg-zinc-950/40 overflow-hidden">
           <div className="px-4 py-2 text-[10px] uppercase tracking-wider text-zinc-500 bg-zinc-900/40 font-bold border-b border-zinc-800/60">
             DATOS REPORTADOS POR EL CLIENTE (por detalle · todos opcionales)
@@ -231,11 +233,21 @@ export const ModalLlegadaCliente = ({
                 <tr className="text-[10px] uppercase tracking-wider text-zinc-500 bg-zinc-900/40 font-bold border-b border-zinc-800/60">
                   <th className="py-2 px-3 text-center font-bold">Item</th>
                   <th className="py-2 px-3 text-center font-bold">Parte</th>
-                  <th className="py-2 px-3 text-center font-bold">Cód. Cliente</th>
-                  <th className="py-2 px-3 text-center font-bold">Peso Neto (KG)</th>
-                  <th className="py-2 px-3 text-center font-bold">Ley Oro (oz/tc)</th>
-                  <th className="py-2 px-3 text-center font-bold">Ley Plata (oz/tc)</th>
-                  <th className="py-2 px-3 text-center font-bold">Humedad (%)</th>
+                  <th className="py-2 px-3 text-center font-bold">
+                    Cód. Cliente
+                  </th>
+                  <th className="py-2 px-3 text-center font-bold">
+                    Peso Neto (KG)
+                  </th>
+                  <th className="py-2 px-3 text-center font-bold">
+                    Ley Oro (oz/tc)
+                  </th>
+                  <th className="py-2 px-3 text-center font-bold">
+                    Ley Plata (oz/tc)
+                  </th>
+                  <th className="py-2 px-3 text-center font-bold">
+                    Humedad (%)
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/60">
@@ -243,9 +255,7 @@ export const ModalLlegadaCliente = ({
                   const datos = datosPorDetalle[det.id] ?? {};
                   const esLote = det.lote_correlativo !== null;
                   const correlativo =
-                    det.lote_correlativo ??
-                    det.blending_correlativo ??
-                    "—";
+                    det.lote_correlativo ?? det.blending_correlativo ?? "—";
                   return (
                     <tr key={det.id} className="hover:bg-zinc-900/30">
                       <td className="py-2 px-3 text-center align-middle">
@@ -293,7 +303,6 @@ export const ModalLlegadaCliente = ({
                         <NumberInput
                           size="xs"
                           radius="md"
-                          decimalScale={3}
                           fixedDecimalScale
                           thousandSeparator=","
                           hideControls
@@ -305,7 +314,9 @@ export const ModalLlegadaCliente = ({
                             setDato(
                               det.id,
                               "peso_neto_cliente",
-                              typeof val === "number" ? val : parseFloat(String(val)) || null,
+                              typeof val === "number"
+                                ? val
+                                : parseFloat(String(val)) || null,
                             )
                           }
                           disabled={loading}
@@ -316,7 +327,6 @@ export const ModalLlegadaCliente = ({
                         <NumberInput
                           size="xs"
                           radius="md"
-                          decimalScale={3}
                           fixedDecimalScale
                           hideControls
                           min={0}
@@ -326,7 +336,9 @@ export const ModalLlegadaCliente = ({
                             setDato(
                               det.id,
                               "ley_oro_cliente",
-                              typeof val === "number" ? val : parseFloat(String(val)) || null,
+                              typeof val === "number"
+                                ? val
+                                : parseFloat(String(val)) || null,
                             )
                           }
                           disabled={loading}
@@ -337,7 +349,6 @@ export const ModalLlegadaCliente = ({
                         <NumberInput
                           size="xs"
                           radius="md"
-                          decimalScale={3}
                           fixedDecimalScale
                           hideControls
                           min={0}
@@ -347,7 +358,9 @@ export const ModalLlegadaCliente = ({
                             setDato(
                               det.id,
                               "ley_plata_cliente",
-                              typeof val === "number" ? val : parseFloat(String(val)) || null,
+                              typeof val === "number"
+                                ? val
+                                : parseFloat(String(val)) || null,
                             )
                           }
                           disabled={loading}
@@ -358,7 +371,6 @@ export const ModalLlegadaCliente = ({
                         <NumberInput
                           size="xs"
                           radius="md"
-                          decimalScale={3}
                           fixedDecimalScale
                           hideControls
                           min={0}
@@ -369,7 +381,9 @@ export const ModalLlegadaCliente = ({
                             setDato(
                               det.id,
                               "ley_humedad_cliente",
-                              typeof val === "number" ? val : parseFloat(String(val)) || null,
+                              typeof val === "number"
+                                ? val
+                                : parseFloat(String(val)) || null,
                             )
                           }
                           disabled={loading}

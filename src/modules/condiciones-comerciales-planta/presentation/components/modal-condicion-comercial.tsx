@@ -240,7 +240,6 @@ export const ModalCondicionComercialPlanta = ({
           <NumberInput
             label="Ley Inicio (oz/tc):"
             min={0}
-            decimalScale={4}
             value={form.ley_inicio}
             onChange={(val) =>
               setForm((prev) => ({ ...prev, ley_inicio: val ?? "" }))
@@ -250,7 +249,6 @@ export const ModalCondicionComercialPlanta = ({
           <NumberInput
             label="Ley Fin (oz/tc):"
             min={0}
-            decimalScale={4}
             value={form.ley_fin}
             onChange={(val) =>
               setForm((prev) => ({ ...prev, ley_fin: val ?? "" }))
@@ -263,7 +261,6 @@ export const ModalCondicionComercialPlanta = ({
           <NumberInput
             label="Maquila:"
             min={0}
-            decimalScale={3}
             value={form.maquila}
             onChange={(val) =>
               setForm((prev) => ({ ...prev, maquila: val ?? "" }))
@@ -275,7 +272,6 @@ export const ModalCondicionComercialPlanta = ({
             description="Es el máximo permitido. En la valorización puede usarse un valor menor, nunca mayor."
             min={0}
             max={100}
-            decimalScale={3}
             value={form.recuperacion}
             onChange={(val) =>
               setForm((prev) => ({ ...prev, recuperacion: val ?? "" }))
@@ -292,7 +288,6 @@ export const ModalCondicionComercialPlanta = ({
           <NumberInput
             label="Consumo:"
             min={0}
-            decimalScale={3}
             value={form.consumo}
             onChange={(val) =>
               setForm((prev) => ({ ...prev, consumo: val ?? "" }))
@@ -302,7 +297,6 @@ export const ModalCondicionComercialPlanta = ({
           <NumberInput
             label="Riesgo Comercial:"
             min={0}
-            decimalScale={3}
             value={form.riesgo_comercial}
             onChange={(val) =>
               setForm((prev) => ({ ...prev, riesgo_comercial: val ?? "" }))

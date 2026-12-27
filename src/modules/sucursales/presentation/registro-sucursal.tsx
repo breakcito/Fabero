@@ -105,7 +105,11 @@ export const RegistroSucursal = ({
 
       <Select
         label="Provincia"
-        placeholder={idDepartamento ? "Seleccione provincia" : "Seleccione primero un departamento"}
+        placeholder={
+          idDepartamento
+            ? "Seleccione provincia"
+            : "Seleccione primero un departamento"
+        }
         searchable
         disabled={loading || !idDepartamento || loadingProvincias}
         radius="lg"
@@ -118,7 +122,11 @@ export const RegistroSucursal = ({
 
       <Select
         label="Distrito"
-        placeholder={idProvincia ? "Seleccione distrito" : "Seleccione primero una provincia"}
+        placeholder={
+          idProvincia
+            ? "Seleccione distrito"
+            : "Seleccione primero una provincia"
+        }
         searchable
         disabled={loading || !idProvincia || loadingDistritos}
         radius="lg"
@@ -137,7 +145,7 @@ export const RegistroSucursal = ({
         size="xs"
         classNames={inputClasses}
         value={direccion}
-        onChange={(e) => setDireccion(e.currentTarget.value)}
+        onChange={(e) => setDireccion(e.currentTarget.value.toUpperCase())}
       />
 
       <TextInput

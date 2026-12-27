@@ -1,7 +1,11 @@
 import { useState, useEffect } from "react";
 import { ResumenBalanzaService } from "../service/resumen-balanza.service";
 import { AuxService } from "../../../service/auxiliar.service";
-import type { RES_ResumenBalanzaItem, RES_ResumenBalanzaFiltrosMetadata } from "../service/resumen-balanza.responses";
+import type {
+  RES_ResumenBalanzaItem,
+  RES_ResumenBalanzaFiltrosMetadata,
+  EvidenciasPesajeData,
+} from "../service/resumen-balanza.responses";
 import type { RES_EmpresaTransporte } from "../../../service/responses/empresa-transporte";
 import { useUIStore } from "../../../stores/ui.store";
 import { useNotify } from "../../../hooks/useNotify";
@@ -103,6 +107,21 @@ export const useResumenBalanza = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idSucursal, fechaInicio, fechaFin, tipoIngreso, placa, loteCorrelativo, idEmpresaTransporte]);
 
+  const actualizarEvidenciasItem = (
+    idRow: string,
+    nuevas: EvidenciasPesajeData,
+  ) => {
+    setItems((prev) =>
+      prev.map((item) => {
+        if (item.id_row !== idRow) return item;
+        if (item.tipo_pesaje === "PARTICION") {
+          return { ...item, particion_evidencias: nuevas };
+        }
+        return { ...item, lote_evidencias: nuevas };
+      }),
+    );
+  };
+
   return {
     items,
     loading,
@@ -123,5 +142,6 @@ export const useResumenBalanza = () => {
     empresasTransporte,
     loadResumen,
     resetFilters,
+    actualizarEvidenciasItem,
   };
 };

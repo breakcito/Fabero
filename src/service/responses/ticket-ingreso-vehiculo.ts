@@ -63,6 +63,8 @@ export interface RES_TicketIngresoVehiculoData {
  */
 export interface RES_TicketIngresoDisponible {
   id_proveedor: number;
+  id_cliente?: number | null;
+  emisor?: string | null;
   razon_social: string;
   ruc: string | null;
   /** Guía de primer tramo del proveedor: se envía como `id_guia`. */

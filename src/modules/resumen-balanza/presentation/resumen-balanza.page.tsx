@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   Grid,
   Text,
-  Button,
   Select,
   Badge,
   ActionIcon,
@@ -11,28 +10,30 @@ import {
   Group,
   Loader,
   TextInput,
+  Divider,
 } from "@mantine/core";
 import {
-  IconNote,
   IconPaperclip,
   IconPencil,
   IconBarcode,
-  IconScale,
   IconHistory,
   IconSearch,
   IconLock,
+  IconPrinter,
 } from "@tabler/icons-react";
 import { useTitlePage } from "../../../hooks/useTitlePage";
 import { useResumenBalanza } from "../hooks/useResumenBalanza";
 import { useUIStore } from "../../../stores/ui.store";
 import { DataTableEstandar } from "../../../presentation/utils/datatable-estandar";
-import type { RES_ResumenBalanzaItem } from "../service/resumen-balanza.responses";
+import {
+  contarEvidenciasPesaje,
+  type RES_ResumenBalanzaItem,
+} from "../service/resumen-balanza.responses";
 import { ModalEstandar } from "../../../presentation/utils/modal-estandar";
-import { ArchivoCard } from "../../../presentation/utils/archivo/archivo-card";
-import type { IArchivo } from "../../../shared/interfaces/archivo";
 import { TipoIngreso } from "../../../shared/enums/_generic/tipo-ingreso";
 import { ModalEditarResumenLote } from "./components/modal-editar-resumen-lote";
 import { ModalEditarParticion } from "./components/modal-editar-particion";
+import { ModalEvidenciasPesaje } from "./components/modal-evidencias-pesaje";
 import { useTicketLote } from "../../recepcion-mineral/hooks/useTicketLote";
 import { useTicketBalanza } from "../../recepcion-mineral/hooks/useTicketBalanza";
 import { CambiosLogViewer } from "../../../presentation/utils/cambios-log-viewer";
@@ -97,16 +98,12 @@ export const ResumenBalanzaPage = () => {
     empresasTransporte,
     loadResumen,
     resetFilters,
+    actualizarEvidenciasItem,
   } = useResumenBalanza();
 
-  // Estados para visor de evidencias
-  const [selectedEvidencias, setSelectedEvidencias] = useState<
-    IArchivo[] | null
-  >(null);
-  const [evidenciasTitulo, setEvidenciasTitulo] = useState(
-    "Evidencias Registradas",
-  );
-  const [modalOpen, setModalOpen] = useState(false);
+  // Estado para modal de evidencias (ver, subir, reemplazar, eliminar)
+  const [evidenciasItem, setEvidenciasItem] =
+    useState<RES_ResumenBalanzaItem | null>(null);
 
   // Estados para edición (lote regular y partición)
   const [editingLote, setEditingLote] = useState<RES_ResumenBalanzaItem | null>(
@@ -120,17 +117,12 @@ export const ResumenBalanzaPage = () => {
     useState<RES_ResumenBalanzaItem | null>(null);
   const [historialModalOpen, setHistorialModalOpen] = useState(false);
 
-  const handleOpenEvidencias = (evidencias: IArchivo[], titulo: string) => {
-    setSelectedEvidencias(evidencias);
-    setEvidenciasTitulo(titulo);
-    setModalOpen(true);
-  };
-
   // ── Discriminadores de tipo de fila ───────────────────────────────────────
   const esParticion = (r: RES_ResumenBalanzaItem) =>
     r.tipo_pesaje === "PARTICION";
   const esDespacho = (r: RES_ResumenBalanzaItem) =>
-    r.tipo_pesaje === "DISTRIBUCION_DETALLE";
+    r.tipo_pesaje === "DISTRIBUCION_DETALLE" ||
+    r.tipo_ingreso === TipoIngreso.DespachoMineral;
 
   /** Un lote con valorización viva (Propuesta/Aprobado) no es editable. */
   const estaBloqueado = (r: RES_ResumenBalanzaItem) => Boolean(r.valorizacion);
@@ -151,6 +143,7 @@ export const ResumenBalanzaPage = () => {
   const conditionsData = [
     { value: TipoIngreso.RecepcionMineral, label: "Recepción de Mineral" },
     { value: TipoIngreso.DespachoMineral, label: "Despacho de Mineral" },
+    { value: TipoIngreso.OtrosServicios, label: "Otros Servicios" },
   ];
 
   const empresasData = empresasTransporte.map((e) => ({
@@ -176,9 +169,9 @@ export const ResumenBalanzaPage = () => {
 
   const selectClassNames = {
     ...fieldClasses,
-    dropdown: "bg-zinc-950 border-zinc-800 text-white rounded-lg shadow-2xl",
+    dropdown: "bg-zinc-950 border-zinc-800 text-white shadow-2xl",
     option:
-      "hover:bg-zinc-900 rounded-lg text-sm text-zinc-300 hover:text-white transition-colors py-2 px-3 data-[selected]:bg-indigo-600 data-[selected]:text-white",
+      "hover:bg-zinc-900 text-sm text-zinc-300 hover:text-white transition-colors py-2 px-3 data-[selected]:bg-indigo-600 data-[selected]:text-white",
   };
 
   const textInputClasses = {
@@ -207,91 +200,86 @@ export const ResumenBalanzaPage = () => {
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Cabecera de Filtros */}
-      <div className="flex flex-col xl:flex-row gap-4 items-end justify-between w-full">
-        <div className="flex-1 w-full animate-fadeIn">
-          <Grid gutter="md">
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <DateRangeFilter
-                fechaInicio={fechaInicio}
-                fechaFin={fechaFin}
-                onFechaInicioChange={setFechaInicio}
-                onFechaFinChange={setFechaFin}
-              />
-            </Grid.Col>
+      <Group align="center">
+        <Grid gutter="md">
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <DateRangeFilter
+              fechaInicio={fechaInicio}
+              fechaFin={fechaFin}
+              onFechaInicioChange={setFechaInicio}
+              onFechaFinChange={setFechaFin}
+            />
+          </Grid.Col>
 
-            {/* Lote Mineral (búsqueda por correlativo) */}
-            <Grid.Col span={{ base: 12, sm: 6, md: 2 }}>
-              <TextInput
-                label="Lote Mineral (Correlativo)"
-                placeholder="Buscar por correlativo…"
-                value={loteCorrelativo}
-                onChange={(e) => setLoteCorrelativo(e.currentTarget.value)}
-                leftSection={<IconSearch size={14} />}
-                classNames={textInputClasses}
-                radius="lg"
-              />
-            </Grid.Col>
+          {/* Lote Mineral (búsqueda por correlativo) */}
+          <Grid.Col span={{ base: 12, sm: 6, md: 2 }}>
+            <TextInput
+              label="Carga"
+              placeholder="Buscar por correlativo…"
+              value={loteCorrelativo}
+              onChange={(e) => setLoteCorrelativo(e.currentTarget.value)}
+              leftSection={<IconSearch size={14} />}
+              classNames={textInputClasses}
+              radius="lg"
+            />
+          </Grid.Col>
 
-            {/* Placa */}
-            <Grid.Col span={{ base: 12, sm: 6, md: 2 }}>
-              <Select
-                label="Placa Vehículo"
-                placeholder={loadingMetadata ? "Cargando..." : "Seleccione"}
-                searchable
-                clearable
-                disabled={loadingMetadata}
-                rightSection={
-                  loadingMetadata ? <Loader size={16} /> : undefined
-                }
-                data={placasData}
-                value={placa}
-                onChange={setPlaca}
-                comboboxProps={selectComboboxProps}
-                classNames={selectClassNames}
-              />
-            </Grid.Col>
+          {/* Placa */}
+          <Grid.Col span={{ base: 12, sm: 6, md: 2 }}>
+            <Select
+              label="Placa Vehículo"
+              placeholder={loadingMetadata ? "Cargando..." : "Seleccione"}
+              searchable
+              clearable
+              disabled={loadingMetadata}
+              rightSection={loadingMetadata ? <Loader size={16} /> : undefined}
+              data={placasData}
+              value={placa}
+              onChange={setPlaca}
+              radius="lg"
+              comboboxProps={selectComboboxProps}
+              classNames={selectClassNames}
+            />
+          </Grid.Col>
 
-            {/* Condición Ingreso */}
-            <Grid.Col span={{ base: 12, sm: 6, md: 2 }}>
-              <Select
-                label="Condición Ingreso"
-                placeholder={loadingMetadata ? "Cargando..." : "Seleccione"}
-                clearable
-                disabled={loadingMetadata}
-                rightSection={
-                  loadingMetadata ? <Loader size={16} /> : undefined
-                }
-                data={conditionsData}
-                value={tipoIngreso}
-                onChange={setTipoIngreso}
-                comboboxProps={selectComboboxProps}
-                classNames={selectClassNames}
-              />
-            </Grid.Col>
+          {/* Condición Ingreso */}
+          <Grid.Col span={{ base: 12, sm: 6, md: 2 }}>
+            <Select
+              label="Condición Ingreso"
+              placeholder={loadingMetadata ? "Cargando..." : "Seleccione"}
+              clearable
+              disabled={loadingMetadata}
+              rightSection={loadingMetadata ? <Loader size={16} /> : undefined}
+              data={conditionsData}
+              value={tipoIngreso}
+              radius="lg"
+              onChange={setTipoIngreso}
+              comboboxProps={selectComboboxProps}
+              classNames={selectClassNames}
+            />
+          </Grid.Col>
 
-            {/* Empresa Transporte */}
-            <Grid.Col span={{ base: 12, sm: 6, md: 2 }}>
-              <Select
-                label="Empresa Transporte"
-                placeholder={loadingMetadata ? "Cargando..." : "Seleccione"}
-                searchable
-                clearable
-                disabled={loadingMetadata}
-                rightSection={
-                  loadingMetadata ? <Loader size={16} /> : undefined
-                }
-                data={empresasData}
-                value={idEmpresaTransporte}
-                onChange={setIdEmpresaTransporte}
-                comboboxProps={selectComboboxProps}
-                classNames={selectClassNames}
-              />
-            </Grid.Col>
-          </Grid>
-        </div>
+          {/* Empresa Transporte */}
+          <Grid.Col span={{ base: 12, sm: 6, md: 2 }}>
+            <Select
+              label="Empresa Transporte"
+              placeholder={loadingMetadata ? "Cargando..." : "Seleccione"}
+              searchable
+              clearable
+              disabled={loadingMetadata}
+              rightSection={loadingMetadata ? <Loader size={16} /> : undefined}
+              data={empresasData}
+              radius="lg"
+              value={idEmpresaTransporte}
+              onChange={setIdEmpresaTransporte}
+              comboboxProps={selectComboboxProps}
+              classNames={selectClassNames}
+            />
+          </Grid.Col>
+        </Grid>
 
         {/* Botón de Recargar a la Derecha */}
-        <div className="flex items-center gap-2 shrink-0 pb-0.5">
+        <div className="flex items-center gap-2 pt-4">
           {hasActiveFilters && <LimpiarFiltrosButton onClick={resetFilters} />}
 
           <RefreshButton
@@ -300,7 +288,7 @@ export const ResumenBalanzaPage = () => {
             label="Recargar resumen"
           />
         </div>
-      </div>
+      </Group>
 
       {/* Tabla Resumen */}
       <Stack gap="md">
@@ -320,242 +308,15 @@ export const ResumenBalanzaPage = () => {
               textAlign: "center",
               width: 50,
             },
-            {
-              accessor: "tickets",
-              title: "Tickets",
-              width: 110,
-              textAlign: "center",
-              render: (r: RES_ResumenBalanzaItem) => {
-                const despacho = esDespacho(r);
-                const particion = esParticion(r);
-
-                const loteTicketDto = despacho
-                  ? null
-                  : {
-                      id: r.id_lote ?? 0,
-                      correlativo: r.lote_correlativo ?? "",
-                      fecha_hora_registro: r.lote_fecha_creacion ?? "",
-                    };
-
-                return (
-                  <Group gap={6} justify="center" wrap="nowrap">
-                    {/* Ticket Humedad (del lote) sólo para recepción */}
-                    {!despacho && loteTicketDto && (
-                      <Tooltip label="Ticket Humedad (Código Barras)" withArrow>
-                        <ActionIcon
-                          variant="subtle"
-                          color="indigo"
-                          radius="md"
-                          onClick={() => printTicket(loteTicketDto)}
-                          className="text-indigo-400 hover:bg-white/5"
-                        >
-                          <IconBarcode size={16} />
-                        </ActionIcon>
-                      </Tooltip>
-                    )}
-
-                    {/* Ticket Balanza: el de la partición si es partición */}
-                    <Tooltip
-                      label={
-                        despacho
-                          ? "Ticket de Despacho"
-                          : particion
-                            ? "Ticket de Balanza de la Partición"
-                            : "Ticket de Balanza"
-                      }
-                      withArrow
-                    >
-                      <ActionIcon
-                        variant="subtle"
-                        color={despacho ? "cyan" : "teal"}
-                        radius="md"
-                        onClick={() => {
-                          if (despacho && r.id_distribucion_detalle) {
-                            printTicketBalanzaByDistribucionDetalle(
-                              r.id_distribucion_detalle,
-                            );
-                          } else if (particion && r.id_particion) {
-                            printTicketBalanzaParticion(r.id_particion);
-                          } else if (r.id_lote) {
-                            printTicketBalanza(r.id_lote);
-                          }
-                        }}
-                        className={
-                          despacho
-                            ? "text-cyan-400 hover:bg-white/5"
-                            : "text-teal-400 hover:bg-white/5"
-                        }
-                      >
-                        <IconScale size={16} />
-                      </ActionIcon>
-                    </Tooltip>
-                  </Group>
-                );
-              },
-            },
             // ── Correlativo consolidado (Lote, Partición o Despacho) ──
+
             {
-              accessor: "principal_correlativo",
-              title: "Correlativo",
-              width: 240,
+              accessor: "vehiculo_placa",
+              title: "Vehículo",
+              width: 180,
               textAlign: "center",
               render: (r: RES_ResumenBalanzaItem) => {
-                const bloqueado = estaBloqueado(r);
-
-                // Fila de despacho: origen + correlativo de despacho
-                if (esDespacho(r)) {
-                  const origenLine: string[] = [];
-                  if (r.origen_correlativo) {
-                    origenLine.push(r.origen_correlativo);
-                  }
-                  if (r.numero_particion != null) {
-                    origenLine.push(`P-${r.numero_particion}`);
-                  }
-                  return (
-                    <div className="flex flex-col gap-0.5 items-center text-center">
-                      {origenLine.length > 0 && (
-                        <Text
-                          size="sm"
-                          fw={500}
-                          className="text-zinc-100 font-semibold  tracking-wider"
-                        >
-                          {origenLine.join(" · ")}
-                        </Text>
-                      )}
-                      <Text
-                        size="11px"
-                        className="text-cyan-400 font-mono leading-tight"
-                      >
-                        {r.despacho_correlativo || "—"}
-                      </Text>
-                    </div>
-                  );
-                }
-
-                // Fila de partición: correlativo del lote padre + letra + total
-                if (esParticion(r)) {
-                  return (
-                    <div className="flex flex-col gap-0.5 items-center text-center">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <Text
-                          size="sm"
-                          className="font-semibold text-zinc-200"
-                          fw={500}
-                        >
-                          {r.lote_correlativo}
-                        </Text>
-                        <Badge
-                          size="xs"
-                          variant="filled"
-                          color="indigo"
-                          radius="sm"
-                          className="font-bold font-mono"
-                        >
-                          {r.particion_letra || "?"}
-                        </Badge>
-                        {bloqueado && (
-                          <Tooltip
-                            label={tooltipBloqueo(r)}
-                            withArrow
-                            multiline
-                            w={260}
-                          >
-                            <IconLock size={14} className="text-amber-400" />
-                          </Tooltip>
-                        )}
-                      </div>
-                      {r.particiones_total != null &&
-                        r.particiones_total > 0 && (
-                          <Text
-                            size="10px"
-                            className="text-zinc-500 font-mono leading-tight"
-                            title={`Peso neto acumulado del lote ${r.lote_correlativo}`}
-                          >
-                            {r.particiones_total}P · Total{" "}
-                            {formatTonelada(r.lote_peso_neto_total)}
-                          </Text>
-                        )}
-                    </div>
-                  );
-                }
-
-                // Fila de lote regular
-                return (
-                  <div className="flex items-center justify-center gap-1.5">
-                    <Text
-                      size="sm"
-                      className="font-semibold text-zinc-200"
-                      fw={500}
-                      ta="center"
-                    >
-                      {r.lote_correlativo}
-                    </Text>
-                    {bloqueado && (
-                      <Tooltip
-                        label={tooltipBloqueo(r)}
-                        withArrow
-                        multiline
-                        w={260}
-                      >
-                        <IconLock size={14} className="text-amber-400" />
-                      </Tooltip>
-                    )}
-                  </div>
-                );
-              },
-            },
-            {
-              accessor: "fechas_pesaje",
-              title: "Fechas Pesaje",
-              width: 240,
-              textAlign: "center",
-              render: (r: RES_ResumenBalanzaItem) => {
-                const despacho = esDespacho(r);
-                // RECEPCIÓN: el camión llega cargado → Inicial=Bruto, Final=Tara.
-                // DESPACHO:  el camión llega vacío   → Inicial=Tara,  Final=Bruto.
-                const fechaInicial = despacho
-                  ? r.fecha_hora_peso_tara
-                  : r.fecha_hora_peso_bruto;
-                const fechaFinal = despacho
-                  ? r.fecha_hora_peso_bruto
-                  : r.fecha_hora_peso_tara;
-                return (
-                  <div className="flex flex-col gap-1 text-[11px]">
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="text-zinc-500 font-medium">
-                        Registro:
-                      </span>
-                      <span className="text-zinc-300 font-mono">
-                        {formatFecha(r.lote_fecha_creacion ?? null)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="text-zinc-500 font-medium">
-                        Pesaje Inicial:
-                      </span>
-                      <span className="text-zinc-300 font-mono">
-                        {formatFecha(fechaInicial)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="text-zinc-500 font-medium">
-                        Pesaje Final:
-                      </span>
-                      <span className="text-zinc-300 font-mono">
-                        {formatFecha(fechaFinal)}
-                      </span>
-                    </div>
-                  </div>
-                );
-              },
-            },
-            {
-              accessor: "tipo_ingreso",
-              title: "Condición",
-              width: 170,
-              textAlign: "center",
-              render: (r: RES_ResumenBalanzaItem) => {
-                // Condición garantizada para lotes de recepción de mineral
+                const fullPlaca = r.vehiculo_placa || "SIN PLACA";
                 const condicion =
                   r.tipo_ingreso ||
                   (esParticion(r) ? TipoIngreso.RecepcionMineral : "—");
@@ -564,75 +325,42 @@ export const ResumenBalanzaPage = () => {
                     ? "orange"
                     : condicion === TipoIngreso.DespachoMineral
                       ? "cyan"
-                      : "indigo";
+                      : condicion === "Otros Servicios"
+                        ? "violet"
+                        : "indigo";
                 return (
-                  <div className="flex justify-center">
+                  <Stack gap={4} align="center">
                     <Badge
                       variant="light"
                       color={colorBadge}
                       radius="md"
                       size="sm"
-                      className="font-bold uppercase py-2"
+                      fw={700}
+                      tt="uppercase"
+                      mb={2}
                     >
                       {condicion}
                     </Badge>
-                  </div>
-                );
-              },
-            },
-            {
-              accessor: "vehiculo_placa",
-              title: "Vehículo / Placa",
-              width: 160,
-              textAlign: "center",
-              render: (r: RES_ResumenBalanzaItem) => {
-                const fullPlaca = r.vehiculo_placa || "SIN PLACA";
-                return (
-                  <div className="flex flex-col gap-1 items-center">
-                    <div className="inline-flex items-center justify-center bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-0.5 rounded-md font-bold text-xs tracking-wider uppercase font-mono">
+                    <Text size="sm" c="white" fw={500}>
                       {fullPlaca}
-                    </div>
+                    </Text>
                     {r.vehiculo_carreta_placa && (
-                      <Text size="xs" className="text-zinc-500 mt-0.5">
-                        Acople: {r.vehiculo_carreta_placa}
+                      <Text size="xs" c="dimmed">
+                        {r.vehiculo_carreta_placa}
                       </Text>
                     )}
-                  </div>
+                  </Stack>
                 );
               },
             },
+
             {
               accessor: "empresa_transporte_razon_social",
               title: "Empresa Transporte",
               width: 200,
-              textAlign: "center",
               render: (r: RES_ResumenBalanzaItem) => (
-                <Text
-                  size="sm"
-                  className="text-zinc-200 max-w-47.5 text-center"
-                  truncate
-                  title={r.empresa_transporte_razon_social || ""}
-                >
-                  {r.empresa_transporte_razon_social || (
-                    <span className="text-zinc-600 italic">
-                      Particular / Propio
-                    </span>
-                  )}
-                </Text>
-              ),
-            },
-            {
-              accessor: "lote_numero_contacto",
-              title: "Contacto",
-              width: 140,
-              textAlign: "center",
-              render: (r: RES_ResumenBalanzaItem) => (
-                <Text size="sm" className="text-zinc-400 font-mono text-center">
-                  {r.lote_numero_contacto || (
-                    <span className="text-zinc-600 italic font-sans text-xs">
-                      Sin registro
-                    </span>
-                  )}
+                <Text size="xs">
+                  {r.empresa_transporte_razon_social || "-"}
                 </Text>
               ),
             },
@@ -640,15 +368,14 @@ export const ResumenBalanzaPage = () => {
               accessor: "conductor_nombre_completo",
               title: "Conductor",
               width: 200,
-              textAlign: "center",
               render: (r: RES_ResumenBalanzaItem) => (
-                <div className="text-center">
+                <div>
                   {r.conductor_nombre_completo ? (
                     <>
-                      <Text size="sm" className="text-zinc-200" fw={500}>
+                      <Text size="xs" fw={600}>
                         {r.conductor_nombre_completo}
                       </Text>
-                      <Text size="xs" className="text-zinc-500">
+                      <Text size="xs" c={"dimmed"}>
                         Licencia: {r.conductor_licencia || "—"}
                       </Text>
                     </>
@@ -660,67 +387,246 @@ export const ResumenBalanzaPage = () => {
             },
             {
               accessor: "proveedor_razon_social",
-              title: "Proveedor",
+              title: "Emisor",
               width: 200,
-              textAlign: "center",
-              render: (r: RES_ResumenBalanzaItem) => (
-                <Text
-                  size="sm"
-                  className="text-zinc-300 font-medium max-w-47.5 text-center"
-                  truncate
-                  title={r.proveedor_razon_social || ""}
-                >
-                  {r.proveedor_razon_social || (
-                    <span className="text-zinc-600 italic">
-                      {esDespacho(r) && r.origen_tipo === "BLENDING"
-                        ? "N/A (Blending)"
-                        : "No registrado"}
-                    </span>
-                  )}
-                </Text>
-              ),
+              render: (r: RES_ResumenBalanzaItem) => {
+                if (esDespacho(r)) {
+                  return (
+                    <Stack gap={4} align="flex-start">
+                      <Badge size="sm" variant="light" color="cyan">
+                        EMPRESA
+                      </Badge>
+                      <Text size="xs" fw={600}>
+                        {r.empresa_razon_social || "—"}
+                      </Text>
+                      {r.cliente_razon_social && (
+                        <Text size="xs" c="dimmed">
+                          Cliente: {r.cliente_razon_social}
+                        </Text>
+                      )}
+                    </Stack>
+                  );
+                }
+
+                if (r.tipo_ingreso === "Otros Servicios") {
+                  return (
+                    <Stack gap={4} align="flex-start">
+                      <Badge size="sm" variant="light" color="violet">
+                        CLIENTE
+                      </Badge>
+                      <Text size="xs" fw={600}>
+                        {r.cliente_razon_social || "—"}
+                      </Text>
+                      {r.lote_numero_contacto && (
+                        <Text size="xs" c="dimmed">
+                          {r.lote_numero_contacto}
+                        </Text>
+                      )}
+                    </Stack>
+                  );
+                }
+
+                return (
+                  <Stack gap={4} align="flex-start">
+                    <Badge size="sm" variant="light" color="indigo">
+                      PROVEEDOR
+                    </Badge>
+                    <Text size="xs" fw={600}>
+                      {r.proveedor_razon_social ||
+                        r.proveedor_nombre_recepcion ||
+                        "—"}
+                    </Text>
+                    {r.lote_numero_contacto && (
+                      <Text size="xs" c="dimmed">
+                        {r.lote_numero_contacto}
+                      </Text>
+                    )}
+                  </Stack>
+                );
+              },
             },
+
             {
-              accessor: "zona_origen_nombre",
-              title: "Zona Origen",
-              width: 150,
+              accessor: "principal_correlativo",
+              title: "Carga",
+              width: 175,
               textAlign: "center",
-              render: (r: RES_ResumenBalanzaItem) => (
-                <Text size="sm" className="text-zinc-400 text-center">
-                  {r.zona_origen_nombre || (
-                    <span className="text-zinc-600 italic">No registrada</span>
-                  )}
-                </Text>
-              ),
+              render: (r: RES_ResumenBalanzaItem) => {
+                const despacho = esDespacho(r);
+                const particion = esParticion(r);
+
+                const loteTicketDto = despacho
+                  ? null
+                  : {
+                      id: r.id_lote ?? 0,
+                      correlativo:
+                        particion && r.particion_correlativo
+                          ? r.particion_correlativo
+                          : (r.lote_correlativo ?? ""),
+                      fecha_hora_registro: r.lote_fecha_creacion ?? "",
+                    };
+
+                const bloqueado = estaBloqueado(r);
+
+                const origenLine: string[] = [];
+                if (despacho) {
+                  if (r.origen_correlativo) {
+                    origenLine.push(r.origen_correlativo);
+                  }
+                  if (r.numero_particion != null) {
+                    origenLine.push(`P-${r.numero_particion}`);
+                  }
+                }
+
+                return (
+                  <Stack gap={4} align="center">
+                    {despacho && origenLine.length > 0 && (
+                      <Text size="xs" c="blue">
+                        {origenLine.join(" · ")}
+                      </Text>
+                    )}
+
+                    <Group gap={4} justify="center" wrap="nowrap">
+                      <Text
+                        size="xs"
+                        fw={800}
+                        c={despacho ? "lime" : particion ? "cyan" : "teal"}
+                        ta="center"
+                      >
+                        {despacho
+                          ? r.despacho_correlativo || "—"
+                          : particion
+                            ? r.particion_correlativo ||
+                              r.lote_correlativo ||
+                              "—"
+                            : r.lote_correlativo || "—"}
+                      </Text>
+                      {!despacho && bloqueado && (
+                        <Tooltip
+                          label={tooltipBloqueo(r)}
+                          withArrow
+                          multiline
+                          w={260}
+                        >
+                          <IconLock
+                            size={14}
+                            color="var(--mantine-color-yellow-5)"
+                          />
+                        </Tooltip>
+                      )}
+                    </Group>
+
+                    <Group mt={1} gap={0}>
+                      <Badge
+                        size="sm"
+                        variant="light"
+                        color={r.ticket_correlativo ? "gray" : "dark"}
+                      >
+                        {r.ticket_correlativo || "Sin ticket"}
+                      </Badge>
+
+                      {!despacho && loteTicketDto && (
+                        <Tooltip label="Ticket Humedad" withArrow>
+                          <ActionIcon
+                            variant="subtle"
+                            color="indigo"
+                            radius="md"
+                            onClick={() => printTicket(loteTicketDto)}
+                          >
+                            <IconBarcode size={16} />
+                          </ActionIcon>
+                        </Tooltip>
+                      )}
+
+                      <Tooltip
+                        label={
+                          despacho
+                            ? "Ticket de Despacho"
+                            : particion
+                              ? "Ticket de Balanza de la Partición"
+                              : "Ticket de Balanza"
+                        }
+                        withArrow
+                      >
+                        <ActionIcon
+                          variant="subtle"
+                          color={despacho ? "cyan" : "teal"}
+                          radius="md"
+                          onClick={() => {
+                            if (despacho && r.id_distribucion_detalle) {
+                              printTicketBalanzaByDistribucionDetalle(
+                                r.id_distribucion_detalle,
+                              );
+                            } else if (particion && r.id_particion) {
+                              printTicketBalanzaParticion(r.id_particion);
+                            } else if (r.id_lote) {
+                              printTicketBalanza(r.id_lote);
+                            }
+                          }}
+                        >
+                          <IconPrinter size={16} />
+                        </ActionIcon>
+                      </Tooltip>
+                    </Group>
+
+                    {!despacho &&
+                      (r.lote_tipo_producto || r.lote_tipo_mineral) && (
+                        <Group gap={2}>
+                          <Text size="xs" c="dimmed">
+                            {r.lote_tipo_producto ?? "—"}
+                          </Text>
+                          <Divider orientation="vertical" />
+                          <Text size="xs" c="dimmed">
+                            {r.lote_tipo_mineral ?? "—"}
+                          </Text>
+                        </Group>
+                      )}
+                  </Stack>
+                );
+              },
             },
+
             {
-              accessor: "lote_tipo_producto",
-              title: "Producto",
-              width: 140,
-              textAlign: "center",
-              render: (r: RES_ResumenBalanzaItem) => (
-                <Text size="sm" className="text-zinc-300 text-center">
-                  {r.lote_tipo_producto ?? "—"}
-                </Text>
-              ),
-            },
-            {
-              accessor: "lote_tipo_mineral",
-              title: "Mineral",
-              width: 140,
-              textAlign: "center",
-              render: (r: RES_ResumenBalanzaItem) => (
-                <Text size="sm" className="text-zinc-300 text-center">
-                  {r.lote_tipo_mineral ?? "—"}
-                </Text>
-              ),
+              accessor: "fechas_pesaje",
+              title: "Fechas Pesaje",
+              width: 230,
+              render: (r: RES_ResumenBalanzaItem) => {
+                const despacho = esDespacho(r);
+                // RECEPCIÓN / OTROS SERVICIOS: el camión llega cargado → Inicial=Bruto, Final=Tara.
+                // DESPACHO:                    el camión llega vacío   → Inicial=Tara,  Final=Bruto.
+                const fechaInicial = despacho
+                  ? r.fecha_hora_peso_tara
+                  : r.fecha_hora_peso_bruto;
+                const fechaFinal = despacho
+                  ? r.fecha_hora_peso_bruto
+                  : r.fecha_hora_peso_tara;
+                return (
+                  <Stack gap={2}>
+                    <Group gap={4} wrap="nowrap">
+                      <Text size="xs" fw={800} c={"teal"}>
+                        Inicial ({despacho ? "Tara" : "Bruto"}):
+                      </Text>
+                      <Text size="xs" fw={400}>
+                        {formatFecha(fechaInicial)}
+                      </Text>
+                    </Group>
+                    <Group gap={4} wrap="nowrap">
+                      <Text size="xs" fw={800} c={"yellow"}>
+                        Final ({despacho ? "Bruto" : "Tara"}):
+                      </Text>
+                      <Text size="xs" fw={400}>
+                        {formatFecha(fechaFinal)}
+                      </Text>
+                    </Group>
+                  </Stack>
+                );
+              },
             },
             // ── Pesos dinámicos según tipo_pesaje ──
             {
               accessor: "pesos",
               title: "Pesos",
-              width: 230,
-              textAlign: "center",
+              width: 150,
               render: (r: RES_ResumenBalanzaItem) => {
                 const despacho = esDespacho(r);
                 // Etiquetas siempre muestran el TIPO físico del pesaje (TARA o BRUTO),
@@ -736,186 +642,51 @@ export const ResumenBalanzaPage = () => {
                   despacho ? r.peso_bruto : r.peso_tara,
                 );
                 return (
-                  <div className="flex flex-col gap-1.5 items-end">
-                    <div className="flex items-center justify-between gap-3 w-full">
-                      <span className="text-[11px] text-zinc-500 font-medium tracking-wide">
-                        {label1}
-                      </span>
-                      <span className="font-mono text-sm text-zinc-400">
-                        {valorLabel1}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 w-full">
-                      <span className="text-[11px] text-zinc-500 font-medium tracking-wide">
-                        {label2}
-                      </span>
-                      <span className="font-mono text-sm text-zinc-400">
-                        {valorLabel2}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 w-full pt-1 border-t border-zinc-800/60">
-                      <span className="text-[11px] text-emerald-400 font-bold tracking-wide">
-                        Neto
-                      </span>
-                      {r.peso_neto !== null ? (
-                        <Badge
-                          variant="gradient"
-                          gradient={{ from: "teal", to: "green", deg: 45 }}
-                          size="md"
-                          radius="md"
-                          className="font-extrabold text-zinc-950 px-2.5 py-2.5 shadow-sm shadow-emerald-500/10"
-                        >
-                          {formatTonelada(r.peso_neto)}
-                        </Badge>
-                      ) : (
-                        <Text size="xs" c="dimmed">
-                          ---
+                  <div className="flex ">
+                    <Stack gap={3}>
+                      <Group gap={4}>
+                        <Text size="xs" fw={800}>
+                          {label1}:
                         </Text>
-                      )}
-                    </div>
-                  </div>
-                );
-              },
-            },
-            {
-              accessor: "evidencias",
-              title: "Evidencias",
-              width: 160,
-              textAlign: "center",
-              render: (r: RES_ResumenBalanzaItem) => {
-                const particion = esParticion(r);
-                const evidenciasParticion = particion
-                  ? (r.particion_evidencias ?? [])
-                  : [];
-                const evidenciasLote = r.lote_evidencias ?? [];
-
-                const tieneParticion =
-                  Array.isArray(evidenciasParticion) &&
-                  evidenciasParticion.length > 0;
-                const tieneLote =
-                  Array.isArray(evidenciasLote) && evidenciasLote.length > 0;
-
-                if (!tieneParticion && !tieneLote) {
-                  return (
-                    <Text
-                      size="xs"
-                      className="text-zinc-500 italic text-center"
-                    >
-                      Sin archivos
-                    </Text>
-                  );
-                }
-
-                return (
-                  <div className="flex justify-center gap-1.5">
-                    {tieneParticion && (
-                      <Button
-                        size="xs"
-                        variant="light"
-                        color="indigo"
-                        radius="xl"
-                        leftSection={<IconPaperclip size={14} />}
-                        onClick={() =>
-                          handleOpenEvidencias(
-                            evidenciasParticion,
-                            `Evidencias · Partición ${r.particion_letra ?? ""}`.trim(),
-                          )
-                        }
-                        className="bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-400 border border-indigo-500/10"
-                      >
-                        Ver ({evidenciasParticion.length})
-                      </Button>
-                    )}
-                    {tieneLote && (
-                      <Button
-                        size="xs"
-                        variant="light"
-                        color="zinc"
-                        radius="xl"
-                        leftSection={<IconPaperclip size={14} />}
-                        onClick={() =>
-                          handleOpenEvidencias(
-                            evidenciasLote,
-                            `Evidencias · Lote ${r.lote_correlativo ?? ""}`.trim(),
-                          )
-                        }
-                        className="bg-zinc-500/10 hover:bg-zinc-500/20 text-zinc-300 border border-zinc-500/10"
-                      >
-                        Lote ({evidenciasLote.length})
-                      </Button>
-                    )}
+                        <Text size="xs">{valorLabel1}</Text>
+                      </Group>
+                      <Group gap={4}>
+                        <Text size="xs" fw={800}>
+                          {label2}:
+                        </Text>
+                        <Text size="xs">{valorLabel2}</Text>
+                      </Group>
+                      <Group c={"teal"} gap={4}>
+                        <Text size="xs" fw={800}>
+                          Neto:
+                        </Text>
+                        {r.peso_neto !== null ? (
+                          <Badge
+                            variant="gradient"
+                            gradient={{ from: "teal", to: "green", deg: 45 }}
+                            size="md"
+                            radius="md"
+                          >
+                            {formatTonelada(r.peso_neto)}
+                          </Badge>
+                        ) : (
+                          <Text size="xs" c="dimmed">
+                            ---
+                          </Text>
+                        )}
+                      </Group>
+                    </Stack>
                   </div>
                 );
               },
             },
             {
               accessor: "observaciones",
-              title: "Obs.",
-              width: 80,
-              textAlign: "center",
+              title: "Observaciones",
+              width: 200,
               render: (r: RES_ResumenBalanzaItem) => {
-                const obs1 = r.observacion_peso_inicial ?? null;
-                const obs2 = r.observacion_peso_final ?? null;
-                if (!obs1 && !obs2) {
-                  return <span className="text-zinc-600 font-light">-</span>;
-                }
                 return (
-                  <div className="flex justify-center">
-                    <Tooltip
-                      multiline
-                      w={280}
-                      withArrow
-                      transitionProps={{ duration: 150 }}
-                      color="zinc.900"
-                      label={
-                        <Stack gap={4} className="p-1">
-                          {obs1 && (
-                            <div>
-                              <Text
-                                size="11px"
-                                className="font-bold text-amber-400"
-                              >
-                                Pesaje 1:
-                              </Text>
-                              <Text
-                                size="11px"
-                                c="white"
-                                className="leading-snug"
-                              >
-                                {obs1}
-                              </Text>
-                            </div>
-                          )}
-                          {obs2 && (
-                            <div>
-                              <Text
-                                size="11px"
-                                className="font-bold text-emerald-400"
-                              >
-                                Pesaje 2:
-                              </Text>
-                              <Text
-                                size="11px"
-                                c="white"
-                                className="leading-snug"
-                              >
-                                {obs2}
-                              </Text>
-                            </div>
-                          )}
-                        </Stack>
-                      }
-                    >
-                      <ActionIcon
-                        size="sm"
-                        variant="subtle"
-                        color="indigo"
-                        className="text-indigo-400 hover:bg-white/5 rounded-lg"
-                      >
-                        <IconNote size={16} />
-                      </ActionIcon>
-                    </Tooltip>
-                  </div>
+                  <Text size="xs">{r.observaciones?.toUpperCase() || "-"}</Text>
                 );
               },
             },
@@ -928,9 +699,28 @@ export const ResumenBalanzaPage = () => {
                 const despacho = esDespacho(r);
                 const particion = esParticion(r);
                 const bloqueado = estaBloqueado(r);
+                const totalEvidencias = particion
+                  ? contarEvidenciasPesaje(r.particion_evidencias)
+                  : contarEvidenciasPesaje(r.lote_evidencias);
 
                 return (
-                  <div className="flex justify-center gap-1.5">
+                  <Group gap={6} justify="center" wrap="nowrap">
+                    {!despacho && (
+                      <Tooltip
+                        label={`Evidencias (${totalEvidencias}) — ver o gestionar`}
+                        withArrow
+                      >
+                        <ActionIcon
+                          size="sm"
+                          variant="subtle"
+                          color={totalEvidencias > 0 ? "indigo" : "gray"}
+                          onClick={() => setEvidenciasItem(r)}
+                          aria-label="Evidencias"
+                        >
+                          <IconPaperclip size={16} />
+                        </ActionIcon>
+                      </Tooltip>
+                    )}
                     {/* Editar: sólo filas de recepción (lote o partición).
                         Las filas DISTRIBUCION_DETALLE se editan desde Despachos. */}
                     {!despacho && r.id_lote != null && (
@@ -970,7 +760,7 @@ export const ResumenBalanzaPage = () => {
                         </span>
                       </Tooltip>
                     )}
-                    <Tooltip label="Historial de cambios" withArrow>
+                    {/* <Tooltip label="Historial de cambios" withArrow>
                       <ActionIcon
                         size="sm"
                         variant="subtle"
@@ -983,8 +773,8 @@ export const ResumenBalanzaPage = () => {
                       >
                         <IconHistory size={16} />
                       </ActionIcon>
-                    </Tooltip>
-                  </div>
+                    </Tooltip> */}
+                  </Group>
                 );
               },
             },
@@ -992,22 +782,15 @@ export const ResumenBalanzaPage = () => {
         />
       </Stack>
 
-      {/* Modal: Evidencias Registradas */}
-      <ModalEstandar
-        opened={modalOpen}
-        close={() => {
-          setModalOpen(false);
-          setSelectedEvidencias(null);
+      {/* Modal: Evidencias de pesaje (ver, subir, reemplazar, eliminar) */}
+      <ModalEvidenciasPesaje
+        opened={Boolean(evidenciasItem)}
+        item={evidenciasItem}
+        onClose={() => setEvidenciasItem(null)}
+        onEvidenciasActualizadas={(idRow, nuevas) => {
+          actualizarEvidenciasItem(idRow, nuevas);
         }}
-        title={evidenciasTitulo}
-        size="md"
-      >
-        <div className="flex flex-col gap-3">
-          {selectedEvidencias?.map((e, idx) => (
-            <ArchivoCard key={idx} archivo={e} />
-          ))}
-        </div>
-      </ModalEstandar>
+      />
 
       {/* Modal: Editar Lote de Mineral (sólo LOTE_RECEPCION) */}
       {editingLote && (

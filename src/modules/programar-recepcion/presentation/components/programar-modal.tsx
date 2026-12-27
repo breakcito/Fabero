@@ -774,7 +774,6 @@ export const ProgramarRecepcionModal = ({
                             size="xs"
                             radius="lg"
                             min={0}
-                            decimalScale={6}
                             hideControls
                             value={guia.peso_guia_remision ?? ""}
                             onChange={(val) =>
@@ -1138,7 +1137,6 @@ export const ProgramarRecepcionModal = ({
                             size="xs"
                             radius="lg"
                             min={0}
-                            decimalScale={6}
                             hideControls
                             value={guia.peso_guia_remision ?? ""}
                             onChange={(val) =>
@@ -1390,7 +1388,6 @@ export const ProgramarRecepcionModal = ({
                       size="xs"
                       radius="lg"
                       min={0}
-                      decimalScale={6}
                       hideControls
                       value={form.guia_despacho.peso_guia_remision ?? ""}
                       onChange={(val) =>

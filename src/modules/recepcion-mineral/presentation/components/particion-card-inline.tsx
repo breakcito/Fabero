@@ -125,6 +125,11 @@ export const ParticionCardInline = ({
 
       <Stack gap={"xs"} mt="xs">
         <Group gap={6}>
+          {(particion.cliente_nombre || particion.proveedor_nombre) && (
+            <Text size="11px" fw={500} tt="uppercase">
+              {particion.proveedor_nombre || particion.cliente_nombre}
+            </Text>
+          )}
           <Text size="11px" fw={700} tt="uppercase">
             Bruto:
           </Text>

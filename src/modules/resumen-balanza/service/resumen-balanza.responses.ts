@@ -1,6 +1,55 @@
 import type { RES_CambiosLog } from "../../../service/responses/_generic/cambios-log";
 import type { IArchivo } from "../../../shared/interfaces/archivo";
 
+export interface IEvidenciasPesaje {
+  peso_inicial: IArchivo | null;
+  peso_final: IArchivo | null;
+}
+
+export type EvidenciasPesajeData = IEvidenciasPesaje | IArchivo[] | null;
+
+export const normalizarEvidenciasPesaje = (
+  raw?: EvidenciasPesajeData,
+): {
+  peso_inicial: IArchivo | null;
+  peso_final: IArchivo | null;
+  extras: IArchivo[];
+} => {
+  if (!raw) {
+    return { peso_inicial: null, peso_final: null, extras: [] };
+  }
+  if (Array.isArray(raw)) {
+    return {
+      peso_inicial: null,
+      peso_final: null,
+      extras: raw.filter(Boolean),
+    };
+  }
+  return {
+    peso_inicial: raw.peso_inicial ?? null,
+    peso_final: raw.peso_final ?? null,
+    extras: [],
+  };
+};
+
+export const contarEvidenciasPesaje = (raw?: EvidenciasPesajeData): number => {
+  const n = normalizarEvidenciasPesaje(raw);
+  return (
+    (n.peso_inicial ? 1 : 0) + (n.peso_final ? 1 : 0) + n.extras.length
+  );
+};
+
+export const evidenciasPesajeAArray = (
+  raw?: EvidenciasPesajeData,
+): IArchivo[] => {
+  const n = normalizarEvidenciasPesaje(raw);
+  const lista: IArchivo[] = [];
+  if (n.peso_inicial) lista.push(n.peso_inicial);
+  if (n.peso_final) lista.push(n.peso_final);
+  lista.push(...n.extras);
+  return lista;
+};
+
 /**
  * Discriminador del tipo de fila:
  * - `LOTE_RECEPCION` → fila de `lote_mineral` pesado en una recepción (Bloque A).
@@ -61,7 +110,7 @@ export interface RES_ResumenBalanzaItem {
   lote_numero_contacto?: string | null;
   lote_tipo_producto?: string;
   lote_tipo_mineral?: string;
-  lote_evidencias?: IArchivo[] | null;
+  lote_evidencias?: EvidenciasPesajeData;
   lote_log_cambios?: RES_CambiosLog[] | null;
   lote_fecha_creacion?: string;
 
@@ -90,6 +139,7 @@ export interface RES_ResumenBalanzaItem {
 
   /** Ticket de balanza asociado a esta fila (lote o distribucion_detalle). */
   id_ticket_balanza: number | null;
+  ticket_correlativo?: string | null;
 
   // ── Tipo / estado ──
   tipo_ingreso: string;
@@ -107,12 +157,17 @@ export interface RES_ResumenBalanzaItem {
   id_tipo_vehiculo: number | null;
   tipo_vehiculo_nombre: string | null;
 
-  // ── Proveedor / Zona ──
+  // ── Proveedor / Cliente / Empresa / Punto de Origen ──
   /** Bloque A: del lote. Bloque B: del lote origen (si existe; null si viene de BLENDING). */
   id_proveedor: number | null;
   proveedor_razon_social: string | null;
-  id_zona_origen: number | null;
-  zona_origen_nombre: string | null;
+  proveedor_nombre_recepcion?: string | null;
+  id_cliente?: number | null;
+  cliente_razon_social?: string | null;
+  id_empresa?: number | null;
+  empresa_razon_social?: string | null;
+  id_punto_origen?: number | null;
+  punto_origen_direccion?: string | null;
 
   // ── Conductor / Operador ──
   id_conductor: number | null;
@@ -121,9 +176,8 @@ export interface RES_ResumenBalanzaItem {
   conductor_licencia: string | null;
   empleado_registro_nombre: string;
 
-  // ── Observaciones (Bloque A) ──
-  observacion_peso_inicial?: string | null;
-  observacion_peso_final?: string | null;
+  // ── Observaciones ──
+  observaciones?: string | null;
 
   // ── Particiones (filas tipo PARTICION) ──
   /** El lote proviene de una partición creada desde balanza. */
@@ -137,7 +191,7 @@ export interface RES_ResumenBalanzaItem {
   /** Correlativo propio de la partición (`{correlativo_lote}-{letra}`). */
   particion_correlativo?: string | null;
   /** Evidencias propias de la partición. */
-  particion_evidencias?: IArchivo[] | null;
+  particion_evidencias?: EvidenciasPesajeData;
   /** Peso neto agregado del lote padre (suma de sus particiones). */
   lote_peso_neto_total?: number | null;
   /** Cantidad de particiones activas del lote padre. */

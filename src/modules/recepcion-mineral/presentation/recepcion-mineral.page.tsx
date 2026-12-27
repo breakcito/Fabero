@@ -299,6 +299,13 @@ export const RecepcionMineralPage = () => {
             (l) => l.id === idLote,
           );
           const unidadDestino = enProcesoList.find((r) => r.id === idRecepcion);
+          if (unidadDestino && !unidadDestino.tipo_ingreso) {
+            notifyError(
+              "Debe definir el tipo de ingreso del vehículo antes de agregar una partición.",
+            );
+            setDragOverRecepcionId(null);
+            return;
+          }
           const placaDestino =
             unidadDestino && typeof unidadDestino.vehiculo_placa === "string"
               ? unidadDestino.vehiculo_placa
@@ -627,8 +634,8 @@ export const RecepcionMineralPage = () => {
                               cancelLabel: "Cancelar",
                               message: (
                                 <>
-                                  ¿Desea iniciar el proceso de pesaje para la
-                                  unidad con placa{" "}
+                                  ¿Desea iniciar el proceso de pesaje para el
+                                  vehiculo{" "}
                                   <strong className="text-indigo-400">
                                     "{getFullPlaca(ru.vehiculo_placa)}"
                                   </strong>
@@ -856,9 +863,10 @@ export const RecepcionMineralPage = () => {
                     const dragTargetEstado: "disponible" | "ocupada" | null =
                       draggingLotePadreId === null
                         ? null
-                        : (particionesByLote[draggingLotePadreId] ?? []).some(
-                              (p) => p.id_recepcion_unidad === ru.id,
-                            )
+                        : !ru.tipo_ingreso ||
+                            (
+                              particionesByLote[draggingLotePadreId] ?? []
+                            ).some((p) => p.id_recepcion_unidad === ru.id)
                           ? "ocupada"
                           : "disponible";
                     return (

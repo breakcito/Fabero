@@ -7,6 +7,9 @@ export interface RES_LotePendiente {
   lote_fecha_peso_inicial: string | null;
   lote_fecha_peso_final: string | null;
   tiene_particion: number | boolean;
+  particionado_desde_balanza?: boolean;
+  es_recepcion_ficticia?: boolean;
+  tipo_ingreso?: string | null;
   id_recepcion_unidad: number | null;
   id_vehiculo: number | null;
   vehiculo_placa: string | null;
@@ -26,8 +29,12 @@ export interface RES_LotePendiente {
   // Datos editables pre-valorización.
   id_proveedor_minero?: number | null;
   proveedor_razon_social?: string | null;
+  id_cliente?: number | null;
+  cliente_razon_social?: string | null;
   id_punto_origen?: number | null;
   punto_origen_direccion?: string | null;
+  guia_remitente?: string | null;
+  guia_transportista?: string | null;
   tipo_producto?: string | null;
   tipo_mineral?: string | null;
   numero_contacto?: string | null;
@@ -109,9 +116,17 @@ export interface RES_Particion {
   ticket_correlativo?: string | null;
   ticket_numero_correlativo?: number | null;
   lote_esta_valorizado?: boolean;
+  lote_particionado_desde_balanza?: boolean;
   lote_tiene_valorizacion_viva?: boolean;
+  es_recepcion_ficticia?: boolean;
+  tipo_ingreso?: string | null;
+  id_cliente?: number | null;
+  cliente_razon_social?: string | null;
   id_punto_origen?: number | null;
   punto_origen_direccion?: string | null;
+  guia_remitente?: string | null;
+  guia_transportista?: string | null;
+  numero_contacto?: string | null;
   fecha_muestreo?: string | null;
   id_vehiculo?: number | null;
   id_conductor?: number | null;

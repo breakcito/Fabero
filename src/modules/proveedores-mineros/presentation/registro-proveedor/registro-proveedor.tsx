@@ -99,7 +99,9 @@ export const RegistroProveedor = ({ proveedor, onCancel, onSuccess }: Props) => 
             placeholder="Av. Principal 123, Ciudad"
             radius="xl"
             value={payload.direccion || ""}
-            onChange={(e) => handleChange("direccion", e.target.value)}
+            onChange={(e) =>
+              handleChange("direccion", e.target.value.toUpperCase())
+            }
             classNames={{
               input:
                 "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
@@ -122,7 +124,9 @@ export const RegistroProveedor = ({ proveedor, onCancel, onSuccess }: Props) => 
             }}
             onKeyDown={(e) => {
               if (
-                !/[0-9+\-\s()\bBackspace\bDelete\bArrowLeft\bArrowRight\bTab\bEnter]/.test(e.key)
+                !/[0-9+\-\s()\bBackspace\bDelete\bArrowLeft\bArrowRight\bTab\bEnter]/.test(
+                  e.key,
+                )
               ) {
                 e.preventDefault();
               }

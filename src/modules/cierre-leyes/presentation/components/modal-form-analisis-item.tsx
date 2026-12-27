@@ -55,9 +55,7 @@ const FIELD_LABEL = "text-zinc-300 mb-1 font-medium text-xs";
 
 /** El origen determina por defecto quién asume el análisis; siempre editable. */
 const asumidoPorPorOrigen = (origen: TipoOrigen) =>
-  origen === TipoOrigen.Interno
-    ? ASUMIDO_POR_FABERO
-    : ASUMIDO_POR_PROVEEDOR;
+  origen === TipoOrigen.Interno ? ASUMIDO_POR_FABERO : ASUMIDO_POR_PROVEEDOR;
 
 const FormAnalisisItemBody = ({
   itemEditar,
@@ -115,13 +113,15 @@ const FormAnalisisItemBody = ({
     const heredada = leyHumedadHeredada ?? 0;
     return heredada > 0 ? heredada : "";
   });
-  const [leyRecuperacion, setLeyRecuperacion] = useState<number | string>(() => {
-    if (typeof itemEditar?.ley_recuperacion === "number") {
-      return itemEditar.ley_recuperacion;
-    }
-    const heredada = leyRecuperacionHeredada ?? 0;
-    return heredada > 0 ? heredada : "";
-  });
+  const [leyRecuperacion, setLeyRecuperacion] = useState<number | string>(
+    () => {
+      if (typeof itemEditar?.ley_recuperacion === "number") {
+        return itemEditar.ley_recuperacion;
+      }
+      const heredada = leyRecuperacionHeredada ?? 0;
+      return heredada > 0 ? heredada : "";
+    },
+  );
 
   const [modalLabAbierto, setModalLabAbierto] = useState(false);
   const [nuevoLabNombre, setNuevoLabNombre] = useState("");
@@ -160,9 +160,13 @@ const FormAnalisisItemBody = ({
   const bloqueadoPorEvidencia = sinEvidencia;
 
   const handleGuardar = () => {
-    const labEncontrado = laboratorios.find((l) => String(l.id) === resolvedIdLab);
+    const labEncontrado = laboratorios.find(
+      (l) => String(l.id) === resolvedIdLab,
+    );
     const laboratorioNombre = resolvedIdLab
-      ? labEncontrado?.nombre || nombreLabManual || `Laboratorio #${resolvedIdLab}`
+      ? labEncontrado?.nombre ||
+        nombreLabManual ||
+        `Laboratorio #${resolvedIdLab}`
       : "";
 
     const aNumero = (v: number | string) =>
@@ -180,24 +184,30 @@ const FormAnalisisItemBody = ({
     const oroValor = aNumero(leyOro);
     const plataValor = aNumero(leyPlata);
 
-    const registraHumedad = !humedadImpuesta && humedadValor !== null && humedadValor > 0;
+    const registraHumedad =
+      !humedadImpuesta && humedadValor !== null && humedadValor > 0;
     const registraRecuperacion =
-      !recuperacionImpuesta && recuperacionValor !== null && recuperacionValor > 0;
+      !recuperacionImpuesta &&
+      recuperacionValor !== null &&
+      recuperacionValor > 0;
     const registraOro = !bloqueadoOro && oroValor !== null && oroValor > 0;
-    const registraPlata = !bloqueadoPlata && plataValor !== null && plataValor > 0;
+    const registraPlata =
+      !bloqueadoPlata && plataValor !== null && plataValor > 0;
 
     if (
       sinEvidencia &&
       (registraHumedad || registraRecuperacion || registraOro || registraPlata)
     ) {
       notifyError(
-        "Adjunta al menos un archivo de evidencia para poder registrar las leyes."
+        "Adjunta al menos un archivo de evidencia para poder registrar las leyes.",
       );
       return;
     }
 
     onGuardarItem({
-      localId: itemEditar?.localId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      localId:
+        itemEditar?.localId ??
+        `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       id_laboratorio: resolvedIdLab ? Number(resolvedIdLab) : null,
       laboratorio_nombre: laboratorioNombre,
       asumido_por: asumidoPor,
@@ -235,7 +245,9 @@ const FormAnalisisItemBody = ({
             searchable
             clearable
             disabled={loadingLaboratorios}
-            rightSection={loadingLaboratorios ? <Loader size={14} /> : undefined}
+            rightSection={
+              loadingLaboratorios ? <Loader size={14} /> : undefined
+            }
             comboboxProps={{ zIndex: 400 }}
             size="xs"
             radius="lg"
@@ -298,7 +310,9 @@ const FormAnalisisItemBody = ({
           <NumberInput
             label="N° Ensayo"
             value={numeroEnsayo}
-            onChange={(val) => setNumeroEnsayo(typeof val === "number" ? val : 1)}
+            onChange={(val) =>
+              setNumeroEnsayo(typeof val === "number" ? val : 1)
+            }
             min={1}
             size="xs"
             radius="lg"
@@ -317,7 +331,6 @@ const FormAnalisisItemBody = ({
             value={leyOro}
             onChange={setLeyOro}
             min={0}
-            decimalScale={3}
             fixedDecimalScale
             hideControls
             disabled={bloqueadoOro || bloqueadoPorEvidencia}
@@ -334,7 +347,6 @@ const FormAnalisisItemBody = ({
             value={leyPlata}
             onChange={setLeyPlata}
             min={0}
-            decimalScale={3}
             fixedDecimalScale
             hideControls
             disabled={bloqueadoPlata || bloqueadoPorEvidencia}
@@ -352,7 +364,6 @@ const FormAnalisisItemBody = ({
             onChange={setLeyHumedad}
             min={0}
             max={100}
-            decimalScale={2}
             fixedDecimalScale
             hideControls
             disabled={humedadImpuesta || bloqueadoPorEvidencia}
@@ -370,7 +381,6 @@ const FormAnalisisItemBody = ({
             onChange={setLeyRecuperacion}
             min={0}
             max={100}
-            decimalScale={2}
             fixedDecimalScale
             hideControls
             disabled={recuperacionImpuesta || bloqueadoPorEvidencia}
@@ -391,8 +401,8 @@ const FormAnalisisItemBody = ({
           <Text size="10px" className="text-zinc-400 leading-snug">
             {bloqueadoPorEvidencia ? (
               <>
-                Adjunta al menos un archivo de evidencia (certificado) para poder
-                registrar cualquier ley.
+                Adjunta al menos un archivo de evidencia (certificado) para
+                poder registrar cualquier ley.
               </>
             ) : humedadImpuesta || recuperacionImpuesta ? (
               <>
@@ -402,8 +412,8 @@ const FormAnalisisItemBody = ({
                   : humedadImpuesta
                     ? "humedad"
                     : "recuperación"}{" "}
-                la impone el cierre vigente del grupo y no se puede modificar desde
-                aquí.
+                la impone el cierre vigente del grupo y no se puede modificar
+                desde aquí.
               </>
             ) : (
               <>
@@ -431,12 +441,7 @@ const FormAnalisisItemBody = ({
           <Button variant="default" size="xs" radius="lg" onClick={onClose}>
             Cancelar
           </Button>
-          <Button
-            color="cyan"
-            size="xs"
-            radius="lg"
-            onClick={handleGuardar}
-          >
+          <Button color="cyan" size="xs" radius="lg" onClick={handleGuardar}>
             {itemEditar ? "Guardar Cambios" : "Añadir a la Lista"}
           </Button>
         </Group>
@@ -500,7 +505,9 @@ export const ModalFormAnalisisItem = ({
         <div className="flex items-center gap-2">
           <IconTestPipe size={18} className="text-cyan-400" />
           <span className="font-semibold text-sm">
-            {itemEditar ? `Editar Ensayo #${itemEditar.numero_ensayo}` : "Añadir Análisis"}
+            {itemEditar
+              ? `Editar Ensayo #${itemEditar.numero_ensayo}`
+              : "Añadir Análisis"}
           </span>
         </div>
       }

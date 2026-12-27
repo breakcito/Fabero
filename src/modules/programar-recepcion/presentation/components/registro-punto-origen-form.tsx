@@ -4,6 +4,8 @@ import { z } from "zod";
 import { AuxService } from "../../../../service/auxiliar.service";
 import { ProveedoresService } from "../../../proveedores-mineros/service/proveedores.service";
 import type { RES_PuntoPartidaProveedor } from "../../../proveedores-mineros/service/proveedores.responses";
+import { PlantasDestinoService } from "../../../plantas-destino/service/plantas-destino.service";
+import type { RES_PuntoLlegadaCliente } from "../../../plantas-destino/service/plantas-destino.responses";
 import type {
   RES_Departamento,
   RES_Distrito,
@@ -18,11 +20,19 @@ const SchemaPuntoOrigen = z.object({
   direccion: z.string().trim().min(1, "Ingrese la dirección").max(500, "Máximo 500 caracteres"),
 });
 
-interface Props {
-  idProveedor: number;
-  onSuccess: (punto: RES_PuntoPartidaProveedor) => void;
-  onCancel: () => void;
-}
+type Props =
+  | {
+      idProveedor: number;
+      idCliente?: undefined;
+      onSuccess: (punto: RES_PuntoPartidaProveedor) => void;
+      onCancel: () => void;
+    }
+  | {
+      idCliente: number;
+      idProveedor?: undefined;
+      onSuccess: (punto: RES_PuntoLlegadaCliente) => void;
+      onCancel: () => void;
+    };
 
 const fieldClasses = {
   input:
@@ -30,11 +40,8 @@ const fieldClasses = {
   label: "text-zinc-300 text-xs font-medium mb-1",
 };
 
-export const RegistroPuntoOrigenForm = ({
-  idProveedor,
-  onSuccess,
-  onCancel,
-}: Props) => {
+export const RegistroPuntoOrigenForm = (props: Props) => {
+  const { onCancel } = props;
   const { notifySuccess, notifyError } = useNotify();
   const [departamentos, setDepartamentos] = useState<RES_Departamento[]>([]);
   const [provincias, setProvincias] = useState<RES_Provincia[]>([]);
@@ -118,12 +125,21 @@ export const RegistroPuntoOrigenForm = ({
 
     setSaving(true);
     try {
-      const creado = await ProveedoresService.crearPuntoPartidaProveedor({
-        id_proveedor: idProveedor,
-        ...parsed.data,
-      });
-      notifySuccess("Punto de origen registrado correctamente.");
-      onSuccess(creado);
+      if (props.idCliente !== undefined) {
+        const creado = await PlantasDestinoService.crearPuntoLlegada({
+          id_cliente: props.idCliente,
+          ...parsed.data,
+        });
+        notifySuccess("Punto de origen registrado correctamente.");
+        props.onSuccess(creado);
+      } else {
+        const creado = await ProveedoresService.crearPuntoPartidaProveedor({
+          id_proveedor: props.idProveedor,
+          ...parsed.data,
+        });
+        notifySuccess("Punto de origen registrado correctamente.");
+        props.onSuccess(creado);
+      }
     } catch {
       notifyError("No se pudo registrar el punto de origen.");
     } finally {
@@ -135,7 +151,9 @@ export const RegistroPuntoOrigenForm = ({
     <Stack gap="sm">
       <Select
         label="Departamento"
-        placeholder={loadingDepartamentos ? "Cargando..." : "Seleccione departamento"}
+        placeholder={
+          loadingDepartamentos ? "Cargando..." : "Seleccione departamento"
+        }
         searchable
         required
         withAsterisk
@@ -145,7 +163,10 @@ export const RegistroPuntoOrigenForm = ({
         rightSection={loadingDepartamentos ? <Loader size={14} /> : undefined}
         comboboxProps={{ withinPortal: true, zIndex: 1300 }}
         classNames={fieldClasses}
-        data={departamentos.map((d) => ({ value: String(d.id), label: d.nombre }))}
+        data={departamentos.map((d) => ({
+          value: String(d.id),
+          label: d.nombre,
+        }))}
         value={idDepartamento > 0 ? String(idDepartamento) : null}
         onChange={(val) => void handleDepartamentoChange(val ? Number(val) : 0)}
       />
@@ -207,7 +228,7 @@ export const RegistroPuntoOrigenForm = ({
         disabled={saving}
         classNames={fieldClasses}
         value={direccion}
-        onChange={(e) => setDireccion(e.currentTarget.value)}
+        onChange={(e) => setDireccion(e.currentTarget.value.toUpperCase())}
       />
 
       <Group justify="flex-end" gap="sm" mt="md">

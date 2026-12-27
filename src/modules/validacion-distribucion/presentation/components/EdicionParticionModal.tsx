@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Button,
   Grid,
   Group,
+  Loader,
   NumberInput,
   Select,
   Stack,
   Text,
+  TextInput,
   Tooltip,
   ActionIcon,
 } from "@mantine/core";
@@ -14,9 +16,13 @@ import { DateTimePicker } from "@mantine/dates";
 import { IconLock, IconPlus } from "@tabler/icons-react";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { AuxService } from "../../../../service/auxiliar.service";
+import { PlantasDestinoService } from "../../../plantas-destino/service/plantas-destino.service";
 import { ValidacionDistribucionService } from "../../service/validacion-distribucion.service";
 import type { DTO_UpdateParticion } from "../../service/validacion-distribucion.requests";
-import type { RES_Particion } from "../../service/validacion-distribucion.responses";
+import type {
+  RES_Particion,
+  RES_PuntoOrigen,
+} from "../../service/validacion-distribucion.responses";
 import type { RES_Vehiculo } from "../../../../service/responses/vehiculo";
 import type { RES_Conductor } from "../../../../service/responses/conductor";
 import type { RES_EmpresaTransporte } from "../../../../service/responses/empresa-transporte";
@@ -51,36 +57,63 @@ export const EdicionParticionModal = ({
   const { notifySuccess, notifyError } = useNotify();
 
   const [idVehiculo, setIdVehiculo] = useState<string | null>(
-    particion.id_vehiculo != null ? String(particion.id_vehiculo) : null
+    particion.id_vehiculo != null ? String(particion.id_vehiculo) : null,
   );
   const [idConductor, setIdConductor] = useState<string | null>(
-    particion.id_conductor != null ? String(particion.id_conductor) : null
+    particion.id_conductor != null ? String(particion.id_conductor) : null,
   );
   const [idEmpresaTransporte, setIdEmpresaTransporte] = useState<string | null>(
     particion.id_empresa_transporte != null
       ? String(particion.id_empresa_transporte)
-      : null
+      : null,
   );
   const [idTipoVehiculo, setIdTipoVehiculo] = useState<string | null>(
-    particion.id_tipo_vehiculo != null ? String(particion.id_tipo_vehiculo) : null
+    particion.id_tipo_vehiculo != null
+      ? String(particion.id_tipo_vehiculo)
+      : null,
   );
   const [idVehiculoCarreta, setIdVehiculoCarreta] = useState<string | null>(
     particion.id_vehiculo_carreta != null
       ? String(particion.id_vehiculo_carreta)
-      : null
+      : null,
   );
-  const [fechaHoraIngreso, setFechaHoraIngreso] = useState<Date | null>(
-    () => (particion.fecha_hora_ingreso ? new Date(particion.fecha_hora_ingreso) : new Date())
+  const [fechaHoraIngreso, setFechaHoraIngreso] = useState<Date | null>(() =>
+    particion.fecha_hora_ingreso
+      ? new Date(particion.fecha_hora_ingreso)
+      : new Date(),
   );
   const [fechaHoraSalida, setFechaHoraSalida] = useState<Date | null>(() => {
-    if (particion.fecha_hora_salida) return new Date(particion.fecha_hora_salida);
-    const base = particion.fecha_hora_ingreso ? new Date(particion.fecha_hora_ingreso) : new Date();
+    if (particion.fecha_hora_salida)
+      return new Date(particion.fecha_hora_salida);
+    const base = particion.fecha_hora_ingreso
+      ? new Date(particion.fecha_hora_ingreso)
+      : new Date();
     return new Date(base.getTime() + 2 * 60 * 60 * 1000);
   });
 
-  const [capacidadVehiculo, setCapacidadVehiculo] = useState<number | string | null>(
-    particion.vehiculo_capacidad ?? null
+  const [capacidadVehiculo, setCapacidadVehiculo] = useState<
+    number | string | null
+  >(particion.vehiculo_capacidad ?? null);
+
+  const [idPuntoOrigen, setIdPuntoOrigen] = useState<string | null>(
+    particion.id_punto_origen != null
+      ? String(particion.id_punto_origen)
+      : null,
   );
+  const [numeroContacto, setNumeroContacto] = useState(
+    particion.numero_contacto ?? "",
+  );
+  const [guiaRemitente, setGuiaRemitente] = useState(
+    particion.guia_remitente ?? "",
+  );
+  const [guiaTransportista, setGuiaTransportista] = useState(
+    particion.guia_transportista ?? "",
+  );
+
+  const [puntosOrigen, setPuntosOrigen] = useState<RES_PuntoOrigen[]>([]);
+  const [loadingPuntos, setLoadingPuntos] = useState(false);
+
+  const esOtrosServicios = particion.tipo_ingreso === "Otros Servicios";
 
   const [vehiculos, setVehiculos] = useState<RES_Vehiculo[]>([]);
   const [conductores, setConductores] = useState<RES_Conductor[]>([]);
@@ -128,31 +161,31 @@ export const EdicionParticionModal = ({
 
     if (opened) {
       setIdVehiculo(
-        particion.id_vehiculo != null ? String(particion.id_vehiculo) : null
+        particion.id_vehiculo != null ? String(particion.id_vehiculo) : null,
       );
       setCapacidadVehiculo(particion.vehiculo_capacidad ?? null);
       setIdConductor(
-        particion.id_conductor != null ? String(particion.id_conductor) : null
+        particion.id_conductor != null ? String(particion.id_conductor) : null,
       );
       setIdEmpresaTransporte(
         particion.id_empresa_transporte != null
           ? String(particion.id_empresa_transporte)
-          : null
+          : null,
       );
       setIdTipoVehiculo(
         particion.id_tipo_vehiculo != null
           ? String(particion.id_tipo_vehiculo)
-          : null
+          : null,
       );
       setIdVehiculoCarreta(
         particion.id_vehiculo_carreta != null
           ? String(particion.id_vehiculo_carreta)
-          : null
+          : null,
       );
       setFechaHoraIngreso(
         particion.fecha_hora_ingreso
           ? new Date(particion.fecha_hora_ingreso)
-          : new Date()
+          : new Date(),
       );
       setFechaHoraSalida(() => {
         if (particion.fecha_hora_salida)
@@ -162,6 +195,14 @@ export const EdicionParticionModal = ({
           : new Date();
         return new Date(base.getTime() + 2 * 60 * 60 * 1000);
       });
+      setIdPuntoOrigen(
+        particion.id_punto_origen != null
+          ? String(particion.id_punto_origen)
+          : null,
+      );
+      setNumeroContacto(particion.numero_contacto ?? "");
+      setGuiaRemitente(particion.guia_remitente ?? "");
+      setGuiaTransportista(particion.guia_transportista ?? "");
     }
   }
 
@@ -196,7 +237,7 @@ export const EdicionParticionModal = ({
         setEmpresasTransporte(data as RES_EmpresaTransporte[]);
       })
       .catch(() =>
-        notifyError("No se pudo cargar el catálogo de empresas de transporte.")
+        notifyError("No se pudo cargar el catálogo de empresas de transporte."),
       )
       .finally(() => setLoadingEmpresasTransporte(false));
 
@@ -204,9 +245,103 @@ export const EdicionParticionModal = ({
       .then((data) => {
         setTiposVehiculo(data as RES_TipoVehiculo[]);
       })
-      .catch(() => notifyError("No se pudo cargar el catálogo de tipos de vehículo."))
+      .catch(() =>
+        notifyError("No se pudo cargar el catálogo de tipos de vehículo."),
+      )
       .finally(() => setLoadingTiposVehiculo(false));
   }, [opened, catalogKey, notifyError]);
+
+  useEffect(() => {
+    if (!opened) return;
+    let active = true;
+
+    if (esOtrosServicios) {
+      if (!particion.id_cliente) {
+        setPuntosOrigen([]);
+        return;
+      }
+      setLoadingPuntos(true);
+      PlantasDestinoService.getPuntosLlegada(particion.id_cliente)
+        .then((pts) => {
+          if (!active) return;
+          setPuntosOrigen(
+            (pts ?? [])
+              .filter(
+                (pt) => pt.estado !== "Eliminado" && pt.estado !== "Inactivo",
+              )
+              .map((pt) => ({
+                id: pt.id,
+                id_proveedor: null,
+                id_cliente: pt.id_cliente,
+                tipo: pt.tipo,
+                direccion: pt.direccion,
+                departamento: pt.departamento,
+                provincia: pt.provincia,
+                distrito: pt.distrito,
+                estado: pt.estado,
+              })),
+          );
+        })
+        .catch(() => {
+          if (active) setPuntosOrigen([]);
+        })
+        .finally(() => {
+          if (active) setLoadingPuntos(false);
+        });
+    } else {
+      if (!particion.id_proveedor_minero) {
+        setPuntosOrigen([]);
+        return;
+      }
+      setLoadingPuntos(true);
+      ValidacionDistribucionService.getPuntosOrigenProveedor(
+        particion.id_proveedor_minero,
+      )
+        .then((pts) => {
+          if (active) setPuntosOrigen(pts);
+        })
+        .catch(() => {
+          if (active) setPuntosOrigen([]);
+        })
+        .finally(() => {
+          if (active) setLoadingPuntos(false);
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [
+    opened,
+    esOtrosServicios,
+    particion.id_cliente,
+    particion.id_proveedor_minero,
+  ]);
+
+  const puntosData = useMemo(() => {
+    const items = puntosOrigen.map((pg) => {
+      const ubigeo = [pg.distrito, pg.provincia, pg.departamento]
+        .filter(Boolean)
+        .join(", ");
+      return {
+        value: String(pg.id),
+        label: ubigeo ? `${pg.direccion} (${ubigeo})` : pg.direccion,
+      };
+    });
+
+    if (
+      idPuntoOrigen &&
+      !items.some((i) => i.value === idPuntoOrigen) &&
+      particion.punto_origen_direccion
+    ) {
+      items.unshift({
+        value: idPuntoOrigen,
+        label: particion.punto_origen_direccion,
+      });
+    }
+
+    return items;
+  }, [puntosOrigen, idPuntoOrigen, particion.punto_origen_direccion]);
 
   const refreshCatalog = async (kind: SubModal) => {
     const setLoading = (val: boolean) => {
@@ -252,16 +387,28 @@ export const EdicionParticionModal = ({
     setSubmitting(true);
     try {
       if (idVehiculo && capacidadVehiculo != null) {
-        const capNum = typeof capacidadVehiculo === "number" ? capacidadVehiculo : parseFloat(String(capacidadVehiculo));
+        const capNum =
+          typeof capacidadVehiculo === "number"
+            ? capacidadVehiculo
+            : parseFloat(String(capacidadVehiculo));
         if (Number.isFinite(capNum)) {
-          await ValidacionDistribucionService.updateCapacidadVehiculo(Number(idVehiculo), { capacidad: capNum });
+          await ValidacionDistribucionService.updateCapacidadVehiculo(
+            Number(idVehiculo),
+            { capacidad: capNum },
+          );
         }
       }
 
       const payload: DTO_UpdateParticion = {
+        id_punto_origen: idPuntoOrigen ? Number(idPuntoOrigen) : null,
+        numero_contacto: numeroContacto.trim() || null,
+        guia_remitente: guiaRemitente.trim().toUpperCase() || null,
+        guia_transportista: guiaTransportista.trim().toUpperCase() || null,
         recepcion: {
           id_vehiculo: idVehiculo ? Number(idVehiculo) : null,
-          id_vehiculo_carreta: idVehiculoCarreta ? Number(idVehiculoCarreta) : null,
+          id_vehiculo_carreta: idVehiculoCarreta
+            ? Number(idVehiculoCarreta)
+            : null,
           id_conductor: idConductor ? Number(idConductor) : null,
           id_empresa_transporte: idEmpresaTransporte
             ? Number(idEmpresaTransporte)
@@ -280,7 +427,7 @@ export const EdicionParticionModal = ({
 
       const actualizadas = await ValidacionDistribucionService.updateParticion(
         particion.id,
-        payload
+        payload,
       );
       notifySuccess("Recepción actualizada correctamente.");
       onSaved(actualizadas);
@@ -311,7 +458,8 @@ export const EdicionParticionModal = ({
 
   // Tipo de vehículo marcado como carreta, para pre-asignar al sub-modal de registro.
   const idTipoVehiculoCarreta =
-    tiposVehiculo.find((t) => Number(t.es_carreta) === 1)?.id_tipo_vehiculo ?? null;
+    tiposVehiculo.find((t) => Number(t.es_carreta) === 1)?.id_tipo_vehiculo ??
+    null;
 
   const placeholderVehiculoCarreta = loadingVehiculos
     ? "Cargando..."
@@ -331,7 +479,9 @@ export const EdicionParticionModal = ({
         <Stack gap="sm">
           <Group gap="xs" c="dimmed">
             <Text size="xs">Correlativo: {particion.correlativo}</Text>
-            <Text size="xs">· Ticket: {particion.ticket_correlativo ?? "—"}</Text>
+            <Text size="xs">
+              · Ticket: {particion.ticket_correlativo ?? "—"}
+            </Text>
           </Group>
 
           <Grid gutter="xs">
@@ -345,7 +495,7 @@ export const EdicionParticionModal = ({
                 loading={loadingVehiculos}
               />
             </Grid.Col>
-           
+
             <Grid.Col span={{ base: 12, sm: 6 }}>
               <Stack gap={4}>
                 <Text size="xs" c="dimmed">
@@ -356,7 +506,6 @@ export const EdicionParticionModal = ({
                   value={capacidadVehiculo ?? 0}
                   onChange={setCapacidadVehiculo}
                   min={0}
-                  decimalScale={2}
                   fixedDecimalScale
                   hideControls
                   radius="lg"
@@ -378,7 +527,7 @@ export const EdicionParticionModal = ({
                 loading={loadingTiposVehiculo}
               />
             </Grid.Col>
-             <Grid.Col span={{ base: 12, sm: 6 }}>
+            <Grid.Col span={{ base: 12, sm: 6 }}>
               <SelectField
                 label="Vehículo Carreta (opcional)"
                 data={carretasData}
@@ -415,17 +564,22 @@ export const EdicionParticionModal = ({
                 loading={loadingEmpresasTransporte}
               />
             </Grid.Col>
-            
+
             <Grid.Col span={{ base: 12, sm: 6 }}>
               <Stack gap={4}>
                 <Text size="xs" c="dimmed">
-                  Proveedor minero
+                  {esOtrosServicios ? "Cliente" : "Proveedor minero"}
                 </Text>
                 <Group gap={4} align="center">
                   <Text size="xs" c="zinc-200">
-                    {particion.proveedor_razon_social ?? "—"}
+                    {esOtrosServicios
+                      ? (particion.cliente_razon_social ?? "—")
+                      : (particion.proveedor_razon_social ?? "—")}
                   </Text>
-                  <Tooltip label="Heredado del lote padre. No se puede modificar." withArrow>
+                  <Tooltip
+                    label="Heredado del lote padre. No se puede modificar."
+                    withArrow
+                  >
                     <IconLock size={13} className="text-zinc-500" />
                   </Tooltip>
                 </Group>
@@ -434,8 +588,56 @@ export const EdicionParticionModal = ({
                 </Text>
               </Stack>
             </Grid.Col>
-            {/* Celda vacía para empujar las fechas a la última fila y mantenerlas juntas. */}
-            <Grid.Col span={{ base: 0, sm: 6 }} aria-hidden="true" />
+            <Grid.Col span={{ base: 12, sm: 6 }}>
+              <Select
+                label="Punto de origen (opc.)"
+                placeholder={loadingPuntos ? "Cargando..." : "Seleccione"}
+                data={puntosData}
+                value={idPuntoOrigen}
+                onChange={setIdPuntoOrigen}
+                searchable
+                clearable
+                radius="lg"
+                size="xs"
+                disabled={loadingPuntos}
+                rightSection={loadingPuntos ? <Loader size={14} /> : undefined}
+                comboboxProps={{ withinPortal: true }}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 4 }}>
+              <TextInput
+                label="N° Contacto (opc.)"
+                placeholder="Teléfono de referencia"
+                value={numeroContacto}
+                onChange={(e) => setNumeroContacto(e.currentTarget.value)}
+                radius="lg"
+                size="xs"
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 4 }}>
+              <TextInput
+                label="Guía Remitente (opc.)"
+                placeholder="Ej: T001-000123"
+                value={guiaRemitente}
+                onChange={(e) =>
+                  setGuiaRemitente(e.currentTarget.value.toUpperCase())
+                }
+                radius="lg"
+                size="xs"
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 4 }}>
+              <TextInput
+                label="Guía Transportista (opc.)"
+                placeholder="Ej: V001-000123"
+                value={guiaTransportista}
+                onChange={(e) =>
+                  setGuiaTransportista(e.currentTarget.value.toUpperCase())
+                }
+                radius="lg"
+                size="xs"
+              />
+            </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 6 }}>
               <Stack gap={4}>
                 <Text size="xs" c="dimmed">

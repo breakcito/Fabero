@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Group, NumberInput } from "@mantine/core";
+import { Button, Group, NumberInput, Stack, Text } from "@mantine/core";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { ValidacionDistribucionService } from "../../service/validacion-distribucion.service";
 import { useNotify } from "../../../../hooks/useNotify";
@@ -42,7 +42,7 @@ export const CapacidadVehiculoModal = ({
     try {
       const resp = await ValidacionDistribucionService.updateCapacidadVehiculo(
         idVehiculo,
-        { capacidad: num }
+        { capacidad: num },
       );
       notifySuccess(`Capacidad de ${resp.placa} actualizada.`);
       onUpdated(num);
@@ -58,26 +58,41 @@ export const CapacidadVehiculoModal = ({
     <ModalEstandar
       opened={opened}
       close={onClose}
-      title={`Capacidad del vehículo${placa ? ` ${placa}` : ""}`}
+      title={`Capacidad | ${placa ? ` ${placa}` : ""}`}
       size="sm"
       validateClose
     >
-      <NumberInput
-        label="Capacidad (TN)"
-        value={valor}
-        onChange={setValor}
-        min={0}
-        decimalScale={2}
-        fixedDecimalScale
-        hideControls
-        radius="lg"
-        size="sm"
-      />
+      <Stack gap={4}>
+        <NumberInput
+          label="Capacidad (Kg)"
+          value={valor}
+          onChange={setValor}
+          min={0}
+          fixedDecimalScale
+          hideControls
+          radius="lg"
+          size="sm"
+        />
+        <Text size="xs" c="dimmed">
+          ≈{" "}
+          {(
+            (typeof valor === "number"
+              ? valor
+              : parseFloat(String(valor)) || 0) / 1000
+          ).toFixed(2)}{" "}
+          TN
+        </Text>
+      </Stack>
       <Group justify="flex-end" mt="md">
         <Button variant="default" onClick={onClose} radius="lg" size="sm">
           Cancelar
         </Button>
-        <Button onClick={handleGuardar} loading={submitting} radius="lg" size="sm">
+        <Button
+          onClick={handleGuardar}
+          loading={submitting}
+          radius="lg"
+          size="sm"
+        >
           Guardar
         </Button>
       </Group>

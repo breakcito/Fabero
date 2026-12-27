@@ -31,7 +31,8 @@ import { ModalHistorialTipoCambio } from "./modal-historial-tipo-cambio";
 const fieldClasses = {
   input:
     "bg-zinc-900/70 border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-white placeholder:text-zinc-500 transition-all h-7.5 text-xs",
-  label: "text-zinc-400 mb-0.5 font-medium text-[10px] ml-0.5 flex items-center gap-1",
+  label:
+    "text-zinc-400 mb-0.5 font-medium text-[10px] ml-0.5 flex items-center gap-1",
 };
 
 export const IndicadorTipoCambio = () => {
@@ -84,8 +85,14 @@ export const IndicadorTipoCambio = () => {
   }, [opened, registradoHoy]);
 
   const handleCrear = async () => {
-    const numCompra = typeof valorCompra === "number" ? valorCompra : parseFloat(String(valorCompra));
-    const numVenta = typeof valorVenta === "number" ? valorVenta : parseFloat(String(valorVenta));
+    const numCompra =
+      typeof valorCompra === "number"
+        ? valorCompra
+        : parseFloat(String(valorCompra));
+    const numVenta =
+      typeof valorVenta === "number"
+        ? valorVenta
+        : parseFloat(String(valorVenta));
 
     if (!fecha) {
       notifyError("Selecciona una fecha válida.");
@@ -176,7 +183,9 @@ export const IndicadorTipoCambio = () => {
 
               {registradoHoy && tipoCambioHoy ? (
                 <div className="flex items-center gap-1.5 font-mono">
-                  <span className="text-[11px] font-bold text-zinc-300">TC</span>
+                  <span className="text-[11px] font-bold text-zinc-300">
+                    TC
+                  </span>
                   <span className="text-teal-400 font-semibold text-[11px]">
                     {tipoCambioHoy.valor_compra.toFixed(3)}
                   </span>
@@ -277,7 +286,12 @@ export const IndicadorTipoCambio = () => {
                 </div>
 
                 {tipoCambioHoy.empleado_registro_nombre && (
-                  <Text fz="9px" c="dimmed" mt={3} className="text-right truncate">
+                  <Text
+                    fz="9px"
+                    c="dimmed"
+                    mt={3}
+                    className="text-right truncate"
+                  >
                     Por: {tipoCambioHoy.empleado_registro_nombre}
                   </Text>
                 )}
@@ -295,7 +309,9 @@ export const IndicadorTipoCambio = () => {
                 </Text>
                 {ultimoHistorico && (
                   <Text fz="9px" c="zinc.4" className="font-mono pt-1">
-                    Último ({ultimoHistorico.fecha}): C {ultimoHistorico.valor_compra.toFixed(3)} / V {ultimoHistorico.valor_venta.toFixed(3)}
+                    Último ({ultimoHistorico.fecha}): C{" "}
+                    {ultimoHistorico.valor_compra.toFixed(3)} / V{" "}
+                    {ultimoHistorico.valor_venta.toFixed(3)}
                   </Text>
                 )}
               </div>
@@ -345,7 +361,6 @@ export const IndicadorTipoCambio = () => {
                     label="Compra:"
                     value={valorCompra}
                     onChange={setValorCompra}
-                    decimalScale={3}
                     fixedDecimalScale
                     min={0.001}
                     placeholder="3.750"
@@ -357,7 +372,6 @@ export const IndicadorTipoCambio = () => {
                     label="Venta:"
                     value={valorVenta}
                     onChange={setValorVenta}
-                    decimalScale={3}
                     fixedDecimalScale
                     min={0.001}
                     placeholder="3.785"

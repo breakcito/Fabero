@@ -74,7 +74,8 @@ export const ModalSeleccionarAnticipos = ({
         const data = await AuxService.get_anticipos_proveedor(idProveedor);
         setAnticipos(data);
 
-        const initialMap: Record<number, { checked: boolean; monto: number }> = {};
+        const initialMap: Record<number, { checked: boolean; monto: number }> =
+          {};
         data.forEach((ant) => {
           const match = selectedAnticipos.find(
             (sa) => sa.id_anticipo_proveedor === ant.id,
@@ -118,9 +119,12 @@ export const ModalSeleccionarAnticipos = ({
     setSeleccionadosMap((prev) => {
       const currentMap = { ...prev };
       if (checked) {
-        const acumuladoOtro = Object.entries(currentMap).reduce((acc, [id, val]) => {
-          return Number(id) !== ant.id && val.checked ? acc + val.monto : acc;
-        }, 0);
+        const acumuladoOtro = Object.entries(currentMap).reduce(
+          (acc, [id, val]) => {
+            return Number(id) !== ant.id && val.checked ? acc + val.monto : acc;
+          },
+          0,
+        );
         const pendPorCubrir = Math.max(0, montoACubrir - acumuladoOtro);
         const sugerido = Math.min(pendPorCubrir, saldoEfectivo);
 
@@ -133,7 +137,8 @@ export const ModalSeleccionarAnticipos = ({
   };
 
   const handleMontoChange = (idAnticipo: number, valor: number | string) => {
-    const valNum = typeof valor === "number" ? valor : parseFloat(String(valor)) || 0;
+    const valNum =
+      typeof valor === "number" ? valor : parseFloat(String(valor)) || 0;
     setSeleccionadosMap((prev) => ({
       ...prev,
       [idAnticipo]: {
@@ -172,10 +177,19 @@ export const ModalSeleccionarAnticipos = ({
     >
       <Stack gap="sm" mt="xs">
         {/* Banner Resumen Métrica */}
-        <Paper p="xs" radius="md" bg="#18181b" className="border border-zinc-800">
+        <Paper
+          p="xs"
+          radius="md"
+          bg="#18181b"
+          className="border border-zinc-800"
+        >
           <Grid align="center" gutter="xs">
             <Grid.Col span={4}>
-              <Box p={6} bg="#27272a" className="rounded-lg text-center border border-zinc-800">
+              <Box
+                p={6}
+                bg="#27272a"
+                className="rounded-lg text-center border border-zinc-800"
+              >
                 <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
                   Total Valorización
                 </Text>
@@ -185,7 +199,11 @@ export const ModalSeleccionarAnticipos = ({
               </Box>
             </Grid.Col>
             <Grid.Col span={4}>
-              <Box p={6} bg="#27272a" className="rounded-lg text-center border border-zinc-800">
+              <Box
+                p={6}
+                bg="#27272a"
+                className="rounded-lg text-center border border-zinc-800"
+              >
                 <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
                   Anticipos Seleccionados
                 </Text>
@@ -195,7 +213,11 @@ export const ModalSeleccionarAnticipos = ({
               </Box>
             </Grid.Col>
             <Grid.Col span={4}>
-              <Box p={6} bg="#27272a" className="rounded-lg text-center border border-zinc-800">
+              <Box
+                p={6}
+                bg="#27272a"
+                className="rounded-lg text-center border border-zinc-800"
+              >
                 <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
                   Restante a Transferir
                 </Text>
@@ -216,16 +238,24 @@ export const ModalSeleccionarAnticipos = ({
             </Text>
           </Box>
         ) : anticipos.length === 0 ? (
-          <Box p="md" bg="#18181b" className="rounded-lg border border-dashed border-zinc-800 text-center">
+          <Box
+            p="md"
+            bg="#18181b"
+            className="rounded-lg border border-dashed border-zinc-800 text-center"
+          >
             <IconCoins size={24} className="mx-auto text-zinc-500 mb-1" />
             <Text fz="xs" c="zinc.4">
-              El proveedor no cuenta con anticipos aprobados con saldo disponible.
+              El proveedor no cuenta con anticipos aprobados con saldo
+              disponible.
             </Text>
           </Box>
         ) : (
           <Stack gap="xs" className="max-h-87.5 overflow-y-auto pr-1">
             {anticipos.map((ant) => {
-              const sel = seleccionadosMap[ant.id] || { checked: false, monto: 0 };
+              const sel = seleccionadosMap[ant.id] || {
+                checked: false,
+                monto: 0,
+              };
               const saldoEfectivo = getSaldoEfectivo(ant);
 
               return (
@@ -235,14 +265,18 @@ export const ModalSeleccionarAnticipos = ({
                   radius="md"
                   bg={sel.checked ? "#1e1b4b/40" : "#18181b"}
                   className={`border transition-all duration-200 ${
-                    sel.checked ? "border-indigo-500/80 shadow-md shadow-indigo-950/20" : "border-zinc-800"
+                    sel.checked
+                      ? "border-indigo-500/80 shadow-md shadow-indigo-950/20"
+                      : "border-zinc-800"
                   }`}
                 >
                   <Group justify="space-between" align="center">
                     <Group gap="xs">
                       <Checkbox
                         checked={sel.checked}
-                        onChange={(e) => handleToggle(ant, e.currentTarget.checked)}
+                        onChange={(e) =>
+                          handleToggle(ant, e.currentTarget.checked)
+                        }
                         color="indigo"
                         size="xs"
                       />
@@ -256,7 +290,8 @@ export const ModalSeleccionarAnticipos = ({
                           </Badge>
                         </Group>
                         <Text fz={10} c="dimmed">
-                          Fecha: {ant.created_at ? ant.created_at.split(" ")[0] : "-"}
+                          Fecha:{" "}
+                          {ant.created_at ? ant.created_at.split(" ")[0] : "-"}
                         </Text>
                       </Stack>
                     </Group>
@@ -269,7 +304,6 @@ export const ModalSeleccionarAnticipos = ({
                         onChange={(val) => handleMontoChange(ant.id, val ?? 0)}
                         min={0}
                         max={saldoEfectivo}
-                        decimalScale={2}
                         size="xs"
                         radius="md"
                         classNames={fieldClasses}
@@ -284,7 +318,13 @@ export const ModalSeleccionarAnticipos = ({
 
         {/* Acciones */}
         <Group justify="end" gap="xs" mt="xs">
-          <Button variant="subtle" color="gray" onClick={onClose} radius="lg" size="xs">
+          <Button
+            variant="subtle"
+            color="gray"
+            onClick={onClose}
+            radius="lg"
+            size="xs"
+          >
             Cancelar
           </Button>
           <Button

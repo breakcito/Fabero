@@ -63,6 +63,8 @@ export interface RES_GuiaDocumentos {
 export interface RES_GuiaPrimerTramo {
   id: number;
   id_sucursal: number;
+  id_ticket_recepcion_unidades: number;
+  codigo_ticket_ingreso: string;
   recepcion_tipo_ingreso?: string | null;
   sucursal_nombre?: string;
   momento?: "Entrada" | "Salida" | string;

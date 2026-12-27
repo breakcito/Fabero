@@ -23,7 +23,9 @@ import type { RES_Proveedor } from "../../../../service/responses/proveedor";
 import type { REQ_CrearComprobante } from "../../service/contabilidad-compra.requests";
 
 const comprobanteSchema = z.object({
-  id_valorizacion_compra: z.number({ message: "Seleccione una valorización." }).min(1),
+  id_valorizacion_compra: z
+    .number({ message: "Seleccione una valorización." })
+    .min(1),
   serie: z.string().trim().min(1, "La serie es obligatoria."),
   numero: z.string().trim().min(1, "El número es obligatorio."),
   fecha_emision: z.string().min(10, "La fecha de emisión es obligatoria."),
@@ -72,17 +74,19 @@ export const ModalRegistroComprobante = ({
   const { notifyError } = useNotify();
 
   const [idProveedor, setIdProveedor] = useState<string | null>(null);
-  const [valorizaciones, setValorizaciones] = useState<Array<{
-    id: number;
-    numero_correlativo: string;
-    correlativo: string;
-    id_cuenta_bancaria: number | null;
-    monto_penalidad: number;
-    monto_flete: number;
-    total_dolares: number;
-    total_dolares_sin_descuento?: number;
-    monto_anticipos: number;
-  }>>([]);
+  const [valorizaciones, setValorizaciones] = useState<
+    Array<{
+      id: number;
+      numero_correlativo: string;
+      correlativo: string;
+      id_cuenta_bancaria: number | null;
+      monto_penalidad: number;
+      monto_flete: number;
+      total_dolares: number;
+      total_dolares_sin_descuento?: number;
+      monto_anticipos: number;
+    }>
+  >([]);
   const [loadingValorizaciones, setLoadingValorizaciones] = useState(false);
   const [idValorizacion, setIdValorizacion] = useState<string | null>(null);
 
@@ -90,11 +94,16 @@ export const ModalRegistroComprobante = ({
   const [numero, setNumero] = useState("");
   const [fechaEmision, setFechaEmision] = useState<Date | null>(new Date());
   const [porcentajeIgv, setPorcentajeIgv] = useState<number | string>(18);
-  const [porcentajeDetraccion, setPorcentajeDetraccion] = useState<number | string>(10);
+  const [porcentajeDetraccion, setPorcentajeDetraccion] = useState<
+    number | string
+  >(10);
   const [metodoPago, setMetodoPago] = useState<string>("Transferencia");
-  const [condicionPago, setCondicionPago] = useState<"contado" | "credito">("credito");
+  const [condicionPago, setCondicionPago] = useState<"contado" | "credito">(
+    "credito",
+  );
   const [plazoCredito, setPlazoCredito] = useState<number | string>(15);
-  const [plazoCreditoPeriodo, setPlazoCreditoPeriodo] = useState<string>("Días");
+  const [plazoCreditoPeriodo, setPlazoCreditoPeriodo] =
+    useState<string>("Días");
   const [totalCuotas, setTotalCuotas] = useState<number | string>(1);
   const [evidencias, setEvidencias] = useState<File[]>([]);
 
@@ -217,7 +226,11 @@ export const ModalRegistroComprobante = ({
 
   /** Valor del tipo de cambio que se aplicara al comprobante (editable). */
   const tipoCambioAplicado = useMemo(() => {
-    if (valorTipoCambio === "" || valorTipoCambio === null || valorTipoCambio === undefined) {
+    if (
+      valorTipoCambio === "" ||
+      valorTipoCambio === null ||
+      valorTipoCambio === undefined
+    ) {
       return null;
     }
     const n = Number(valorTipoCambio);
@@ -227,26 +240,43 @@ export const ModalRegistroComprobante = ({
   const tieneTipoCambio = tipoCambioAplicado !== null && tipoCambioAplicado > 0;
 
   const resumenCalcs = useMemo(() => {
-    if (!valorizacionSeleccionada || !tieneTipoCambio || tipoCambioAplicado === null) {
+    if (
+      !valorizacionSeleccionada ||
+      !tieneTipoCambio ||
+      tipoCambioAplicado === null
+    ) {
       return null;
     }
     const subtotalSinDescuento = Number(
-      valorizacionSeleccionada.total_dolares_sin_descuento ?? valorizacionSeleccionada.total_dolares ?? 0
+      valorizacionSeleccionada.total_dolares_sin_descuento ??
+        valorizacionSeleccionada.total_dolares ??
+        0,
     );
     const descuento =
       Number(valorizacionSeleccionada.monto_penalidad ?? 0) +
       Number(valorizacionSeleccionada.monto_flete ?? 0);
-    const totalAnticipos = Number(valorizacionSeleccionada.monto_anticipos ?? 0);
+    const totalAnticipos = Number(
+      valorizacionSeleccionada.monto_anticipos ?? 0,
+    );
     const tcVenta = tipoCambioAplicado;
 
     // Formulas:
     // valor_venta: subtotal_sin_descuento - descuento - monto_pagado_anticipos
-    const valorVenta = Math.max(0, subtotalSinDescuento - descuento - totalAnticipos);
-    const pctIgv = Number(porcentajeIgv) > 1 ? Number(porcentajeIgv) / 100 : Number(porcentajeIgv);
+    const valorVenta = Math.max(
+      0,
+      subtotalSinDescuento - descuento - totalAnticipos,
+    );
+    const pctIgv =
+      Number(porcentajeIgv) > 1
+        ? Number(porcentajeIgv) / 100
+        : Number(porcentajeIgv);
     const montoIgv = valorVenta * pctIgv;
     // total: valor_venta + monto_igv
     const total = valorVenta + montoIgv;
-    const pctDetraccion = Number(porcentajeDetraccion) > 1 ? Number(porcentajeDetraccion) / 100 : Number(porcentajeDetraccion);
+    const pctDetraccion =
+      Number(porcentajeDetraccion) > 1
+        ? Number(porcentajeDetraccion) / 100
+        : Number(porcentajeDetraccion);
     const montoDetraccion = total * pctDetraccion;
     const montoDetraccionSoles = montoDetraccion * tcVenta;
     const montoNeto = total - montoDetraccion;
@@ -263,7 +293,13 @@ export const ModalRegistroComprobante = ({
       montoNeto,
       tcVenta,
     };
-  }, [valorizacionSeleccionada, tieneTipoCambio, tipoCambioAplicado, porcentajeIgv, porcentajeDetraccion]);
+  }, [
+    valorizacionSeleccionada,
+    tieneTipoCambio,
+    tipoCambioAplicado,
+    porcentajeIgv,
+    porcentajeDetraccion,
+  ]);
 
   const handleClose = () => {
     onClose();
@@ -275,7 +311,9 @@ export const ModalRegistroComprobante = ({
       return;
     }
     if (!tieneTipoCambio || tipoCambioAplicado === null) {
-      notifyError("Ingrese un tipo de cambio de venta válido para la fecha de emisión.");
+      notifyError(
+        "Ingrese un tipo de cambio de venta válido para la fecha de emisión.",
+      );
       return;
     }
 
@@ -309,7 +347,8 @@ export const ModalRegistroComprobante = ({
       es_al_contado: condicionPago === "contado",
       es_al_credito: condicionPago === "credito",
       plazo_credito: condicionPago === "credito" ? Number(plazoCredito) : null,
-      plazo_credito_periodo: condicionPago === "credito" ? plazoCreditoPeriodo : null,
+      plazo_credito_periodo:
+        condicionPago === "credito" ? plazoCreditoPeriodo : null,
       total_cuotas: condicionPago === "credito" ? Number(totalCuotas) : null,
       metodo_pago: metodoPago,
       tipo_cambio_venta: tipoCambioAplicado,
@@ -366,7 +405,9 @@ export const ModalRegistroComprobante = ({
             <Grid.Col span={{ base: 12, sm: 6 }}>
               <Select
                 label="Proveedor"
-                placeholder={loadingProveedores ? "Cargando..." : "Elija una opción..."}
+                placeholder={
+                  loadingProveedores ? "Cargando..." : "Elija una opción..."
+                }
                 data={proveedores.map((p) => ({
                   value: String(p.id_proveedor),
                   label: p.razon_social,
@@ -374,7 +415,9 @@ export const ModalRegistroComprobante = ({
                 value={idProveedor}
                 onChange={setIdProveedor}
                 disabled={loadingProveedores}
-                rightSection={loadingProveedores ? <Loader size={16} /> : undefined}
+                rightSection={
+                  loadingProveedores ? <Loader size={16} /> : undefined
+                }
                 searchable
                 clearable
                 size="xs"
@@ -400,7 +443,9 @@ export const ModalRegistroComprobante = ({
                 value={idValorizacion}
                 onChange={setIdValorizacion}
                 disabled={!idProveedor || loadingValorizaciones}
-                rightSection={loadingValorizaciones ? <Loader size={16} /> : undefined}
+                rightSection={
+                  loadingValorizaciones ? <Loader size={16} /> : undefined
+                }
                 searchable
                 clearable
                 size="xs"
@@ -415,7 +460,6 @@ export const ModalRegistroComprobante = ({
             <NumberInput
               label="% IGV"
               suffix=" %"
-              decimalScale={2}
               min={0}
               max={100}
               value={porcentajeIgv}
@@ -426,7 +470,6 @@ export const ModalRegistroComprobante = ({
             <NumberInput
               label="% Detracción"
               suffix=" %"
-              decimalScale={2}
               min={0}
               max={100}
               value={porcentajeDetraccion}
@@ -438,14 +481,17 @@ export const ModalRegistroComprobante = ({
               label="Tipo de Cambio (Venta)"
               value={valorTipoCambio}
               onChange={setValorTipoCambio}
-              decimalScale={3}
               fixedDecimalScale
               min={0.001}
               step={0.001}
               size="xs"
               radius="lg"
-              rightSection={loadingTipoCambio ? <Loader size={16} /> : undefined}
-              placeholder={loadingTipoCambio ? "Buscando..." : "Ingrese el tipo de cambio"}
+              rightSection={
+                loadingTipoCambio ? <Loader size={16} /> : undefined
+              }
+              placeholder={
+                loadingTipoCambio ? "Buscando..." : "Ingrese el tipo de cambio"
+              }
             />
           </Group>
 
@@ -477,7 +523,9 @@ export const ModalRegistroComprobante = ({
                   { value: "credito", label: "Al Crédito" },
                 ]}
                 value={condicionPago}
-                onChange={(val) => setCondicionPago(val === "credito" ? "credito" : "contado")}
+                onChange={(val) =>
+                  setCondicionPago(val === "credito" ? "credito" : "contado")
+                }
                 size="xs"
                 radius="lg"
                 required
@@ -488,7 +536,12 @@ export const ModalRegistroComprobante = ({
 
           {/* Si es Al Crédito: Plazo, Periodo y Cuotas */}
           {condicionPago === "credito" && (
-            <Grid gutter="sm" p="xs" bg="#18181b" className="rounded-lg border border-zinc-800">
+            <Grid
+              gutter="sm"
+              p="xs"
+              bg="#18181b"
+              className="rounded-lg border border-zinc-800"
+            >
               <Grid.Col span={{ base: 12, sm: 4 }}>
                 <NumberInput
                   label="Plazo Crédito"
@@ -531,51 +584,96 @@ export const ModalRegistroComprobante = ({
           )}
 
           {!tipoCambio && fechaEmisionStr && (
-            <Alert color="yellow" variant="light" icon={<IconAlertCircle size={16} />}>
-              No existe tipo de cambio registrado para la fecha ({fechaEmisionStr}). Verifique el registro global
-              en el encabezado: sin ese registro, el comprobante quedará sin referencia de trazabilidad.
+            <Alert
+              color="yellow"
+              variant="light"
+              icon={<IconAlertCircle size={16} />}
+            >
+              No existe tipo de cambio registrado para la fecha (
+              {fechaEmisionStr}). Verifique el registro global en el encabezado:
+              sin ese registro, el comprobante quedará sin referencia de
+              trazabilidad.
             </Alert>
           )}
 
           {resumenCalcs && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-zinc-900/40 border border-zinc-800 rounded-lg">
               <div>
-                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>Subtotal</Text>
-                <Text fz="sm" fw={700} c="zinc.3">$ {resumenCalcs.subtotalSinDescuento.toFixed(2)}</Text>
-              </div>
-              <div>
-                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>Descuento</Text>
-                <Text fz="sm" fw={700} c={resumenCalcs.descuento > 0 ? "red.4" : "dimmed"}>
-                  {resumenCalcs.descuento > 0 ? `- $ ${resumenCalcs.descuento.toFixed(2)}` : "$ 0.00"}
+                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>
+                  Subtotal
+                </Text>
+                <Text fz="sm" fw={700} c="zinc.3">
+                  $ {resumenCalcs.subtotalSinDescuento.toFixed(2)}
                 </Text>
               </div>
               <div>
-                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>Anticipos</Text>
-                <Text fz="sm" fw={700} c={resumenCalcs.totalAnticipos > 0 ? "indigo.4" : "dimmed"}>
-                  {resumenCalcs.totalAnticipos > 0 ? `- $ ${resumenCalcs.totalAnticipos.toFixed(2)}` : "$ 0.00"}
+                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>
+                  Descuento
+                </Text>
+                <Text
+                  fz="sm"
+                  fw={700}
+                  c={resumenCalcs.descuento > 0 ? "red.4" : "dimmed"}
+                >
+                  {resumenCalcs.descuento > 0
+                    ? `- $ ${resumenCalcs.descuento.toFixed(2)}`
+                    : "$ 0.00"}
                 </Text>
               </div>
               <div>
-                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>Valor Venta</Text>
-                <Text fz="sm" fw={700} c="cyan.4">$ {resumenCalcs.valorVenta.toFixed(2)}</Text>
+                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>
+                  Anticipos
+                </Text>
+                <Text
+                  fz="sm"
+                  fw={700}
+                  c={resumenCalcs.totalAnticipos > 0 ? "indigo.4" : "dimmed"}
+                >
+                  {resumenCalcs.totalAnticipos > 0
+                    ? `- $ ${resumenCalcs.totalAnticipos.toFixed(2)}`
+                    : "$ 0.00"}
+                </Text>
               </div>
               <div>
-                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>IGV</Text>
-                <Text fz="sm" fw={700} c="amber.4">$ {resumenCalcs.montoIgv.toFixed(2)}</Text>
+                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>
+                  Valor Venta
+                </Text>
+                <Text fz="sm" fw={700} c="cyan.4">
+                  $ {resumenCalcs.valorVenta.toFixed(2)}
+                </Text>
               </div>
               <div>
-                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>Total</Text>
-                <Text fz="sm" fw={700} c="emerald.4">$ {resumenCalcs.total.toFixed(2)}</Text>
+                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>
+                  IGV
+                </Text>
+                <Text fz="sm" fw={700} c="amber.4">
+                  $ {resumenCalcs.montoIgv.toFixed(2)}
+                </Text>
               </div>
               <div>
-                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>Detracción</Text>
+                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>
+                  Total
+                </Text>
+                <Text fz="sm" fw={700} c="emerald.4">
+                  $ {resumenCalcs.total.toFixed(2)}
+                </Text>
+              </div>
+              <div>
+                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>
+                  Detracción
+                </Text>
                 <Text fz="sm" fw={700} c="yellow.4">
-                  $ {resumenCalcs.montoDetraccion.toFixed(2)} (S/ {resumenCalcs.montoDetraccionSoles.toFixed(2)})
+                  $ {resumenCalcs.montoDetraccion.toFixed(2)} (S/{" "}
+                  {resumenCalcs.montoDetraccionSoles.toFixed(2)})
                 </Text>
               </div>
               <div>
-                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>Neto a Pagar</Text>
-                <Text fz="sm" fw={700} c="teal.4">$ {resumenCalcs.montoNeto.toFixed(2)}</Text>
+                <Text fz={10} c="dimmed" tt="uppercase" fw={700}>
+                  Neto a Pagar
+                </Text>
+                <Text fz="sm" fw={700} c="teal.4">
+                  $ {resumenCalcs.montoNeto.toFixed(2)}
+                </Text>
               </div>
             </div>
           )}
@@ -587,7 +685,13 @@ export const ModalRegistroComprobante = ({
           />
 
           <Group justify="flex-end" gap="sm">
-            <Button variant="default" onClick={handleClose} radius="lg" size="xs" disabled={submitting}>
+            <Button
+              variant="default"
+              onClick={handleClose}
+              radius="lg"
+              size="xs"
+              disabled={submitting}
+            >
               Cerrar
             </Button>
             <Button

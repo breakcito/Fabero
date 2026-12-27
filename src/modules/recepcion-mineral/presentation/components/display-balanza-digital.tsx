@@ -27,7 +27,11 @@ interface DisplayBalanzaDigitalProps {
   hayLectura: boolean;
   onValorManualChange: (valor: string) => void;
   disabled?: boolean;
-  etiquetaActiva: "Peso Inicial (Bruto)" | "Peso Final (Tara)";
+  etiquetaActiva:
+    | "Peso Inicial (Bruto)"
+    | "Peso Final (Tara)"
+    | "Peso Inicial (Tara)"
+    | "Peso Final (Bruto)";
 }
 
 const SPRING_TRANSITION = {

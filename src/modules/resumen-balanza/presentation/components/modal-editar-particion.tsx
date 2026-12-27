@@ -19,10 +19,15 @@ import { z } from "zod";
 import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { AuxService } from "../../../../service/auxiliar.service";
+import { ProveedoresService } from "../../../proveedores-mineros/service/proveedores.service";
+import { PlantasDestinoService } from "../../../plantas-destino/service/plantas-destino.service";
 import { RecepcionMineralService } from "../../../recepcion-mineral/service/recepcion-mineral.service";
+import type { RES_Cliente } from "../../../../service/responses/cliente";
 import type { RES_Proveedor } from "../../../../service/responses/proveedor";
-import type { RES_ZonaOrigen } from "../../../../service/responses/zona-origen";
-import type { RES_ResumenBalanzaItem } from "../../service/resumen-balanza.responses";
+import {
+  evidenciasPesajeAArray,
+  type RES_ResumenBalanzaItem,
+} from "../../service/resumen-balanza.responses";
 import type { IArchivo } from "../../../../shared/interfaces/archivo";
 import { useNotify } from "../../../../hooks/useNotify";
 import { TipoProducto } from "../../../../shared/enums/_generic/tipo-producto";
@@ -95,8 +100,14 @@ export const ModalEditarParticion = ({
 
   // Catálogos
   const [proveedores, setProveedores] = useState<RES_Proveedor[]>([]);
-  const [zonas, setZonas] = useState<RES_ZonaOrigen[]>([]);
+  const [clientes, setClientes] = useState<RES_Cliente[]>([]);
+  const [puntosOrigen, setPuntosOrigen] = useState<
+    { value: string; label: string }[]
+  >([]);
   const [loadingCatalogos, setLoadingCatalogos] = useState(false);
+  const [loadingPuntos, setLoadingPuntos] = useState(false);
+
+  const esOtrosServicios = particion.tipo_ingreso === "Otros Servicios";
 
   // Formulario — datos de la partición
   const [pesoInicial, setPesoInicial] = useState<number | string>(
@@ -110,8 +121,11 @@ export const ModalEditarParticion = ({
   const [idProveedor, setIdProveedor] = useState<string | null>(
     particion.id_proveedor ? String(particion.id_proveedor) : null,
   );
-  const [idZona, setIdZona] = useState<string | null>(
-    particion.id_zona_origen ? String(particion.id_zona_origen) : null,
+  const [idCliente, setIdCliente] = useState<string | null>(
+    particion.id_cliente ? String(particion.id_cliente) : null,
+  );
+  const [idPuntoOrigen, setIdPuntoOrigen] = useState<string | null>(
+    particion.id_punto_origen ? String(particion.id_punto_origen) : null,
   );
   const [contacto, setContacto] = useState<string>(
     particion.lote_numero_contacto || "",
@@ -126,7 +140,7 @@ export const ModalEditarParticion = ({
   // Evidencias
   const [evidencias, setEvidencias] = useState<File[]>([]);
   const [evidenciasExistentes, setEvidenciasExistentes] = useState<IArchivo[]>(
-    particion.particion_evidencias || [],
+    () => evidenciasPesajeAArray(particion.particion_evidencias),
   );
 
   // Auditoría
@@ -136,12 +150,13 @@ export const ModalEditarParticion = ({
   const fetchCatalogos = async () => {
     setLoadingCatalogos(true);
     try {
-      const [resProv, resZonas] = await Promise.all([
-        AuxService.get_proveedores(),
-        AuxService.get_zonas_origen(),
-      ]);
-      setProveedores(resProv.data || []);
-      setZonas(resZonas || []);
+      if (esOtrosServicios) {
+        const resCli = await AuxService.get_clientes();
+        setClientes(resCli.data || []);
+      } else {
+        const resProv = await AuxService.get_proveedores();
+        setProveedores(resProv.data || []);
+      }
     } catch (e) {
       console.error("Error al cargar catálogos en edición de partición", e);
       notifyError(
@@ -160,17 +175,97 @@ export const ModalEditarParticion = ({
     setIdProveedor(
       particion.id_proveedor ? String(particion.id_proveedor) : null,
     );
-    setIdZona(
-      particion.id_zona_origen ? String(particion.id_zona_origen) : null,
+    setIdCliente(particion.id_cliente ? String(particion.id_cliente) : null);
+    setIdPuntoOrigen(
+      particion.id_punto_origen ? String(particion.id_punto_origen) : null,
     );
     setContacto(particion.lote_numero_contacto || "");
     setProducto(particion.lote_tipo_producto || TipoProducto.Aurifero);
     setMaterial(particion.lote_tipo_mineral || "Mixto");
-    setEvidenciasExistentes(particion.particion_evidencias || []);
+    setEvidenciasExistentes(
+      evidenciasPesajeAArray(particion.particion_evidencias),
+    );
     setEvidencias([]);
     setMotivo("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened, particion]);
+
+  useEffect(() => {
+    if (!opened) {
+      setLoadingPuntos(false);
+      return;
+    }
+    let active = true;
+
+    const cargarPuntos = async () => {
+      if (esOtrosServicios) {
+        if (!idCliente) {
+          setPuntosOrigen([]);
+          setLoadingPuntos(false);
+          return;
+        }
+        setLoadingPuntos(true);
+        try {
+          const pts = await PlantasDestinoService.getPuntosLlegada(
+            Number(idCliente),
+          );
+          if (!active) return;
+          setPuntosOrigen(
+            (pts ?? [])
+              .filter(
+                (pt) => pt.estado !== "Eliminado" && pt.estado !== "Inactivo",
+              )
+              .map((pt) => ({
+                value: String(pt.id),
+                label: [pt.direccion, pt.distrito, pt.provincia]
+                  .filter(Boolean)
+                  .join(" — "),
+              })),
+          );
+        } catch {
+          if (active) setPuntosOrigen([]);
+        } finally {
+          if (active) setLoadingPuntos(false);
+        }
+        return;
+      }
+
+      if (!idProveedor) {
+        setPuntosOrigen([]);
+        setLoadingPuntos(false);
+        return;
+      }
+      setLoadingPuntos(true);
+      try {
+        const pts = await ProveedoresService.getPuntosPartidaProveedor(
+          Number(idProveedor),
+        );
+        if (!active) return;
+        setPuntosOrigen(
+          (pts ?? [])
+            .filter(
+              (pt) => pt.estado !== "Eliminado" && pt.estado !== "Inactivo",
+            )
+            .map((pt) => ({
+              value: String(pt.id),
+              label: [pt.direccion, pt.distrito, pt.provincia]
+                .filter(Boolean)
+                .join(" — "),
+            })),
+        );
+      } catch {
+        if (active) setPuntosOrigen([]);
+      } finally {
+        if (active) setLoadingPuntos(false);
+      }
+    };
+
+    void cargarPuntos();
+    return () => {
+      active = false;
+      setLoadingPuntos(false);
+    };
+  }, [opened, esOtrosServicios, idProveedor, idCliente]);
 
   const handleRemoveExistente = (path_relativo: string) => {
     setEvidenciasExistentes((prev) =>
@@ -209,8 +304,10 @@ export const ModalEditarParticion = ({
           peso_final: parsed.data.peso_final,
           evidencias,
           evidencias_existentes: evidenciasExistentes,
-          id_proveedor_minero: idProveedor ? Number(idProveedor) : null,
-          id_punto_origen: idZona ? Number(idZona) : null,
+          id_proveedor_minero:
+            !esOtrosServicios && idProveedor ? Number(idProveedor) : null,
+          id_cliente: esOtrosServicios && idCliente ? Number(idCliente) : null,
+          id_punto_origen: idPuntoOrigen ? Number(idPuntoOrigen) : null,
           numero_contacto: contacto,
           tipo_producto: producto,
           tipo_mineral: material,
@@ -266,7 +363,6 @@ export const ModalEditarParticion = ({
                 value={pesoInicial}
                 onChange={setPesoInicial}
                 min={0}
-                decimalScale={3}
                 fixedDecimalScale
                 hideControls
                 size="xs"
@@ -282,7 +378,6 @@ export const ModalEditarParticion = ({
                 value={pesoFinal}
                 onChange={setPesoFinal}
                 min={0}
-                decimalScale={3}
                 fixedDecimalScale
                 hideControls
                 size="xs"
@@ -348,42 +443,85 @@ export const ModalEditarParticion = ({
 
           <Grid gutter="sm">
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <Select
-                label="Proveedor Minero:"
-                placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
-                searchable
-                disabled={loadingCatalogos}
-                rightSection={
-                  loadingCatalogos ? <Loader size={16} /> : undefined
-                }
-                data={proveedores.map((p) => ({
-                  value: String(p.id_proveedor),
-                  label: `${p.razon_social} (${p.documento})`,
-                }))}
-                value={idProveedor}
-                onChange={setIdProveedor}
-                size="xs"
-                radius="lg"
-                comboboxProps={selectComboboxProps}
-                classNames={selectClassNames}
-              />
+              {esOtrosServicios ? (
+                <Select
+                  label="Cliente:"
+                  placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
+                  searchable
+                  clearable
+                  disabled={loadingCatalogos}
+                  rightSection={
+                    loadingCatalogos ? <Loader size={16} /> : undefined
+                  }
+                  data={clientes.map((c) => ({
+                    value: String(c.id_cliente),
+                    label: c.ruc
+                      ? `${c.razon_social} (${c.ruc})`
+                      : c.razon_social,
+                  }))}
+                  value={idCliente}
+                  onChange={(val) => {
+                    setIdCliente(val);
+                    if (val !== idCliente) setIdPuntoOrigen(null);
+                  }}
+                  size="xs"
+                  radius="lg"
+                  comboboxProps={selectComboboxProps}
+                  classNames={selectClassNames}
+                />
+              ) : (
+                <Select
+                  label="Proveedor Minero:"
+                  placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
+                  searchable
+                  clearable
+                  disabled={loadingCatalogos}
+                  rightSection={
+                    loadingCatalogos ? <Loader size={16} /> : undefined
+                  }
+                  data={proveedores.map((p) => ({
+                    value: String(p.id_proveedor),
+                    label: `${p.razon_social} (${p.documento})`,
+                  }))}
+                  value={idProveedor}
+                  onChange={(val) => {
+                    setIdProveedor(val);
+                    if (val !== idProveedor) setIdPuntoOrigen(null);
+                  }}
+                  size="xs"
+                  radius="lg"
+                  comboboxProps={selectComboboxProps}
+                  classNames={selectClassNames}
+                />
+              )}
             </Grid.Col>
 
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
               <Select
-                label="Zona Origen:"
-                placeholder={loadingCatalogos ? "Cargando..." : "Seleccione..."}
+                label="Punto de Origen:"
+                placeholder={loadingPuntos ? "Cargando..." : "Seleccione..."}
                 searchable
-                disabled={loadingCatalogos}
-                rightSection={
-                  loadingCatalogos ? <Loader size={16} /> : undefined
+                clearable
+                disabled={
+                  loadingPuntos ||
+                  (esOtrosServicios ? !idCliente : !idProveedor)
                 }
-                data={zonas.map((z) => ({
-                  value: String(z.id),
-                  label: z.nombre,
-                }))}
-                value={idZona}
-                onChange={setIdZona}
+                rightSection={loadingPuntos ? <Loader size={16} /> : undefined}
+                data={
+                  idPuntoOrigen &&
+                  !puntosOrigen.some((p) => p.value === idPuntoOrigen) &&
+                  particion.punto_origen_direccion
+                    ? [
+                        {
+                          value: idPuntoOrigen,
+                          label: particion.punto_origen_direccion,
+                        },
+                        ...puntosOrigen,
+                      ]
+                    : puntosOrigen
+                }
+                value={idPuntoOrigen}
+                onChange={setIdPuntoOrigen}
                 size="xs"
                 radius="lg"
                 comboboxProps={selectComboboxProps}

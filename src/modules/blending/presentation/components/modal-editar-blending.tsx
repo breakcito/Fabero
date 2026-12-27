@@ -49,7 +49,8 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
   close,
   onSuccess,
 }) => {
-  const [modalOptimizacionAbierto, setModalOptimizacionAbierto] = useState<boolean>(false);
+  const [modalOptimizacionAbierto, setModalOptimizacionAbierto] =
+    useState<boolean>(false);
 
   const {
     disponibles,
@@ -105,7 +106,9 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
 
   const bloqueado = blending.esta_confirmado || blending.usado_en_despacho;
   const disponiblesParaAgregar = disponibles.filter(
-    (d) => d.tmh_disponible > 0 && !(d.tipo_origen === "blending" && d.id_reblending === blending.id)
+    (d) =>
+      d.tmh_disponible > 0 &&
+      !(d.tipo_origen === "blending" && d.id_reblending === blending.id),
   );
 
   return (
@@ -136,8 +139,12 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
               />
             </Box>
             <Select
-              placeholder={loadingEmpresas ? "Cargando..." : "Seleccionar Empresa"}
-              disabled={loadingEmpresas || bloqueado || detallesConLimite.length > 0}
+              placeholder={
+                loadingEmpresas ? "Cargando..." : "Seleccionar Empresa"
+              }
+              disabled={
+                loadingEmpresas || bloqueado || detallesConLimite.length > 0
+              }
               rightSection={loadingEmpresas ? <Loader size={14} /> : undefined}
               allowDeselect={false}
               searchable
@@ -146,17 +153,27 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                 value: String(e.id_empresa),
                 label: e.razon_social,
               }))}
-              value={idEmpresaSeleccionada ? String(idEmpresaSeleccionada) : null}
-              onChange={(val) => setIdEmpresaSeleccionada(val ? Number(val) : null)}
+              value={
+                idEmpresaSeleccionada ? String(idEmpresaSeleccionada) : null
+              }
+              onChange={(val) =>
+                setIdEmpresaSeleccionada(val ? Number(val) : null)
+              }
               size="xs"
               radius="lg"
               w={200}
               classNames={fieldClasses}
             />
             <Select
-              placeholder={loadingProveedores ? "Cargando..." : "Filtrar por Proveedor (Opcional)"}
+              placeholder={
+                loadingProveedores
+                  ? "Cargando..."
+                  : "Filtrar por Proveedor (Opcional)"
+              }
               disabled={loadingProveedores || bloqueado}
-              rightSection={loadingProveedores ? <Loader size={14} /> : undefined}
+              rightSection={
+                loadingProveedores ? <Loader size={14} /> : undefined
+              }
               clearable
               searchable
               comboboxProps={{ withinPortal: true }}
@@ -164,8 +181,12 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                 value: String(p.id_proveedor),
                 label: `${p.razon_social} (${p.documento || ""})`,
               }))}
-              value={idProveedorSeleccionado ? String(idProveedorSeleccionado) : null}
-              onChange={(val) => setIdProveedorSeleccionado(val ? Number(val) : null)}
+              value={
+                idProveedorSeleccionado ? String(idProveedorSeleccionado) : null
+              }
+              onChange={(val) =>
+                setIdProveedorSeleccionado(val ? Number(val) : null)
+              }
               size="xs"
               radius="lg"
               w={220}
@@ -198,7 +219,12 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
           />
 
           {bloqueado && (
-            <Alert color="orange" variant="light" radius="lg" icon={<IconAlertTriangle size={16} />}>
+            <Alert
+              color="orange"
+              variant="light"
+              radius="lg"
+              icon={<IconAlertTriangle size={16} />}
+            >
               {blending.esta_confirmado
                 ? "Este blending ya está confirmado y no puede editarse."
                 : "Este blending está siendo utilizado en un despacho activo y no puede editarse."}
@@ -211,13 +237,20 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
               Lotes Disponibles:
             </Text>
             <Paper className="bg-zinc-900/60 border border-zinc-800 rounded-xl overflow-hidden">
-              <Table striped highlightOnHover verticalSpacing="xs" horizontalSpacing="sm">
+              <Table
+                striped
+                highlightOnHover
+                verticalSpacing="xs"
+                horizontalSpacing="sm"
+              >
                 <Table.Thead className="bg-zinc-900/90 text-zinc-300">
                   <Table.Tr>
                     <Table.Th className="text-left">Empresa</Table.Th>
                     <Table.Th className="text-left">Proveedor</Table.Th>
                     <Table.Th className="text-center">Código</Table.Th>
-                    <Table.Th className="text-right">TMH (Peso Húmedo)</Table.Th>
+                    <Table.Th className="text-right">
+                      TMH (Peso Húmedo)
+                    </Table.Th>
                     <Table.Th className="text-right">H2O (Humedad)</Table.Th>
                     <Table.Th className="text-right">TMS (Peso Seco)</Table.Th>
                     <Table.Th className="text-right">Ley Au</Table.Th>
@@ -231,7 +264,10 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                 <Table.Tbody>
                   {loadingDisponibles ? (
                     <Table.Tr>
-                      <Table.Td colSpan={10} className="text-center py-6 text-zinc-400">
+                      <Table.Td
+                        colSpan={10}
+                        className="text-center py-6 text-zinc-400"
+                      >
                         <Group justify="center" gap="xs">
                           <Loader size={18} />
                           <Text fz="xs">Cargando lotes disponibles...</Text>
@@ -240,7 +276,10 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                     </Table.Tr>
                   ) : disponiblesParaAgregar.length === 0 ? (
                     <Table.Tr>
-                      <Table.Td colSpan={10} className="text-center py-6 text-zinc-500">
+                      <Table.Td
+                        colSpan={10}
+                        className="text-center py-6 text-zinc-500"
+                      >
                         No hay lotes ni blendings disponibles con stock actual.
                       </Table.Td>
                     </Table.Tr>
@@ -248,17 +287,23 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                     disponiblesParaAgregar.map((item, idx) => {
                       const yaSeleccionado = detallesConLimite.some(
                         (d) =>
-                          (item.tipo_origen === "lote" && d.id_lote_mineral === item.id_lote_mineral) ||
-                          (item.tipo_origen === "blending" && d.id_reblending === item.id_reblending)
+                          (item.tipo_origen === "lote" &&
+                            d.id_lote_mineral === item.id_lote_mineral) ||
+                          (item.tipo_origen === "blending" &&
+                            d.id_reblending === item.id_reblending),
                       );
 
                       return (
-                        <Table.Tr key={`${item.tipo_origen}-${item.codigo}-${idx}`}>
+                        <Table.Tr
+                          key={`${item.tipo_origen}-${item.codigo}-${idx}`}
+                        >
                           <Table.Td className="font-medium text-zinc-300">
                             {item.empresa_nombre || "-"}
                           </Table.Td>
                           <Table.Td className="font-medium text-zinc-200">
-                            {item.tipo_origen === "blending" ? "Blending" : item.proveedor_nombre}
+                            {item.tipo_origen === "blending"
+                              ? "Blending"
+                              : item.proveedor_nombre}
                           </Table.Td>
                           <Table.Td className="text-center font-bold text-zinc-100">
                             {item.codigo}
@@ -308,7 +353,12 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
               Composición del Blending:
             </Text>
             <Paper className="bg-zinc-900/60 border border-zinc-800 rounded-xl overflow-hidden">
-              <Table striped highlightOnHover verticalSpacing="xs" horizontalSpacing="sm">
+              <Table
+                striped
+                highlightOnHover
+                verticalSpacing="xs"
+                horizontalSpacing="sm"
+              >
                 <Table.Thead className="bg-emerald-950/40 text-emerald-200">
                   <Table.Tr>
                     <Table.Th className="text-left">Proveedor</Table.Th>
@@ -329,8 +379,12 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                 <Table.Tbody>
                   {detallesConLimite.length === 0 ? (
                     <Table.Tr>
-                      <Table.Td colSpan={9} className="text-center py-6 text-zinc-500">
-                        Debe incluir al menos un lote o blending en la composición.
+                      <Table.Td
+                        colSpan={9}
+                        className="text-center py-6 text-zinc-500"
+                      >
+                        Debe incluir al menos un lote o blending en la
+                        composición.
                       </Table.Td>
                     </Table.Tr>
                   ) : (
@@ -338,7 +392,9 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                       <Table.Tr key={d.key}>
                         <Table.Td className="font-medium text-zinc-200">
                           <Group gap={6}>
-                            <Text fz="xs" fw={500}>{d.proveedor_nombre}</Text>
+                            <Text fz="xs" fw={500}>
+                              {d.proveedor_nombre}
+                            </Text>
                             {d.es_existente && (
                               <Badge color="gray" variant="light" size="xs">
                                 Actual
@@ -369,13 +425,14 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                             value={d.peso_tomado}
                             onChange={(val) => {
                               const pesoNuevo =
-                                typeof val === "number" ? val : parseFloat(String(val)) || 0;
+                                typeof val === "number"
+                                  ? val
+                                  : parseFloat(String(val)) || 0;
                               actualizarPesoDetalle(d.key, pesoNuevo);
                             }}
                             disabled={bloqueado}
                             min={0.01}
                             max={d.peso_maximo > 0 ? d.peso_maximo : undefined}
-                            decimalScale={2}
                             hideControls
                             size="xs"
                             radius="md"
@@ -406,7 +463,12 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
           <Paper className="bg-zinc-900/80 border border-zinc-800 p-4 rounded-xl">
             <Stack gap="xs">
               <Group justify="space-between" align="center">
-                <Text fw={700} fz="xs" c="zinc.4" className="uppercase tracking-wider">
+                <Text
+                  fw={700}
+                  fz="xs"
+                  c="zinc.4"
+                  className="uppercase tracking-wider"
+                >
                   PROMEDIOS FÍSICOS Y LEYES DE MEZCLA
                 </Text>
                 <Button
@@ -486,8 +548,9 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                 <NumberInput
                   label="Precio Oro ($/oz)"
                   value={precioOro}
-                  onChange={(val) => setPrecioOro(typeof val === "number" ? val : 0)}
-                  decimalScale={2}
+                  onChange={(val) =>
+                    setPrecioOro(typeof val === "number" ? val : 0)
+                  }
                   min={0}
                   size="xs"
                   radius="lg"
@@ -496,8 +559,9 @@ export const ModalEditarBlending: React.FC<ModalEditarBlendingProps> = ({
                 <NumberInput
                   label="Precio Plata ($/oz)"
                   value={precioPlata}
-                  onChange={(val) => setPrecioPlata(typeof val === "number" ? val : 0)}
-                  decimalScale={2}
+                  onChange={(val) =>
+                    setPrecioPlata(typeof val === "number" ? val : 0)
+                  }
                   min={0}
                   size="xs"
                   radius="lg"

@@ -71,10 +71,18 @@ export const RegistroEmpresaTransporte = ({ empresa, onCancel, onSuccess }: Prop
             withAsterisk={payload.tipo_entidad === TipoEntidad.Natural}
             disabled={payload.tipo_entidad === TipoEntidad.Juridica}
             label="DNI"
-            placeholder={payload.tipo_entidad === TipoEntidad.Natural ? "12345678" : "No aplica"}
+            placeholder={
+              payload.tipo_entidad === TipoEntidad.Natural
+                ? "12345678"
+                : "No aplica"
+            }
             radius="xl"
             maxLength={8}
-            value={payload.tipo_entidad === TipoEntidad.Natural ? payload.dni || "" : ""}
+            value={
+              payload.tipo_entidad === TipoEntidad.Natural
+                ? payload.dni || ""
+                : ""
+            }
             onChange={(e) => {
               const val = e.target.value.replace(/\D/g, "");
               handleChange("dni", val);
@@ -107,7 +115,9 @@ export const RegistroEmpresaTransporte = ({ empresa, onCancel, onSuccess }: Prop
             placeholder="Av. Los Transportistas 456, Callao"
             radius="xl"
             value={payload.direccion || ""}
-            onChange={(e) => handleChange("direccion", e.target.value)}
+            onChange={(e) =>
+              handleChange("direccion", e.target.value.toUpperCase())
+            }
             classNames={{
               input:
                 "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
@@ -130,7 +140,9 @@ export const RegistroEmpresaTransporte = ({ empresa, onCancel, onSuccess }: Prop
             }}
             onKeyDown={(e) => {
               if (
-                !/[0-9+\-\s()\bBackspace\bDelete\bArrowLeft\bArrowRight\bTab\bEnter]/.test(e.key)
+                !/[0-9+\-\s()\bBackspace\bDelete\bArrowLeft\bArrowRight\bTab\bEnter]/.test(
+                  e.key,
+                )
               ) {
                 e.preventDefault();
               }

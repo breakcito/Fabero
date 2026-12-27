@@ -68,7 +68,7 @@ export const ModalSeleccionTicketIngreso = ({
                     </Badge>
                   )}
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-zinc-400">
+                <div className="flex items-center gap-3 text-xs text-zinc-300">
                   <span>
                     Guía Remitente:{" "}
                     <strong className="text-zinc-200 font-mono">
@@ -82,7 +82,7 @@ export const ModalSeleccionTicketIngreso = ({
                     </strong>
                   </span>
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-zinc-400">
+                <div className="flex items-center gap-3 text-xs text-zinc-300">
                   <span>
                     P. Guía:{" "}
                     <strong className="text-zinc-200">

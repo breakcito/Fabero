@@ -62,9 +62,7 @@ const fieldClasses = {
 
 const EMPRESA_PREFERRED_NAME_HINTS = ["fabero", "darwin", "darme"] as const;
 
-const matchEmpresaPreferida = (
-  lista: RES_Empresa[],
-): RES_Empresa | null => {
+const matchEmpresaPreferida = (lista: RES_Empresa[]): RES_Empresa | null => {
   for (const hint of EMPRESA_PREFERRED_NAME_HINTS) {
     const match = lista.find((e) =>
       (e.razon_social ?? "").toLowerCase().includes(hint),
@@ -88,7 +86,9 @@ export const RegistroDespachoModal = ({
   const [defaultEmpresaAplicado, setDefaultEmpresaAplicado] = useState(false);
 
   const [clientesLocales, setClientesLocales] = useState<ClienteOption[]>([]);
-  const [puntosDestino, setPuntosDestino] = useState<RES_PuntoLlegadaCliente[]>([]);
+  const [puntosDestino, setPuntosDestino] = useState<RES_PuntoLlegadaCliente[]>(
+    [],
+  );
   const [loadingPuntos, setLoadingPuntos] = useState(false);
 
   // Modal compacto "+ Nuevo Cliente"
@@ -106,8 +106,11 @@ export const RegistroDespachoModal = ({
   });
   const { notifyError, notifySuccess } = useNotify();
 
-  const { items, loading: loadingItems, refrescar: refrescarItems } =
-    useItemsDisponibles(ctrl.idEmpresa);
+  const {
+    items,
+    loading: loadingItems,
+    refrescar: refrescarItems,
+  } = useItemsDisponibles(ctrl.idEmpresa);
 
   useEffect(() => {
     setClientesLocales(plantas);
@@ -364,14 +367,18 @@ export const RegistroDespachoModal = ({
                 <Select
                   label="Cliente"
                   placeholder={
-                    loadingPlantas ? "Cargando clientes..." : "Seleccione el cliente"
+                    loadingPlantas
+                      ? "Cargando clientes..."
+                      : "Seleccione el cliente"
                   }
                   data={clientesData}
                   value={ctrl.idCliente ? String(ctrl.idCliente) : null}
                   onChange={(val) =>
                     ctrl.setIdCliente(val ? Number(val) : null)
                   }
-                  leftSection={<IconTruckDelivery className="w-4 h-4 text-zinc-500" />}
+                  leftSection={
+                    <IconTruckDelivery className="w-4 h-4 text-zinc-500" />
+                  }
                   withAsterisk
                   required
                   searchable
@@ -379,10 +386,15 @@ export const RegistroDespachoModal = ({
                   radius="lg"
                   size="xs"
                   disabled={loadingPlantas || ctrl.loading}
-                  rightSection={loadingPlantas ? <Loader size={16} /> : undefined}
+                  rightSection={
+                    loadingPlantas ? <Loader size={16} /> : undefined
+                  }
                   classNames={{ ...fieldClasses, root: "flex-1 min-w-0" }}
                 />
-                <Tooltip label="Registrar nuevo cliente de venta de mineral" withArrow>
+                <Tooltip
+                  label="Registrar nuevo cliente de venta de mineral"
+                  withArrow
+                >
                   <Button
                     type="button"
                     variant="light"
@@ -460,7 +472,9 @@ export const RegistroDespachoModal = ({
           <Divider
             label="Items a despachar"
             labelPosition="left"
-            classNames={{ label: "text-zinc-400 text-xs uppercase tracking-wider" }}
+            classNames={{
+              label: "text-zinc-400 text-xs uppercase tracking-wider",
+            }}
           />
 
           <Alert
@@ -474,13 +488,17 @@ export const RegistroDespachoModal = ({
               icon: "text-indigo-400",
             }}
           >
-            Solo se listan <strong>blends confirmados</strong> y <strong>lotes completos</strong> (100% del peso neto, sin uso parcial). El código preliminar es opcional (máx. 20 caracteres).
+            Solo se listan <strong>blends confirmados</strong> y{" "}
+            <strong>lotes completos</strong> (100% del peso neto, sin uso
+            parcial). El código preliminar es opcional (máx. 20 caracteres).
           </Alert>
 
           <Stack gap="xs">
             {ctrl.items.length === 0 ? (
               <div className="text-center py-8 text-zinc-500 text-sm border border-dashed border-zinc-800 rounded-lg">
-                Aún no hay items. Haz clic en <strong className="text-zinc-300">Agregar item</strong> para empezar.
+                Aún no hay items. Haz clic en{" "}
+                <strong className="text-zinc-300">Agregar item</strong> para
+                empezar.
               </div>
             ) : (
               ctrl.items.map((it) => {
@@ -503,7 +521,9 @@ export const RegistroDespachoModal = ({
                         data={itemsDataParaFila(it.uid)}
                         value={key}
                         onChange={(val) => handleItemSelect(it.uid, val)}
-                        leftSection={<IconBox className="w-4 h-4 text-zinc-500" />}
+                        leftSection={
+                          <IconBox className="w-4 h-4 text-zinc-500" />
+                        }
                         radius="lg"
                         size="xs"
                         searchable
@@ -516,7 +536,10 @@ export const RegistroDespachoModal = ({
                         rightSection={
                           loadingItems ? <Loader size={16} /> : undefined
                         }
-                        classNames={{ ...fieldClasses, root: "flex-1 min-w-[200px]" }}
+                        classNames={{
+                          ...fieldClasses,
+                          root: "flex-1 min-w-[200px]",
+                        }}
                       />
                       <TextInput
                         label="Cód. Preliminar"
@@ -537,7 +560,6 @@ export const RegistroDespachoModal = ({
                         label="Peso Neto Completo (KG)"
                         placeholder="0.000"
                         min={0}
-                        decimalScale={3}
                         fixedDecimalScale
                         hideControls
                         value={it.peso_tomado || ""}
@@ -634,14 +656,17 @@ export const RegistroDespachoModal = ({
       >
         <Stack gap="sm">
           <Text size="xs" c="dimmed">
-            El cliente se registrará con la opción de venta de mineral activada y quedará seleccionado automáticamente.
+            El cliente se registrará con la opción de venta de mineral activada
+            y quedará seleccionado automáticamente.
           </Text>
           <TextInput
             label="RUC"
             placeholder="11 dígitos numéricos"
             maxLength={11}
             value={nuevoRuc}
-            onChange={(e) => setNuevoRuc(e.currentTarget.value.replace(/\D/g, ""))}
+            onChange={(e) =>
+              setNuevoRuc(e.currentTarget.value.replace(/\D/g, ""))
+            }
             required
             radius="lg"
             size="xs"
@@ -663,7 +688,9 @@ export const RegistroDespachoModal = ({
             label="Dirección (opcional)"
             placeholder="Dirección fiscal o de planta"
             value={nuevaDireccion}
-            onChange={(e) => setNuevaDireccion(e.currentTarget.value)}
+            onChange={(e) =>
+              setNuevaDireccion(e.currentTarget.value.toUpperCase())
+            }
             radius="lg"
             size="xs"
             disabled={creandoCliente}

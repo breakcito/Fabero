@@ -29,7 +29,10 @@ import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifil
 import { ModalSeleccionarAnticipos } from "./modal-seleccionar-anticipos";
 import { TipoPagoValorizacionCompra } from "../../../../shared/enums/valorizacion-compra/tipo-pago-valorizacion-compra";
 import type { RES_ValorizacionCompra } from "../../service/valorizacion-compra.responses";
-import type { REQ_AprobarValorizacion, REQ_ValorizacionAnticipoItem } from "../../service/valorizacion-compra.requests";
+import type {
+  REQ_AprobarValorizacion,
+  REQ_ValorizacionAnticipoItem,
+} from "../../service/valorizacion-compra.requests";
 
 interface Props {
   opened: boolean;
@@ -41,7 +44,8 @@ interface Props {
 const fieldClasses = {
   input:
     "bg-zinc-900/50 border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-white placeholder:text-zinc-500 transition-all h-9 text-xs",
-  label: "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
+  label:
+    "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
 };
 
 interface CuentaBancariaProv {
@@ -63,13 +67,21 @@ export const ModalAprobarValorizacion = ({
   const [loadingCatalogos, setLoadingCatalogos] = useState(false);
   const [loadingSubmit, setLoadingSubmit] = useState(false);
 
-  const [cuentasBancarias, setCuentasBancarias] = useState<CuentaBancariaProv[]>([]);
-  const [cuentasDetraccion, setCuentasDetraccion] = useState<CuentaBancariaProv[]>([]);
+  const [cuentasBancarias, setCuentasBancarias] = useState<
+    CuentaBancariaProv[]
+  >([]);
+  const [cuentasDetraccion, setCuentasDetraccion] = useState<
+    CuentaBancariaProv[]
+  >([]);
 
   const [idCuentaBancaria, setIdCuentaBancaria] = useState<number | null>(null);
-  const [idCuentaDetraccion, setIdCuentaDetraccion] = useState<number | null>(null);
+  const [idCuentaDetraccion, setIdCuentaDetraccion] = useState<number | null>(
+    null,
+  );
 
-  const [anticipos, setAnticipos] = useState<REQ_ValorizacionAnticipoItem[]>([]);
+  const [anticipos, setAnticipos] = useState<REQ_ValorizacionAnticipoItem[]>(
+    [],
+  );
   const [anticiposCatalog, setAnticiposCatalog] = useState<
     Array<{
       id: number;
@@ -99,7 +111,9 @@ export const ModalAprobarValorizacion = ({
       setLoadingCatalogos(true);
       try {
         const [cuentas, ants] = await Promise.all([
-          AuxService.get_cuentas_bancarias_proveedor(valorizacion.id_proveedor_minero),
+          AuxService.get_cuentas_bancarias_proveedor(
+            valorizacion.id_proveedor_minero,
+          ),
           AuxService.get_anticipos_proveedor(valorizacion.id_proveedor_minero),
         ]);
 
@@ -124,7 +138,10 @@ export const ModalAprobarValorizacion = ({
         }
 
         // Si ya tenía transacciones de anticipo cargadas
-        if (valorizacion.transacciones_anticipo && valorizacion.transacciones_anticipo.length > 0) {
+        if (
+          valorizacion.transacciones_anticipo &&
+          valorizacion.transacciones_anticipo.length > 0
+        ) {
           setAnticipos(
             valorizacion.transacciones_anticipo.map((t) => ({
               id_anticipo_proveedor: t.id_anticipo_proveedor,
@@ -151,7 +168,10 @@ export const ModalAprobarValorizacion = ({
   }, [anticiposCatalog]);
 
   const totalAnticipos = useMemo(() => {
-    return anticipos.reduce((acc, curr) => acc + (Number(curr.monto_retirado) || 0), 0);
+    return anticipos.reduce(
+      (acc, curr) => acc + (Number(curr.monto_retirado) || 0),
+      0,
+    );
   }, [anticipos]);
 
   const subtotalBaseLote = valorizacion?.total_subtotal ?? 0;
@@ -199,7 +219,9 @@ export const ModalAprobarValorizacion = ({
   const handleAnticipoMontoChange = (index: number, val: number | string) => {
     const num = typeof val === "number" ? val : parseFloat(String(val)) || 0;
     setAnticipos((prev) =>
-      prev.map((item, idx) => (idx === index ? { ...item, monto_retirado: num } : item)),
+      prev.map((item, idx) =>
+        idx === index ? { ...item, monto_retirado: num } : item,
+      ),
     );
   };
 
@@ -229,7 +251,9 @@ export const ModalAprobarValorizacion = ({
 
   const correlativoText =
     valorizacion?.correlativo ||
-    (valorizacion?.numero_correlativo ? `VAL-${valorizacion.numero_correlativo}` : `#${valorizacion?.id}`);
+    (valorizacion?.numero_correlativo
+      ? `VAL-${valorizacion.numero_correlativo}`
+      : `#${valorizacion?.id}`);
 
   const modalTitle = (
     <Group gap="xs" align="center">
@@ -241,7 +265,10 @@ export const ModalAprobarValorizacion = ({
           Aprobar Propuesta de Valorización: {correlativoText}
         </Text>
         <Text fz={11} c="dimmed">
-          {valorizacion?.proveedor_nombre} | RUC/DOC: {valorizacion?.proveedor_documento || valorizacion?.proveedor_ruc || "-"}
+          {valorizacion?.proveedor_nombre} | RUC/DOC:{" "}
+          {valorizacion?.proveedor_documento ||
+            valorizacion?.proveedor_ruc ||
+            "-"}
         </Text>
       </div>
     </Group>
@@ -257,20 +284,37 @@ export const ModalAprobarValorizacion = ({
       >
         <Stack gap="md" mt="xs">
           {loadingCatalogos ? (
-            <Paper p="xl" bg="#18181b" className="border border-zinc-800 text-center">
+            <Paper
+              p="xl"
+              bg="#18181b"
+              className="border border-zinc-800 text-center"
+            >
               <Group justify="center" gap="xs">
                 <Loader size="sm" color="indigo" />
-                <Text fz="xs" c="zinc.4">Cargando cuentas bancarias y anticipos del proveedor...</Text>
+                <Text fz="xs" c="zinc.4">
+                  Cargando cuentas bancarias y anticipos del proveedor...
+                </Text>
               </Group>
             </Paper>
           ) : (
             <Grid gutter="sm">
               {/* Columna Izquierda: Cuentas Bancarias */}
               <Grid.Col span={{ base: 12, md: 6 }}>
-                <Paper p="sm" radius="md" bg="#18181b" className="border border-zinc-800 space-y-3 h-full flex flex-col justify-between">
+                <Paper
+                  p="sm"
+                  radius="md"
+                  bg="#18181b"
+                  className="border border-zinc-800 space-y-3 h-full flex flex-col justify-between"
+                >
                   <Stack gap="xs">
-                    <Text fw={700} fz="xs" c="amber.4" className="flex items-center gap-1.5">
-                      <IconBuildingBank size={15} /> Asignación de Cuentas Bancarias (Obligatorio)
+                    <Text
+                      fw={700}
+                      fz="xs"
+                      c="amber.4"
+                      className="flex items-center gap-1.5"
+                    >
+                      <IconBuildingBank size={15} /> Asignación de Cuentas
+                      Bancarias (Obligatorio)
                     </Text>
 
                     <Select
@@ -285,7 +329,9 @@ export const ModalAprobarValorizacion = ({
                         label: `${cb.banco_nombre} (${cb.moneda}) - ${cb.numero_cuenta}`,
                       }))}
                       value={idCuentaBancaria ? String(idCuentaBancaria) : null}
-                      onChange={(val) => setIdCuentaBancaria(val ? Number(val) : null)}
+                      onChange={(val) =>
+                        setIdCuentaBancaria(val ? Number(val) : null)
+                      }
                       size="xs"
                       radius="lg"
                       classNames={fieldClasses}
@@ -303,8 +349,12 @@ export const ModalAprobarValorizacion = ({
                         value: String(cd.id),
                         label: `${cd.banco_nombre} - ${cd.numero_cuenta}`,
                       }))}
-                      value={idCuentaDetraccion ? String(idCuentaDetraccion) : null}
-                      onChange={(val) => setIdCuentaDetraccion(val ? Number(val) : null)}
+                      value={
+                        idCuentaDetraccion ? String(idCuentaDetraccion) : null
+                      }
+                      onChange={(val) =>
+                        setIdCuentaDetraccion(val ? Number(val) : null)
+                      }
                       size="xs"
                       radius="lg"
                       classNames={fieldClasses}
@@ -312,11 +362,19 @@ export const ModalAprobarValorizacion = ({
                     />
 
                     {(!idCuentaBancaria || !idCuentaDetraccion) && (
-                      <Paper p="xs" bg="#451a03/30" className="border border-amber-800/60 rounded-md">
+                      <Paper
+                        p="xs"
+                        bg="#451a03/30"
+                        className="border border-amber-800/60 rounded-md"
+                      >
                         <Group gap="xs" align="center" wrap="nowrap">
-                          <IconAlertTriangle size={15} className="text-amber-400 shrink-0" />
+                          <IconAlertTriangle
+                            size={15}
+                            className="text-amber-400 shrink-0"
+                          />
                           <Text fz={10} c="amber.2">
-                            Para formalizar la aprobación de la valorización se requiere asignar ambas cuentas bancarias.
+                            Para formalizar la aprobación de la valorización se
+                            requiere asignar ambas cuentas bancarias.
                           </Text>
                         </Group>
                       </Paper>
@@ -324,7 +382,11 @@ export const ModalAprobarValorizacion = ({
                   </Stack>
 
                   {/* Resumen de Tipo de Pago */}
-                  <Box p="xs" bg="#27272a" className="rounded-lg border border-zinc-800 mt-2">
+                  <Box
+                    p="xs"
+                    bg="#27272a"
+                    className="rounded-lg border border-zinc-800 mt-2"
+                  >
                     <Group justify="space-between" align="center">
                       <Text fz={11} c="zinc.4" fw={700} tt="uppercase">
                         Modalidad de Pago Resultante:
@@ -334,8 +396,8 @@ export const ModalAprobarValorizacion = ({
                           tipoPago === TipoPagoValorizacionCompra.Transferencia
                             ? "blue"
                             : tipoPago === TipoPagoValorizacionCompra.Anticipo
-                            ? "purple"
-                            : "teal"
+                              ? "purple"
+                              : "teal"
                         }
                         size="md"
                         variant="filled"
@@ -350,7 +412,12 @@ export const ModalAprobarValorizacion = ({
 
               {/* Columna Derecha: Gestión de Anticipos */}
               <Grid.Col span={{ base: 12, md: 6 }}>
-                <Paper p="sm" radius="md" bg="#18181b" className="border border-zinc-800 space-y-2 h-full flex flex-col justify-between">
+                <Paper
+                  p="sm"
+                  radius="md"
+                  bg="#18181b"
+                  className="border border-zinc-800 space-y-2 h-full flex flex-col justify-between"
+                >
                   <Stack gap="xs" className="flex-1">
                     <Group justify="space-between" align="center">
                       <Group gap="xs">
@@ -384,26 +451,43 @@ export const ModalAprobarValorizacion = ({
                       </Group>
                     </Group>
 
-                    <Box p="xs" bg="#27272a" className="rounded-lg border border-zinc-800 flex-1 space-y-2">
+                    <Box
+                      p="xs"
+                      bg="#27272a"
+                      className="rounded-lg border border-zinc-800 flex-1 space-y-2"
+                    >
                       <Group justify="space-between" align="center">
                         <Text fz={11} c="zinc.4" fw={600}>
                           Total Anticipos Aplicados:
                         </Text>
-                        <Badge color="blue" size="sm" variant="filled" className="font-mono font-bold">
+                        <Badge
+                          color="blue"
+                          size="sm"
+                          variant="filled"
+                          className="font-mono font-bold"
+                        >
                           $ {totalAnticipos.toFixed(2)}
                         </Badge>
                       </Group>
 
                       {anticipos.length > 0 ? (
-                        <Stack gap="xs" className="max-h-48 overflow-y-auto pr-1">
+                        <Stack
+                          gap="xs"
+                          className="max-h-48 overflow-y-auto pr-1"
+                        >
                           {anticipos.map((ant, i) => {
                             const itemCatalog = anticiposCatalog.find(
                               (a) => a.id === ant.id_anticipo_proveedor,
                             );
-                            const saldo = anticipoSaldoMap.get(ant.id_anticipo_proveedor);
-                            const excede = saldo !== undefined && ant.monto_retirado > saldo + 0.0001;
+                            const saldo = anticipoSaldoMap.get(
+                              ant.id_anticipo_proveedor,
+                            );
+                            const excede =
+                              saldo !== undefined &&
+                              ant.monto_retirado > saldo + 0.0001;
                             const facturaTitle =
-                              itemCatalog?.factura || `Anticipo #${ant.id_anticipo_proveedor}`;
+                              itemCatalog?.factura ||
+                              `Anticipo #${ant.id_anticipo_proveedor}`;
 
                             return (
                               <Paper
@@ -416,13 +500,26 @@ export const ModalAprobarValorizacion = ({
                                     : "border-zinc-800 hover:border-zinc-700"
                                 }`}
                               >
-                                <Group justify="space-between" align="center" wrap="nowrap" gap="xs">
+                                <Group
+                                  justify="space-between"
+                                  align="center"
+                                  wrap="nowrap"
+                                  gap="xs"
+                                >
                                   <Stack gap={2} className="min-w-0 flex-1">
-                                    <Text fw={700} fz="xs" c="white" className="truncate font-mono">
+                                    <Text
+                                      fw={700}
+                                      fz="xs"
+                                      c="white"
+                                      className="truncate font-mono"
+                                    >
                                       {facturaTitle}
                                     </Text>
                                     {saldo !== undefined && (
-                                      <Text fz={10} c={excede ? "red.4" : "dimmed"}>
+                                      <Text
+                                        fz={10}
+                                        c={excede ? "red.4" : "dimmed"}
+                                      >
                                         Saldo disp: ${saldo.toFixed(2)}
                                       </Text>
                                     )}
@@ -431,11 +528,14 @@ export const ModalAprobarValorizacion = ({
                                   <Group gap={6} wrap="nowrap" align="center">
                                     <NumberInput
                                       value={ant.monto_retirado}
-                                      onChange={(val) => handleAnticipoMontoChange(i, val ?? 0)}
+                                      onChange={(val) =>
+                                        handleAnticipoMontoChange(i, val ?? 0)
+                                      }
                                       min={0}
-                                      max={saldo !== undefined ? saldo : undefined}
+                                      max={
+                                        saldo !== undefined ? saldo : undefined
+                                      }
                                       prefix="$ "
-                                      decimalScale={2}
                                       size="xs"
                                       radius="md"
                                       hideControls
@@ -451,7 +551,9 @@ export const ModalAprobarValorizacion = ({
                                         size="sm"
                                         color="red"
                                         variant="subtle"
-                                        onClick={() => handleEliminarAnticipo(i)}
+                                        onClick={() =>
+                                          handleEliminarAnticipo(i)
+                                        }
                                       >
                                         <IconX size={14} />
                                       </ActionIcon>
@@ -465,7 +567,8 @@ export const ModalAprobarValorizacion = ({
                       ) : (
                         <Box p="md" className="text-center my-auto py-4">
                           <Text fz="xs" c="zinc.5" fs="italic">
-                            Sin anticipos seleccionados. El monto total se liquidará por transferencia.
+                            Sin anticipos seleccionados. El monto total se
+                            liquidará por transferencia.
                           </Text>
                         </Box>
                       )}
@@ -477,15 +580,32 @@ export const ModalAprobarValorizacion = ({
           )}
 
           {/* Liquidación Económica Final */}
-          <Paper p="sm" radius="md" bg="#18181b" className="border border-zinc-800 space-y-2">
-            <Text fw={700} fz="xs" c="amber.4" className="flex items-center gap-1.5">
-              <IconReceiptTax size={15} /> Resumen de Liquidación de la Valorización
+          <Paper
+            p="sm"
+            radius="md"
+            bg="#18181b"
+            className="border border-zinc-800 space-y-2"
+          >
+            <Text
+              fw={700}
+              fz="xs"
+              c="amber.4"
+              className="flex items-center gap-1.5"
+            >
+              <IconReceiptTax size={15} /> Resumen de Liquidación de la
+              Valorización
             </Text>
 
             <Grid gutter="xs">
               <Grid.Col span={{ base: 6, md: 3 }}>
-                <Box p="xs" bg="#27272a" className="rounded-lg border border-zinc-800 text-center">
-                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>Subtotal Neto</Text>
+                <Box
+                  p="xs"
+                  bg="#27272a"
+                  className="rounded-lg border border-zinc-800 text-center"
+                >
+                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                    Subtotal Neto
+                  </Text>
                   <Text fz="sm" fw={800} c="white" className="font-mono">
                     $ {subtotalNeto.toFixed(2)}
                   </Text>
@@ -493,8 +613,14 @@ export const ModalAprobarValorizacion = ({
               </Grid.Col>
 
               <Grid.Col span={{ base: 6, md: 3 }}>
-                <Box p="xs" bg="#27272a" className="rounded-lg border border-zinc-800 text-center">
-                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>IGV ({porcentajeIgv}%)</Text>
+                <Box
+                  p="xs"
+                  bg="#27272a"
+                  className="rounded-lg border border-zinc-800 text-center"
+                >
+                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                    IGV ({porcentajeIgv}%)
+                  </Text>
                   <Text fz="sm" fw={800} c="blue.3" className="font-mono">
                     $ {montoIgv.toFixed(2)}
                   </Text>
@@ -502,8 +628,14 @@ export const ModalAprobarValorizacion = ({
               </Grid.Col>
 
               <Grid.Col span={{ base: 6, md: 3 }}>
-                <Box p="xs" bg="#27272a" className="rounded-lg border border-zinc-800 text-center">
-                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>Detracción ({porcentajeDetraccion}%)</Text>
+                <Box
+                  p="xs"
+                  bg="#27272a"
+                  className="rounded-lg border border-zinc-800 text-center"
+                >
+                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                    Detracción ({porcentajeDetraccion}%)
+                  </Text>
                   <Text fz="sm" fw={800} c="amber.3" className="font-mono">
                     $ {montoDetraccion.toFixed(2)}
                   </Text>
@@ -511,8 +643,14 @@ export const ModalAprobarValorizacion = ({
               </Grid.Col>
 
               <Grid.Col span={{ base: 6, md: 3 }}>
-                <Box p="xs" bg="#14532d/40" className="rounded-lg border border-emerald-800 text-center">
-                  <Text fz={10} c="emerald.4" tt="uppercase" fw={700}>Monto a Transferir</Text>
+                <Box
+                  p="xs"
+                  bg="#14532d/40"
+                  className="rounded-lg border border-emerald-800 text-center"
+                >
+                  <Text fz={10} c="emerald.4" tt="uppercase" fw={700}>
+                    Monto a Transferir
+                  </Text>
                   <Text fz="sm" fw={800} c="emerald.3" className="font-mono">
                     $ {montoTransferencia.toFixed(2)}
                   </Text>
@@ -522,7 +660,12 @@ export const ModalAprobarValorizacion = ({
           </Paper>
 
           {/* Evidencias de Aprobación */}
-          <Paper p="sm" radius="md" bg="#18181b" className="border border-zinc-800">
+          <Paper
+            p="sm"
+            radius="md"
+            bg="#18181b"
+            className="border border-zinc-800"
+          >
             <MultiFilePicker
               files={evidencias}
               onFilesChange={setEvidencias}
@@ -533,7 +676,8 @@ export const ModalAprobarValorizacion = ({
           {/* Footer de Acciones */}
           <Group justify="space-between" align="center" mt="xs">
             <Text fz={11} c="dimmed">
-              ⚠️ Una vez aprobada, la valorización queda bloqueada y solo podrá ser anulada.
+              ⚠️ Una vez aprobada, la valorización queda bloqueada y solo podrá
+              ser anulada.
             </Text>
             <Group gap="xs">
               <Button

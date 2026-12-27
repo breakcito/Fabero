@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Loader } from "@mantine/core";
 import { DataTableEstandar } from "../../../../presentation/utils/datatable-estandar";
 import {
   IconClipboardCheck,
@@ -87,6 +88,9 @@ export const TablaRecepciones = ({
   const [recepcionSeleccionadaTicket, setRecepcionSeleccionadaTicket] =
     useState<RecepcionUnidadResponse | null>(null);
   const [loadingTicketsIngreso, setLoadingTicketsIngreso] = useState(false);
+  const [printingRecepcionId, setPrintingRecepcionId] = useState<number | null>(
+    null,
+  );
   const [idProveedorImprimiendo, setIdProveedorImprimiendo] = useState<
     number | null
   >(null);
@@ -107,6 +111,7 @@ export const TablaRecepciones = ({
    */
   const handlePrintTicket = async (r: RecepcionUnidadResponse) => {
     setLoadingTicketsIngreso(true);
+    setPrintingRecepcionId(r.id);
     try {
       await imprimirTicketPorProveedor(r.id, (tickets) => {
         setRecepcionSeleccionadaTicket(r);
@@ -115,6 +120,7 @@ export const TablaRecepciones = ({
       });
     } finally {
       setLoadingTicketsIngreso(false);
+      setPrintingRecepcionId(null);
     }
   };
 
@@ -410,7 +416,11 @@ export const TablaRecepciones = ({
                       onClick={() => handlePrintTicket(r)}
                       className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-amber-500/20 bg-amber-500/10 text-amber-400 transition-colors hover:bg-amber-500/20 disabled:opacity-40"
                     >
-                      <IconPrinter size={16} />
+                      {printingRecepcionId === r.id ? (
+                        <Loader size={14} color="yellow" />
+                      ) : (
+                        <IconPrinter size={16} />
+                      )}
                     </button>
                   </div>
 
@@ -425,7 +435,7 @@ export const TablaRecepciones = ({
             accessor: "fecha_hora_ingreso",
             title: "Fechas",
             textAlign: "left",
-            width: 150,
+            width: 160,
             render: (r: RecepcionUnidadResponse) => (
               <div className="flex flex-col gap-3">
                 {/* Ingreso */}
@@ -452,7 +462,7 @@ export const TablaRecepciones = ({
 
                 {/* Salida */}
                 <div className="flex flex-col gap-1 border-t border-zinc-500 pt-3">
-                  <span className="text-yellow-400 font-semibold uppercase text-xs">
+                  <span className="text-red-400 font-semibold uppercase text-xs">
                     Salida
                   </span>
                   <div className="flex items-center gap-1">
@@ -765,7 +775,8 @@ export const TablaRecepciones = ({
             void printTicketIngreso(
               recepcionSeleccionadaTicket.id,
               ticket.id_guia_primer_tramo,
-              ticket.id_proveedor,
+              ticket.id_proveedor || null,
+              ticket.id_cliente ?? null,
             ).finally(() => setIdProveedorImprimiendo(null));
             setModalSeleccionTicketOpen(false);
           }

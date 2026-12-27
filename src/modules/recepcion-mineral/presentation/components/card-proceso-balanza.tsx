@@ -20,16 +20,13 @@ import {
   IconPencil,
   IconPrinter,
   IconCalendarTime,
-  IconUserPlus,
-  IconTruck,
-  IconBuildingFactory,
-  IconCar,
   IconFileText,
   IconTicket,
 } from "@tabler/icons-react";
 import { useNotify } from "../../../../hooks/useNotify";
 import { useTicketIngresoVehiculo } from "../../../../hooks/useTicketIngresoVehiculo";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
+import { mostrarConfirmacion } from "../../../../presentation/utils/modal-confirmacion";
 import { ModalSeleccionTicketIngreso } from "../../../../presentation/utils/modal-seleccion-ticket-ingreso";
 import type { RES_TicketIngresoDisponible } from "../../../../service/responses/ticket-ingreso-vehiculo";
 import { ModalDocumentosRecepcion } from "./modal-documentos-recepcion";
@@ -488,6 +485,11 @@ export const CardProcesoBalanza = ({
         </Group>
 
         <Stack gap="xs" mt="xs">
+          {(lote.proveedor_nombre || lote.cliente_nombre) && (
+            <Text size="11px" fw={500} tt="uppercase">
+              {lote.proveedor_nombre || lote.cliente_nombre}
+            </Text>
+          )}
           <Group gap={6}>
             <Text size="11px" fw={700} tt="uppercase">
               Bruto:
@@ -655,7 +657,7 @@ export const CardProcesoBalanza = ({
           // Acá solo leemos; el page.tsx ya configuró el listener.
         }
       }}
-      className={`shadow-lg flex flex-col gap-2 transition-all rounded-md ${
+      className={`shadow-lg flex flex-col gap-2 rounded-md ${
         dragTargetEstado === "ocupada"
           ? "bg-zinc-950/40 opacity-35"
           : dragTargetEstado === "disponible"
@@ -827,11 +829,11 @@ export const CardProcesoBalanza = ({
                       variant="filled"
                       color="indigo"
                       radius="md"
-                      size="sm"
+                      size="md"
                       className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
                       onClick={() => setOpenNewVehiculoModal(true)}
                     >
-                      <IconTruck size={12} />
+                      <IconPlus size={16} />
                     </ActionIcon>
                   </Tooltip>
                 </div>
@@ -872,11 +874,11 @@ export const CardProcesoBalanza = ({
                       variant="filled"
                       color="indigo"
                       radius="md"
-                      size="sm"
+                      size="md"
                       className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
                       onClick={() => setOpenNewEmpresaTransporteModal(true)}
                     >
-                      <IconBuildingFactory size={12} />
+                      <IconPlus size={16} />
                     </ActionIcon>
                   </Tooltip>
                 </div>
@@ -920,11 +922,11 @@ export const CardProcesoBalanza = ({
                       variant="filled"
                       color="indigo"
                       radius="md"
-                      size="sm"
+                      size="md"
                       className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
                       onClick={() => setOpenNewTipoVehiculoModal(true)}
                     >
-                      <IconCar size={12} />
+                      <IconPlus size={16} />
                     </ActionIcon>
                   </Tooltip>
                 </div>
@@ -975,11 +977,11 @@ export const CardProcesoBalanza = ({
                       variant="filled"
                       color="indigo"
                       radius="md"
-                      size="sm"
+                      size="md"
                       className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
                       onClick={() => setOpenNewCarretaModal(true)}
                     >
-                      <IconTruck size={12} />
+                      <IconPlus size={16} />
                     </ActionIcon>
                   </Tooltip>
                 </div>
@@ -1020,11 +1022,11 @@ export const CardProcesoBalanza = ({
                       variant="filled"
                       color="indigo"
                       radius="md"
-                      size="sm"
+                      size="md"
                       className="mb-0.5 bg-indigo-600 hover:bg-indigo-700"
                       onClick={() => setOpenNewConductorModal(true)}
                     >
-                      <IconUserPlus size={12} />
+                      <IconPlus size={16} />
                     </ActionIcon>
                   </Tooltip>
                 </div>
@@ -1072,7 +1074,16 @@ export const CardProcesoBalanza = ({
                   radius="md"
                   disabled={!canCloseProceso(ru)}
                   loading={closingProcesoId === ru.id}
-                  onClick={() => cerrarProceso(ru.id)}
+                  onClick={() => {
+                    mostrarConfirmacion({
+                      title: "Finalizar pesaje",
+                      message: `¿Confirmas que ya terminaste de pesar el vehículo ${placaHeader || "seleccionado"} (${totalAMostrar} ${totalAMostrar === 1 ? "carga" : "cargas"})? Esta acción finalizará el proceso de pesaje.`,
+                      confirmLabel: "Sí, finalizar",
+                      cancelLabel: "Cancelar",
+                      tipo: "peligro",
+                      onConfirm: () => cerrarProceso(ru.id),
+                    });
+                  }}
                   size="xs"
                   className={`${
                     canCloseProceso(ru)
@@ -1080,7 +1091,7 @@ export const CardProcesoBalanza = ({
                       : "bg-zinc-800 text-zinc-500 cursor-not-allowed border border-zinc-800"
                   }`}
                 >
-                  Cerrar Proceso
+                  Finalizar
                 </Button>
               </Group>
             </Group>

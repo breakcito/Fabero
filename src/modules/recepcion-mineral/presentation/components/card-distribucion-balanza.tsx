@@ -46,6 +46,7 @@ import type { RES_Conductor } from "../../../../service/responses/conductor";
 import { useTicketBalanza } from "../../hooks/useTicketBalanza";
 import { useNotify } from "../../../../hooks/useNotify";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
+import { mostrarConfirmacion } from "../../../../presentation/utils/modal-confirmacion";
 import { CampoPesoBalanza } from "../../../../presentation/utils/campo-peso-balanza";
 
 interface CardDistribucionBalanzaProps {
@@ -528,7 +529,9 @@ export const CardDistribucionBalanza = ({
                   radius="lg"
                   data={tiposVehiculo
                     .filter(
-                      (t): t is RES_TipoVehiculo & { id_tipo_vehiculo: number } =>
+                      (
+                        t,
+                      ): t is RES_TipoVehiculo & { id_tipo_vehiculo: number } =>
                         typeof t.id_tipo_vehiculo === "number",
                     )
                     .map((t) => ({
@@ -654,12 +657,21 @@ export const CardDistribucionBalanza = ({
                   disabled={!todosPesados}
                   loading={closingProcesoId === ru.id}
                   onClick={() => {
-                    cerrarProceso(ru.id).catch((e: unknown) => {
-                      const message =
-                        e instanceof Error
-                          ? e.message
-                          : "Error al cerrar el proceso";
-                      notifyError(message);
+                    const placa = formatPlacaInput(ru.vehiculo_placa || "");
+                    mostrarConfirmacion({
+                      title: "Finalizar pesaje",
+                      message: `¿Confirmas que ya terminaste de pesar el vehículo ${placa || "seleccionado"} (${detalles.length} ${detalles.length === 1 ? "carga" : "cargas"})? Esta acción finalizará el proceso de pesaje.`,
+                      confirmLabel: "Sí, finalizar",
+                      cancelLabel: "Cancelar",
+                      tipo: "peligro",
+                      onConfirm: () =>
+                        cerrarProceso(ru.id).catch((e: unknown) => {
+                          const message =
+                            e instanceof Error
+                              ? e.message
+                              : "Error al finalizar el proceso";
+                          notifyError(message);
+                        }),
                     });
                   }}
                   leftSection={<IconCheck size={14} />}
@@ -669,7 +681,7 @@ export const CardDistribucionBalanza = ({
                       : "bg-zinc-800 text-zinc-500 cursor-not-allowed border border-zinc-800"
                   }
                 >
-                  Cerrar Proceso
+                  Finalizar
                 </Button>
               </Group>
             </Group>
@@ -743,12 +755,7 @@ export const CardDistribucionBalanza = ({
                     (neto > 0 ? neto : pesoRef) * (1 - humedad / 100);
 
                   return (
-                    <Paper
-                      key={detalle.id}
-                      radius="md"
-                      p="xs"
-                      withBorder
-                    >
+                    <Paper key={detalle.id} radius="md" p="xs" withBorder>
                       <Group justify="space-between" gap="xs" wrap="nowrap">
                         <Group gap={4} wrap="nowrap">
                           <Badge
@@ -822,7 +829,11 @@ export const CardDistribucionBalanza = ({
                             <Group gap={4} wrap="nowrap">
                               <Badge
                                 variant="gradient"
-                                gradient={{ from: "teal", to: "green", deg: 45 }}
+                                gradient={{
+                                  from: "teal",
+                                  to: "green",
+                                  deg: 45,
+                                }}
                                 size="md"
                                 radius="sm"
                                 style={{ cursor: "pointer" }}
@@ -880,7 +891,11 @@ export const CardDistribucionBalanza = ({
                             <Group gap={4} wrap="nowrap">
                               <Badge
                                 variant="gradient"
-                                gradient={{ from: "teal", to: "green", deg: 45 }}
+                                gradient={{
+                                  from: "teal",
+                                  to: "green",
+                                  deg: 45,
+                                }}
                                 size="md"
                                 radius="sm"
                                 style={{ cursor: "pointer" }}
@@ -1024,7 +1039,6 @@ export const CardDistribucionBalanza = ({
             label="Peso aproximado a cargar (Kg, opcional):"
             placeholder="0.000"
             min={0}
-            decimalScale={3}
             hideControls
             size="xs"
             radius="lg"

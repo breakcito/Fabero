@@ -14,9 +14,7 @@ import { IconCheck } from "@tabler/icons-react";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { useNotify } from "../../../../hooks/useNotify";
 import { useAsignarCarga } from "../../hooks/useAsignarCarga";
-import type {
-  DistribucionDetalleItem,
-} from "../../../programacion-despachos/service/programacion-despachos.responses";
+import type { DistribucionDetalleItem } from "../../../programacion-despachos/service/programacion-despachos.responses";
 
 interface Props {
   opened: boolean;
@@ -38,7 +36,9 @@ export const ModalAsignarCarga = ({
   const [pesos, setPesos] = useState<Record<number, number>>({});
   // Set de ids DESMARCADOS por el usuario. Por defecto todos los lotes están
   // seleccionados (el modal soporta asignación masiva y se asume "todo por defecto").
-  const [deseleccionados, setDeseleccionados] = useState<Set<number>>(new Set());
+  const [deseleccionados, setDeseleccionados] = useState<Set<number>>(
+    new Set(),
+  );
   const [asignandoMasivo, setAsignandoMasivo] = useState(false);
 
   useEffect(() => {
@@ -151,7 +151,9 @@ export const ModalAsignarCarga = ({
           {ctrl.loadingLotes ? (
             <Box className="flex items-center justify-center py-6 gap-2 border border-zinc-800 rounded-md bg-zinc-900/30">
               <Loader size="sm" color="indigo" />
-              <Text fz="xs" c="dimmed">Cargando lotes...</Text>
+              <Text fz="xs" c="dimmed">
+                Cargando lotes...
+              </Text>
             </Box>
           ) : ctrl.lotesDisponibles.length === 0 ? (
             <Box className="py-6 text-center border border-dashed border-zinc-800 rounded-md bg-zinc-900/30">
@@ -197,11 +199,15 @@ export const ModalAsignarCarga = ({
                         >
                           {l.tipo_item}
                         </Badge>
-                        <Text fz="xs" fw={700} c="white" className="font-mono truncate">
+                        <Text
+                          fz="xs"
+                          fw={700}
+                          c="white"
+                          className="font-mono truncate"
+                        >
                           {l.lote_correlativo ?? l.blending_correlativo ?? `—`}
                         </Text>
                       </Group>
-                      
                     </Box>
 
                     <Box className="col-span-3">
@@ -215,12 +221,13 @@ export const ModalAsignarCarga = ({
 
                     <NumberInput
                       className="col-span-4"
-                      label={checked ? "Peso a tomar" : "Peso a tomar (no marcado)"}
+                      label={
+                        checked ? "Peso a tomar" : "Peso a tomar (no marcado)"
+                      }
                       suffix=" KG"
                       placeholder="0.000"
                       min={0}
                       max={disp || undefined}
-                      decimalScale={3}
                       fixedDecimalScale
                       hideControls
                       value={pesos[l.id] ?? disp}
@@ -228,7 +235,9 @@ export const ModalAsignarCarga = ({
                         setPesos((prev) => ({
                           ...prev,
                           [l.id]:
-                            typeof val === "number" ? val : parseFloat(String(val)) || 0,
+                            typeof val === "number"
+                              ? val
+                              : parseFloat(String(val)) || 0,
                         }))
                       }
                       disabled={ctrl.loading || asignandoMasivo}

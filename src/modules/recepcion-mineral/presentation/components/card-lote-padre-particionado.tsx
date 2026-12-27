@@ -136,8 +136,7 @@ export const CardLotePadreParticionado = ({
 
               {puedeFinalizar ? (
                 <Text size="xs" className="text-emerald-400 font-medium pt-1">
-                  Listo para finalizar. Haz clic en el botón de check para sumar
-                  pesos y cerrar el lote.
+                  Listo para finalizar. Haz clic en el botón de check para terminar el proceso de pesaje.
                 </Text>
               ) : motivoBloqueo ? (
                 <Text size="xs" className="text-amber-400 font-medium pt-1">

@@ -140,7 +140,7 @@ export const RegistroProveedorMineroSimple = ({ onCancel, onSuccess }: Props) =>
         radius="lg"
         size="xs"
         value={direccion}
-        onChange={(e) => setDireccion(e.target.value)}
+        onChange={(e) => setDireccion(e.target.value.toUpperCase())}
         classNames={fieldClasses}
       />
 

@@ -57,6 +57,8 @@ import {
 } from "./registrar-ocupante-modal";
 import { VerFotosModal } from "./ver-fotos-modal";
 import { RegistroConductor } from "../../../../presentation/utils/registro-conductor";
+import { RegistroPlanta } from "../../../plantas-destino/presentation/registro-planta/registro-planta";
+import type { RES_Cliente } from "../../../../service/responses/cliente";
 import { RegistroVehiculoSimple } from "../../../../presentation/utils/registro-vehiculo-simple";
 import { RegistroTipoVehiculoSimple } from "../../../../presentation/utils/registro-tipo-vehiculo-simple";
 import { RegistroEmpresaTransporte } from "../../../../presentation/utils/registro-empresa-transporte";
@@ -185,6 +187,7 @@ export const ConfirmarProgramacionModal = ({
   const [openEmpresaModal, setOpenEmpresaModal] = useState(false);
   const [openCarretaModal, setOpenCarretaModal] = useState(false);
   const [openProveedorModal, setOpenProveedorModal] = useState(false);
+  const [openClienteModal, setOpenClienteModal] = useState(false);
 
   const [editingAcompanante, setEditingAcompanante] = useState<{
     index: number;
@@ -783,7 +786,17 @@ export const ConfirmarProgramacionModal = ({
             <div className="flex h-11 items-center text-zinc-500">
               <IconLock size={16} />
             </div>
-          ) : null}
+          ) : (
+            <BotonIcono
+              etiqueta="Registrar nuevo cliente"
+              color="indigo"
+              onClick={() => setOpenClienteModal(true)}
+              disabled={confirmando}
+              className="h-11 w-11 shrink-0 border border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+            >
+              <IconPlus size={18} />
+            </BotonIcono>
+          )}
         </div>
       ) : null}
 
@@ -1698,6 +1711,34 @@ export const ConfirmarProgramacionModal = ({
               p.id_proveedor,
             ]);
             setOpenProveedorModal(false);
+          }}
+        />
+      </ModalEstandar>
+
+      {/* Modal: Registro Rápido de Cliente */}
+      <ModalEstandar
+        opened={openClienteModal}
+        close={() => setOpenClienteModal(false)}
+        title="Registrar Nuevo Cliente"
+        size="lg"
+        validateClose
+      >
+        <RegistroPlanta
+          onCancel={() => setOpenClienteModal(false)}
+          onSuccess={(nuevo) => {
+            const cliente: RES_Cliente = {
+              id: nuevo.id,
+              id_cliente: nuevo.id,
+              ruc: nuevo.ruc,
+              razon_social: nuevo.razon_social,
+              direccion: nuevo.direccion,
+              telefono: nuevo.telefono,
+              correo: nuevo.correo,
+              para_venta_mineral: nuevo.para_venta_mineral,
+              estado: nuevo.estado,
+            };
+            ctrl.handleClienteCreado(cliente);
+            setOpenClienteModal(false);
           }}
         />
       </ModalEstandar>

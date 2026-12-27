@@ -700,5 +700,32 @@ export const RecepcionMineralService = {
     );
     return unwrapApiResponse<RES_ParticionBalanza>(response);
   },
+
+  /**
+   * Elimina el archivo en evidencias.peso_inicial o evidencias.peso_final de un lote.
+   */
+  eliminar_evidencia_peso_lote: async (
+    loteId: number,
+    etapa: "peso_inicial" | "peso_final",
+  ): Promise<RES_LoteMineral> => {
+    const response = await api.delete(`${PATH}/lotes/${loteId}/evidencia-peso`, {
+      data: { etapa },
+    });
+    return unwrapApiResponse<RES_LoteMineral>(response);
+  },
+
+  /**
+   * Elimina el archivo en evidencias.peso_inicial o evidencias.peso_final de una partición.
+   */
+  eliminar_evidencia_peso_particion: async (
+    idParticion: number,
+    etapa: "peso_inicial" | "peso_final",
+  ): Promise<RES_ParticionBalanza> => {
+    const response = await api.delete(
+      `${PATH}/particiones/${idParticion}/evidencia-peso`,
+      { data: { etapa } },
+    );
+    return unwrapApiResponse<RES_ParticionBalanza>(response);
+  },
 };
 

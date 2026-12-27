@@ -25,7 +25,10 @@ interface ModalEditarComprobanteCompraProps {
   onClose: () => void;
   comprobante: RES_ComprobanteCompra | null;
   loading?: boolean;
-  onSubmit: (id: number, payload: REQ_EditarComprobanteCompra) => Promise<boolean>;
+  onSubmit: (
+    id: number,
+    payload: REQ_EditarComprobanteCompra,
+  ) => Promise<boolean>;
 }
 
 interface FormState {
@@ -118,10 +121,17 @@ export const ModalEditarComprobanteCompra = ({
   const montoDetraccionUsd = Number(comprobante?.monto_detraccion ?? 0);
   const montoNeto = Number(comprobante?.monto_neto ?? 0);
   const montoNetoFinal = Number(comprobante?.monto_neto_final ?? montoNeto);
-  const detraccionSolesNueva = tcCambio ? Math.round(montoDetraccionUsd * tcNuevo * 100) / 100 : Number(comprobante?.monto_detraccion_soles ?? 0);
+  const detraccionSolesNueva = tcCambio
+    ? Math.round(montoDetraccionUsd * tcNuevo * 100) / 100
+    : Number(comprobante?.monto_detraccion_soles ?? 0);
   const detraccionSolesFinalNueva = tcCambio
     ? montoNeto > 0
-      ? Math.max(0, Math.round(detraccionSolesNueva * (montoNetoFinal / montoNeto) * 100) / 100)
+      ? Math.max(
+          0,
+          Math.round(
+            detraccionSolesNueva * (montoNetoFinal / montoNeto) * 100,
+          ) / 100,
+        )
       : 0
     : Number(comprobante?.monto_detraccion_soles_final ?? 0);
 
@@ -189,8 +199,8 @@ export const ModalEditarComprobanteCompra = ({
         >
           <Text fz="xs" lh={1.45}>
             Cambiar el <strong>tipo de cambio</strong> solo recalcula la{" "}
-            <strong>detracción en soles</strong>. Los montos en USD (valor venta,
-            IGV, total y neto) no se modifican.
+            <strong>detracción en soles</strong>. Los montos en USD (valor
+            venta, IGV, total y neto) no se modifican.
           </Text>
         </Alert>
 
@@ -202,7 +212,9 @@ export const ModalEditarComprobanteCompra = ({
             radius="lg"
             maxLength={10}
             value={form.serie}
-            onChange={(e) => setField("serie", e.currentTarget.value.toUpperCase())}
+            onChange={(e) =>
+              setField("serie", e.currentTarget.value.toUpperCase())
+            }
             error={errores.serie}
             disabled={loading}
             classNames={fieldClasses}
@@ -238,7 +250,6 @@ export const ModalEditarComprobanteCompra = ({
             size="xs"
             radius="lg"
             hideControls
-            decimalScale={6}
             min={0}
             value={form.tipo_cambio_venta}
             onChange={(val) => setField("tipo_cambio_venta", val)}

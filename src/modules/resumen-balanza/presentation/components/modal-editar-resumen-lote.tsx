@@ -15,17 +15,28 @@ import {
 } from "@mantine/core";
 import { IconPlus, IconDeviceFloppy } from "@tabler/icons-react";
 import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
-import { FormZonaOrigen } from "../../../../presentation/utils/form-zona-origen";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
+import { RegistroPlanta } from "../../../plantas-destino/presentation/registro-planta/registro-planta";
+import { RegistroPuntoOrigenForm } from "../../../programar-recepcion/presentation/components/registro-punto-origen-form";
 import { AuxService } from "../../../../service/auxiliar.service";
+import { ProveedoresService } from "../../../proveedores-mineros/service/proveedores.service";
+import { PlantasDestinoService } from "../../../plantas-destino/service/plantas-destino.service";
 import { RecepcionMineralService } from "../../../recepcion-mineral/service/recepcion-mineral.service";
+import type { RES_Cliente } from "../../../../service/responses/cliente";
 import type { RES_Proveedor } from "../../../../service/responses/proveedor";
-import type { RES_ZonaOrigen } from "../../../../service/responses/zona-origen";
+import type {
+  PlantaDestinoResponse,
+  RES_PuntoLlegadaCliente,
+} from "../../../plantas-destino/service/plantas-destino.responses";
+import type { RES_PuntoPartidaProveedor } from "../../../proveedores-mineros/service/proveedores.responses";
 import type { RES_Conductor } from "../../../../service/responses/conductor";
 import type { RES_Vehiculo } from "../../../../service/responses/vehiculo";
 import type { RES_TipoVehiculo } from "../../../../service/responses/tipo-vehiculo";
 import type { RES_EmpresaTransporte } from "../../../../service/responses/empresa-transporte";
-import type { RES_ResumenBalanzaItem } from "../../service/resumen-balanza.responses";
+import {
+  evidenciasPesajeAArray,
+  type RES_ResumenBalanzaItem,
+} from "../../service/resumen-balanza.responses";
 import type { DTO_PesoFinal } from "../../../recepcion-mineral/service/recepcion-mineral.requests";
 import type { IArchivo } from "../../../../shared/interfaces/archivo";
 import { useNotify } from "../../../../hooks/useNotify";
@@ -54,7 +65,10 @@ export const ModalEditarResumenLote = ({
 
   // Estados Catálogos
   const [proveedores, setProveedores] = useState<RES_Proveedor[]>([]);
-  const [zonas, setZonas] = useState<RES_ZonaOrigen[]>([]);
+  const [clientes, setClientes] = useState<RES_Cliente[]>([]);
+  const [puntosOrigen, setPuntosOrigen] = useState<
+    { value: string; label: string }[]
+  >([]);
   const [conductores, setConductores] = useState<RES_Conductor[]>([]);
   const [vehiculos, setVehiculos] = useState<RES_Vehiculo[]>([]);
   const [tiposVehiculo, setTiposVehiculo] = useState<RES_TipoVehiculo[]>([]);
@@ -62,12 +76,15 @@ export const ModalEditarResumenLote = ({
     RES_EmpresaTransporte[]
   >([]);
   const [loadingCatalogos, setLoadingCatalogos] = useState(false);
+  const [loadingPuntos, setLoadingPuntos] = useState(false);
+
+  const esOtrosServicios = lote.tipo_ingreso === "Otros Servicios";
 
   // Estados Sub-Modals
-  const [openZonaModal, setOpenZonaModal] = useState(false);
-  const [nuevaZonaNombre, setNuevaZonaNombre] = useState("");
+  const [openPuntoOrigenModal, setOpenPuntoOrigenModal] = useState(false);
   const [openVehiculoModal, setOpenVehiculoModal] = useState(false);
   const [openProveedorModal, setOpenProveedorModal] = useState(false);
+  const [openClienteModal, setOpenClienteModal] = useState(false);
   const [openConductorModal, setOpenConductorModal] = useState(false);
   const [openEmpresaTransporteModal, setOpenEmpresaTransporteModal] =
     useState(false);
@@ -77,8 +94,11 @@ export const ModalEditarResumenLote = ({
   const [idProveedor, setIdProveedor] = useState<string | null>(
     lote.id_proveedor ? String(lote.id_proveedor) : null,
   );
-  const [idZona, setIdZona] = useState<string | null>(
-    lote.id_zona_origen ? String(lote.id_zona_origen) : null,
+  const [idCliente, setIdCliente] = useState<string | null>(
+    lote.id_cliente ? String(lote.id_cliente) : null,
+  );
+  const [idPuntoOrigen, setIdPuntoOrigen] = useState<string | null>(
+    lote.id_punto_origen ? String(lote.id_punto_origen) : null,
   );
   const [contacto, setContacto] = useState<string>(
     lote.lote_numero_contacto || "",
@@ -111,7 +131,7 @@ export const ModalEditarResumenLote = ({
   // Evidencias
   const [evidencias, setEvidencias] = useState<File[]>([]);
   const [evidenciasExistentes, setEvidenciasExistentes] = useState<IArchivo[]>(
-    lote.lote_evidencias || [],
+    () => evidenciasPesajeAArray(lote.lote_evidencias),
   );
   const [submitting, setSubmitting] = useState(false);
 
@@ -125,18 +145,21 @@ export const ModalEditarResumenLote = ({
   const fetchCatalogos = async () => {
     setLoadingCatalogos(true);
     try {
-      const [resProv, resZonas, resCond, resVeh, resTipos, resEmp] =
-        await Promise.all([
-          AuxService.get_proveedores(),
-          AuxService.get_zonas_origen(),
-          AuxService.get_conductores(),
-          AuxService.get_vehiculos(),
-          AuxService.get_tipos_vehiculo(),
-          AuxService.get_empresas_transporte(),
-        ]);
+      const [resEntidad, resCond, resVeh, resTipos, resEmp] = await Promise.all([
+        esOtrosServicios
+          ? AuxService.get_clientes()
+          : AuxService.get_proveedores(),
+        AuxService.get_conductores(),
+        AuxService.get_vehiculos(),
+        AuxService.get_tipos_vehiculo(),
+        AuxService.get_empresas_transporte(),
+      ]);
 
-      setProveedores(resProv.data || []);
-      setZonas(resZonas || []);
+      if (esOtrosServicios) {
+        setClientes((resEntidad.data as RES_Cliente[]) || []);
+      } else {
+        setProveedores((resEntidad.data as RES_Proveedor[]) || []);
+      }
       setConductores(resCond || []);
       setVehiculos(resVeh || []);
       setTiposVehiculo(resTipos || []);
@@ -156,7 +179,10 @@ export const ModalEditarResumenLote = ({
       fetchCatalogos();
       // Reiniciar estados del formulario con el lote seleccionado
       setIdProveedor(lote.id_proveedor ? String(lote.id_proveedor) : null);
-      setIdZona(lote.id_zona_origen ? String(lote.id_zona_origen) : null);
+      setIdCliente(lote.id_cliente ? String(lote.id_cliente) : null);
+      setIdPuntoOrigen(
+        lote.id_punto_origen ? String(lote.id_punto_origen) : null,
+      );
       setContacto(lote.lote_numero_contacto || "");
       setProducto(lote.lote_tipo_producto || TipoProducto.Aurifero);
       setMaterial(lote.lote_tipo_mineral || "Mixto");
@@ -167,21 +193,148 @@ export const ModalEditarResumenLote = ({
         lote.id_empresa_transporte ? String(lote.id_empresa_transporte) : null,
       );
       setIdConductor(lote.id_conductor ? String(lote.id_conductor) : null);
-      setEvidenciasExistentes(lote.lote_evidencias || []);
+      setEvidenciasExistentes(evidenciasPesajeAArray(lote.lote_evidencias));
       setEvidencias([]);
       setMotivo("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened, lote]);
 
+  useEffect(() => {
+    if (!opened) {
+      setLoadingPuntos(false);
+      return;
+    }
+    let active = true;
+
+    const cargarPuntos = async () => {
+      if (esOtrosServicios) {
+        if (!idCliente) {
+          setPuntosOrigen([]);
+          setLoadingPuntos(false);
+          return;
+        }
+        setLoadingPuntos(true);
+        try {
+          const pts = await PlantasDestinoService.getPuntosLlegada(
+            Number(idCliente),
+          );
+          if (!active) return;
+          setPuntosOrigen(
+            (pts ?? [])
+              .filter(
+                (pt) => pt.estado !== "Eliminado" && pt.estado !== "Inactivo",
+              )
+              .map((pt) => ({
+                value: String(pt.id),
+                label: [pt.direccion, pt.distrito, pt.provincia]
+                  .filter(Boolean)
+                  .join(" — "),
+              })),
+          );
+        } catch {
+          if (active) setPuntosOrigen([]);
+        } finally {
+          if (active) setLoadingPuntos(false);
+        }
+        return;
+      }
+
+      if (!idProveedor) {
+        setPuntosOrigen([]);
+        setLoadingPuntos(false);
+        return;
+      }
+      setLoadingPuntos(true);
+      try {
+        const pts = await ProveedoresService.getPuntosPartidaProveedor(
+          Number(idProveedor),
+        );
+        if (!active) return;
+        setPuntosOrigen(
+          (pts ?? [])
+            .filter(
+              (pt) => pt.estado !== "Eliminado" && pt.estado !== "Inactivo",
+            )
+            .map((pt) => ({
+              value: String(pt.id),
+              label: [pt.direccion, pt.distrito, pt.provincia]
+                .filter(Boolean)
+                .join(" — "),
+            })),
+        );
+      } catch {
+        if (active) setPuntosOrigen([]);
+      } finally {
+        if (active) setLoadingPuntos(false);
+      }
+    };
+
+    void cargarPuntos();
+    return () => {
+      active = false;
+      setLoadingPuntos(false);
+    };
+  }, [opened, esOtrosServicios, idProveedor, idCliente]);
+
   const handleProveedorChange = (val: string | null) => {
     setIdProveedor(val);
+    if (val !== idProveedor) {
+      setIdPuntoOrigen(null);
+    }
     if (val) {
       const p = proveedores.find((x) => String(x.id_proveedor) === val);
       if (p && p.telefono) {
         setContacto(p.telefono);
       }
     }
+  };
+
+  const handleClienteChange = (val: string | null) => {
+    setIdCliente(val);
+    if (val !== idCliente) {
+      setIdPuntoOrigen(null);
+    }
+    if (val) {
+      const c = clientes.find((x) => String(x.id_cliente) === val);
+      if (c && c.telefono) {
+        setContacto(c.telefono);
+      }
+    }
+  };
+
+  const handleCreatedCliente = (nuevo: PlantaDestinoResponse) => {
+    const cliente: RES_Cliente = {
+      id: nuevo.id,
+      id_cliente: nuevo.id,
+      ruc: nuevo.ruc,
+      razon_social: nuevo.razon_social,
+      direccion: nuevo.direccion,
+      telefono: nuevo.telefono,
+      correo: nuevo.correo,
+      para_venta_mineral: nuevo.para_venta_mineral,
+      estado: nuevo.estado,
+    };
+    setClientes((prev) => [
+      cliente,
+      ...prev.filter((c) => c.id_cliente !== cliente.id_cliente),
+    ]);
+    handleClienteChange(String(cliente.id_cliente));
+    setOpenClienteModal(false);
+  };
+
+  const handlePuntoOrigenCreado = (
+    nuevo: RES_PuntoPartidaProveedor | RES_PuntoLlegadaCliente,
+  ) => {
+    const label = [nuevo.direccion, nuevo.distrito, nuevo.provincia]
+      .filter(Boolean)
+      .join(" — ");
+    const value = String(nuevo.id);
+    setPuntosOrigen((prev) =>
+      prev.some((p) => p.value === value) ? prev : [{ value, label }, ...prev],
+    );
+    setIdPuntoOrigen(value);
+    setOpenPuntoOrigenModal(false);
   };
 
   const handleCreatedProveedor = (nuevo: RES_Proveedor) => {
@@ -256,8 +409,10 @@ export const ModalEditarResumenLote = ({
         peso_final: pesoFinal ? Number(pesoFinal) : 0,
         evidencias: evidencias,
         evidencias_existentes: evidenciasExistentes,
-        id_proveedor_minero: idProveedor ? Number(idProveedor) : null,
-        id_punto_origen: idZona ? Number(idZona) : null,
+        id_proveedor_minero:
+          !esOtrosServicios && idProveedor ? Number(idProveedor) : null,
+        id_cliente: esOtrosServicios && idCliente ? Number(idCliente) : null,
+        id_punto_origen: idPuntoOrigen ? Number(idPuntoOrigen) : null,
         numero_contacto: contacto,
         tipo_producto: producto,
         tipo_mineral: material,
@@ -333,40 +488,81 @@ export const ModalEditarResumenLote = ({
 
           <Grid gutter="sm">
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <Group gap="xs" align="flex-end" wrap="nowrap">
-                <Select
-                  label="Proveedor Minero:"
-                  placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
-                  searchable
-                  disabled={loadingCatalogos}
-                  rightSection={
-                    loadingCatalogos ? <Loader size={16} /> : undefined
-                  }
-                  data={proveedores.map((p) => ({
-                    value: String(p.id_proveedor),
-                    label: `${p.razon_social} (${p.documento})`,
-                  }))}
-                  value={idProveedor}
-                  onChange={handleProveedorChange}
-                  classNames={selectClassNames}
-                  radius="lg"
-                  comboboxProps={selectComboboxProps}
-                  className="flex-1"
-                />
-                <Tooltip label="Registrar Proveedor Minero" withArrow>
-                  <ActionIcon
-                    type="button"
-                    variant="filled"
-                    color="indigo"
+              {esOtrosServicios ? (
+                <Group gap="xs" align="flex-end" wrap="nowrap">
+                  <Select
+                    label="Cliente:"
+                    placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
+                    searchable
+                    clearable
+                    disabled={loadingCatalogos}
+                    rightSection={
+                      loadingCatalogos ? <Loader size={16} /> : undefined
+                    }
+                    data={clientes.map((c) => ({
+                      value: String(c.id_cliente),
+                      label: c.ruc
+                        ? `${c.razon_social} (${c.ruc})`
+                        : c.razon_social,
+                    }))}
+                    value={idCliente}
+                    onChange={handleClienteChange}
+                    classNames={selectClassNames}
                     radius="lg"
-                    size="lg"
-                    onClick={() => setOpenProveedorModal(true)}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
-                  >
-                    <IconPlus size={16} />
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
+                    comboboxProps={selectComboboxProps}
+                    className="flex-1"
+                  />
+                  <Tooltip label="Registrar Cliente" withArrow>
+                    <ActionIcon
+                      type="button"
+                      variant="filled"
+                      color="indigo"
+                      radius="lg"
+                      size="lg"
+                      onClick={() => setOpenClienteModal(true)}
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
+                    >
+                      <IconPlus size={16} />
+                    </ActionIcon>
+                  </Tooltip>
+                </Group>
+              ) : (
+                <Group gap="xs" align="flex-end" wrap="nowrap">
+                  <Select
+                    label="Proveedor Minero:"
+                    placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
+                    searchable
+                    clearable
+                    disabled={loadingCatalogos}
+                    rightSection={
+                      loadingCatalogos ? <Loader size={16} /> : undefined
+                    }
+                    data={proveedores.map((p) => ({
+                      value: String(p.id_proveedor),
+                      label: `${p.razon_social} (${p.documento})`,
+                    }))}
+                    value={idProveedor}
+                    onChange={handleProveedorChange}
+                    classNames={selectClassNames}
+                    radius="lg"
+                    comboboxProps={selectComboboxProps}
+                    className="flex-1"
+                  />
+                  <Tooltip label="Registrar Proveedor Minero" withArrow>
+                    <ActionIcon
+                      type="button"
+                      variant="filled"
+                      color="indigo"
+                      radius="lg"
+                      size="lg"
+                      onClick={() => setOpenProveedorModal(true)}
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
+                    >
+                      <IconPlus size={16} />
+                    </ActionIcon>
+                  </Tooltip>
+                </Group>
+              )}
             </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
               <Select
@@ -398,39 +594,55 @@ export const ModalEditarResumenLote = ({
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
               <Group gap="xs" align="flex-end" wrap="nowrap">
                 <Select
-                  label="Zona Origen:"
+                  label="Punto de Origen:"
                   placeholder={
-                    loadingCatalogos ? "Cargando..." : "Seleccione..."
+                    loadingPuntos ? "Cargando..." : "Seleccione..."
                   }
                   searchable
-                  disabled={loadingCatalogos}
-                  rightSection={
-                    loadingCatalogos ? <Loader size={16} /> : undefined
+                  clearable
+                  disabled={
+                    loadingPuntos ||
+                    (esOtrosServicios ? !idCliente : !idProveedor)
                   }
-                  data={zonas.map((z) => ({
-                    value: String(z.id),
-                    label: z.nombre,
-                  }))}
-                  value={idZona}
-                  onChange={setIdZona}
+                  rightSection={
+                    loadingPuntos ? <Loader size={16} /> : undefined
+                  }
+                  data={
+                    idPuntoOrigen &&
+                    !puntosOrigen.some((p) => p.value === idPuntoOrigen) &&
+                    lote.punto_origen_direccion
+                      ? [
+                          {
+                            value: idPuntoOrigen,
+                            label: lote.punto_origen_direccion,
+                          },
+                          ...puntosOrigen,
+                        ]
+                      : puntosOrigen
+                  }
+                  value={idPuntoOrigen}
+                  onChange={setIdPuntoOrigen}
                   classNames={selectClassNames}
                   radius="lg"
                   comboboxProps={selectComboboxProps}
                   className="flex-1"
                 />
-                <Tooltip label="Agregar Zona de Origen" withArrow>
-                  <ActionIcon
-                    type="button"
-                    variant="filled"
-                    color="indigo"
-                    radius="lg"
-                    size="lg"
-                    onClick={() => setOpenZonaModal(true)}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
-                  >
-                    <IconPlus size={16} />
-                  </ActionIcon>
-                </Tooltip>
+                {((esOtrosServicios && idCliente) ||
+                  (!esOtrosServicios && idProveedor)) && (
+                  <Tooltip label="Agregar Punto de Origen" withArrow>
+                    <ActionIcon
+                      type="button"
+                      variant="filled"
+                      color="indigo"
+                      radius="lg"
+                      size="lg"
+                      onClick={() => setOpenPuntoOrigenModal(true)}
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
+                    >
+                      <IconPlus size={16} />
+                    </ActionIcon>
+                  </Tooltip>
+                )}
               </Group>
             </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
@@ -680,24 +892,43 @@ export const ModalEditarResumenLote = ({
         </div>
       </Stack>
 
-      {/* Sub-Modal: Registro de Nueva Zona de Origen */}
+      {/* Sub-Modal: Registro de Nuevo Punto de Origen */}
       <ModalEstandar
-        opened={openZonaModal}
-        close={() => setOpenZonaModal(false)}
-        title="Registrar Nueva Zona de Origen"
-        size="sm"
+        opened={openPuntoOrigenModal}
+        close={() => setOpenPuntoOrigenModal(false)}
+        title="Registrar Punto de Origen"
+        size="md"
+        zIndex={1200}
         validateClose
       >
-        <FormZonaOrigen
-          nombre={nuevaZonaNombre}
-          setNombre={setNuevaZonaNombre}
-          zonasExistentes={zonas}
-          onSuccess={(nueva) => {
-            setZonas((prev) => [...prev, nueva]);
-            setIdZona(String(nueva.id));
-            setNuevaZonaNombre("");
-            setOpenZonaModal(false);
-          }}
+        {!esOtrosServicios && idProveedor && (
+          <RegistroPuntoOrigenForm
+            idProveedor={Number(idProveedor)}
+            onCancel={() => setOpenPuntoOrigenModal(false)}
+            onSuccess={handlePuntoOrigenCreado}
+          />
+        )}
+        {esOtrosServicios && idCliente && (
+          <RegistroPuntoOrigenForm
+            idCliente={Number(idCliente)}
+            onCancel={() => setOpenPuntoOrigenModal(false)}
+            onSuccess={handlePuntoOrigenCreado}
+          />
+        )}
+      </ModalEstandar>
+
+      {/* Sub-Modal: Registro Rápido de Nuevo Cliente */}
+      <ModalEstandar
+        opened={openClienteModal}
+        close={() => setOpenClienteModal(false)}
+        title="Registrar Nuevo Cliente"
+        size="lg"
+        zIndex={1200}
+        validateClose
+      >
+        <RegistroPlanta
+          onCancel={() => setOpenClienteModal(false)}
+          onSuccess={handleCreatedCliente}
         />
       </ModalEstandar>
 

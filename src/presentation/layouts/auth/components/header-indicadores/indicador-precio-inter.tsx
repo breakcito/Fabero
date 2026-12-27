@@ -32,12 +32,14 @@ import { ModalHistorialPrecioInter } from "./modal-historial-precio-inter";
 const fieldClasses = {
   input:
     "bg-zinc-900/70 border-zinc-800 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-white placeholder:text-zinc-500 transition-all h-7.5 text-xs",
-  label: "text-zinc-400 mb-0.5 font-medium text-[10px] ml-0.5 flex items-center gap-1",
+  label:
+    "text-zinc-400 mb-0.5 font-medium text-[10px] ml-0.5 flex items-center gap-1",
 };
 
 export const IndicadorPrecioInter = () => {
   const { notifySuccess, notifyError } = useNotify();
-  const { preciosVigentes, loading, fetchPreciosVigentes } = usePrecioInterStore();
+  const { preciosVigentes, loading, fetchPreciosVigentes } =
+    usePrecioInterStore();
 
   const [opened, setOpened] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -92,7 +94,8 @@ export const IndicadorPrecioInter = () => {
   }, [opened, hayAmbosHoy, oro, plata]);
 
   const handleCrear = async () => {
-    const numInter = typeof inter === "number" ? inter : parseFloat(String(inter));
+    const numInter =
+      typeof inter === "number" ? inter : parseFloat(String(inter));
 
     if (!fecha) {
       notifyError("Selecciona una fecha válida.");
@@ -154,10 +157,12 @@ export const IndicadorPrecioInter = () => {
               hayAmbosHoy
                 ? `INTER de hoy: Oro $${oro!.inter.toFixed(2)} | Plata $${plata!.inter.toFixed(2)}`
                 : hayAlgunoHoy
-                ? `INTER hoy parcial: ${oro ? `Oro $${oro.inter.toFixed(2)}` : "Oro pendiente"} - ${
-                    plata ? `Plata $${plata.inter.toFixed(2)}` : "Plata pendiente"
-                  }`
-                : "Precios INTER de hoy sin registrar. Clic para registrar."
+                  ? `INTER hoy parcial: ${oro ? `Oro $${oro.inter.toFixed(2)}` : "Oro pendiente"} - ${
+                      plata
+                        ? `Plata $${plata.inter.toFixed(2)}`
+                        : "Plata pendiente"
+                    }`
+                  : "Precios INTER de hoy sin registrar. Clic para registrar."
             }
             withArrow
             position="bottom"
@@ -205,13 +210,17 @@ export const IndicadorPrecioInter = () => {
               ) : hayAlgunoHoy ? (
                 <div className="flex items-center gap-1.5 font-mono text-[11px]">
                   {oro ? (
-                    <span className="text-amber-400 font-semibold">Au ${oro.inter.toFixed(1)}</span>
+                    <span className="text-amber-400 font-semibold">
+                      Au ${oro.inter.toFixed(1)}
+                    </span>
                   ) : (
                     <span className="text-amber-500/80">Au Pend.</span>
                   )}
                   <span className="text-zinc-600 text-[10px]">|</span>
                   {plata ? (
-                    <span className="text-cyan-400 font-semibold">Ag ${plata.inter.toFixed(1)}</span>
+                    <span className="text-cyan-400 font-semibold">
+                      Ag ${plata.inter.toFixed(1)}
+                    </span>
                   ) : (
                     <span className="text-cyan-500/80">Ag Pend.</span>
                   )}
@@ -290,17 +299,36 @@ export const IndicadorPrecioInter = () => {
                     Oro
                   </Text>
                   {oro ? (
-                    <Badge color="emerald" variant="light" size="xs" radius="sm" tt="none" className="shrink-0 text-[10px] px-1.5 h-4.5">
+                    <Badge
+                      color="emerald"
+                      variant="light"
+                      size="xs"
+                      radius="sm"
+                      tt="none"
+                      className="shrink-0 text-[10px] px-1.5 h-4.5"
+                    >
                       Hoy
                     </Badge>
                   ) : (
-                    <Badge color="yellow" variant="dot" size="xs" radius="sm" tt="none" className="shrink-0 text-[10px] px-1 h-4.5">
+                    <Badge
+                      color="yellow"
+                      variant="dot"
+                      size="xs"
+                      radius="sm"
+                      tt="none"
+                      className="shrink-0 text-[10px] px-1 h-4.5"
+                    >
                       Pendiente
                     </Badge>
                   )}
                 </div>
                 <div className="text-center py-0.5">
-                  <Text fz="md" fw={800} c={oro ? "amber.3" : "zinc.6"} className="font-mono tracking-tight">
+                  <Text
+                    fz="md"
+                    fw={800}
+                    c={oro ? "amber.3" : "zinc.6"}
+                    className="font-mono tracking-tight"
+                  >
                     {oro ? `$${oro.inter.toFixed(2)}` : "—"}
                   </Text>
                   <div className="mt-0.5">
@@ -309,12 +337,22 @@ export const IndicadorPrecioInter = () => {
                         $/OZ TC
                       </span>
                     ) : ultimoOro ? (
-                      <span title={`Fecha: ${ultimoOro.fecha}`} className="text-[9.5px] text-zinc-400 font-medium">
-                        Últ: <span className="font-mono text-zinc-300 font-semibold">${ultimoOro.inter.toFixed(2)}</span>
-                        <span className="text-zinc-500 text-[9px] ml-1">({dayjs(ultimoOro.fecha).format("DD/MM")})</span>
+                      <span
+                        title={`Fecha: ${ultimoOro.fecha}`}
+                        className="text-[9.5px] text-zinc-400 font-medium"
+                      >
+                        Últ:{" "}
+                        <span className="font-mono text-zinc-300 font-semibold">
+                          ${ultimoOro.inter.toFixed(2)}
+                        </span>
+                        <span className="text-zinc-500 text-[9px] ml-1">
+                          ({dayjs(ultimoOro.fecha).format("DD/MM")})
+                        </span>
                       </span>
                     ) : (
-                      <span className="text-[9.5px] text-zinc-500">Sin registro</span>
+                      <span className="text-[9.5px] text-zinc-500">
+                        Sin registro
+                      </span>
                     )}
                   </div>
                 </div>
@@ -333,17 +371,36 @@ export const IndicadorPrecioInter = () => {
                     Plata
                   </Text>
                   {plata ? (
-                    <Badge color="emerald" variant="light" size="xs" radius="sm" tt="none" className="shrink-0 text-[10px] px-1.5 h-4.5">
+                    <Badge
+                      color="emerald"
+                      variant="light"
+                      size="xs"
+                      radius="sm"
+                      tt="none"
+                      className="shrink-0 text-[10px] px-1.5 h-4.5"
+                    >
                       Hoy
                     </Badge>
                   ) : (
-                    <Badge color="yellow" variant="dot" size="xs" radius="sm" tt="none" className="shrink-0 text-[10px] px-1 h-4.5">
+                    <Badge
+                      color="yellow"
+                      variant="dot"
+                      size="xs"
+                      radius="sm"
+                      tt="none"
+                      className="shrink-0 text-[10px] px-1 h-4.5"
+                    >
                       Pendiente
                     </Badge>
                   )}
                 </div>
                 <div className="text-center py-0.5">
-                  <Text fz="md" fw={800} c={plata ? "cyan.3" : "zinc.6"} className="font-mono tracking-tight">
+                  <Text
+                    fz="md"
+                    fw={800}
+                    c={plata ? "cyan.3" : "zinc.6"}
+                    className="font-mono tracking-tight"
+                  >
                     {plata ? `$${plata.inter.toFixed(2)}` : "—"}
                   </Text>
                   <div className="mt-0.5">
@@ -352,12 +409,22 @@ export const IndicadorPrecioInter = () => {
                         $/OZ TC
                       </span>
                     ) : ultimoPlata ? (
-                      <span title={`Fecha: ${ultimoPlata.fecha}`} className="text-[9.5px] text-zinc-400 font-medium">
-                        Últ: <span className="font-mono text-zinc-300 font-semibold">${ultimoPlata.inter.toFixed(2)}</span>
-                        <span className="text-zinc-500 text-[9px] ml-1">({dayjs(ultimoPlata.fecha).format("DD/MM")})</span>
+                      <span
+                        title={`Fecha: ${ultimoPlata.fecha}`}
+                        className="text-[9.5px] text-zinc-400 font-medium"
+                      >
+                        Últ:{" "}
+                        <span className="font-mono text-zinc-300 font-semibold">
+                          ${ultimoPlata.inter.toFixed(2)}
+                        </span>
+                        <span className="text-zinc-500 text-[9px] ml-1">
+                          ({dayjs(ultimoPlata.fecha).format("DD/MM")})
+                        </span>
                       </span>
                     ) : (
-                      <span className="text-[9.5px] text-zinc-500">Sin registro</span>
+                      <span className="text-[9.5px] text-zinc-500">
+                        Sin registro
+                      </span>
                     )}
                   </div>
                 </div>
@@ -378,9 +445,13 @@ export const IndicadorPrecioInter = () => {
                 Registrar Cotización
               </Button>
             ) : (
-              <div className={`p-2.5 rounded-xl bg-zinc-900/90 border transition-all space-y-2 ${
-                elemento === "Oro" ? "border-amber-500/30" : "border-cyan-500/30"
-              }`}>
+              <div
+                className={`p-2.5 rounded-xl bg-zinc-900/90 border transition-all space-y-2 ${
+                  elemento === "Oro"
+                    ? "border-amber-500/30"
+                    : "border-cyan-500/30"
+                }`}
+              >
                 <SegmentedControl
                   value={elemento}
                   onChange={(val) => setElemento(val as "Oro" | "Plata")}
@@ -441,7 +512,6 @@ export const IndicadorPrecioInter = () => {
                     label={`INTER ${elemento} ($/OZ TC):`}
                     value={inter}
                     onChange={setInter}
-                    decimalScale={2}
                     fixedDecimalScale
                     min={0.01}
                     hideControls

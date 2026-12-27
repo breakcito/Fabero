@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Checkbox,
+  Divider,
   FileInput,
   Grid,
   Group,
@@ -32,6 +33,7 @@ import {
 } from "@tabler/icons-react";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { RegistroProveedorMineroSimple } from "../../../../presentation/utils/registro-proveedor-minero-simple";
+import { RegistroPlanta } from "../../../plantas-destino/presentation/registro-planta/registro-planta";
 import { RegistroPuntoOrigenForm } from "../../../programar-recepcion/presentation/components/registro-punto-origen-form";
 import { AuxService } from "../../../../service/auxiliar.service";
 import { ProveedoresService } from "../../../proveedores-mineros/service/proveedores.service";
@@ -39,6 +41,10 @@ import { PlantasDestinoService } from "../../../plantas-destino/service/plantas-
 import type { RES_Cliente } from "../../../../service/responses/cliente";
 import type { RES_Proveedor } from "../../../../service/responses/proveedor";
 import type { RES_PuntoPartidaProveedor } from "../../../proveedores-mineros/service/proveedores.responses";
+import type {
+  PlantaDestinoResponse,
+  RES_PuntoLlegadaCliente,
+} from "../../../plantas-destino/service/plantas-destino.responses";
 import type { IArchivo } from "../../../../shared/interfaces/archivo";
 import type { IGuiaRecepcion } from "../../../../shared/interfaces/guia-recepcion";
 import {
@@ -62,7 +68,10 @@ import type {
   RES_ParticionBalanza,
   RecepcionMineralResponse,
 } from "../../service/recepcion-mineral.responses";
-import { opcionesProveedor } from "../utils/proveedores-sugeridos";
+import {
+  opcionesProveedor,
+  resolverProveedorInicial,
+} from "../utils/proveedores-sugeridos";
 import { DisplayBalanzaDigital } from "./display-balanza-digital";
 
 const ID_EMPRESA_DEFAULT = 1;
@@ -225,6 +234,7 @@ export const ModalLoteBalanza = ({
   const [loadingCatalogo, setLoadingCatalogo] = useState(false);
   const [loadingPuntos, setLoadingPuntos] = useState(false);
   const [openProveedorModal, setOpenProveedorModal] = useState(false);
+  const [openClienteModal, setOpenClienteModal] = useState(false);
   const [openPuntoOrigenModal, setOpenPuntoOrigenModal] = useState(false);
 
   // Estado de balanza
@@ -242,6 +252,9 @@ export const ModalLoteBalanza = ({
   const [savingPesoFinal, setSavingPesoFinal] = useState(false);
 
   const esOtrosServicios = recepcion?.tipo_ingreso === "Otros Servicios";
+  const esDespacho = recepcion?.tipo_ingreso === "Despacho de Mineral";
+  const labelPesoInicial = esDespacho ? "Tara" : "Bruto";
+  const labelPesoFinal = esDespacho ? "Bruto" : "Tara";
   const esParticion = particionLocal !== null;
   const esNuevo = loteLocal === null && particionLocal === null;
   const busy = creando || guardandoInfo || savingPesoInicial || savingPesoFinal;
@@ -288,16 +301,20 @@ export const ModalLoteBalanza = ({
     setEvidenciaFinal(null);
 
     const esOtros = recepcion.tipo_ingreso === "Otros Servicios";
-    // const provInicial = resolverProveedorInicial(
-    //   particion?.id_proveedor_minero ?? lote?.id_proveedor_minero ?? null,
-    //   recepcion.id_proveedor_minero ?? null,
-    //   recepcion.proveedores?.[0]?.id_proveedor ?? null,
-    // );
-    const provInicial = null;
+    const provInicial = resolverProveedorInicial(
+      particion?.id_proveedor_minero ?? lote?.id_proveedor_minero ?? null,
+      recepcion.id_proveedor_minero ?? null,
+      // recepcion.proveedores?.[0]?.id_proveedor ?? null,
+      null,
+    );
     const cliInicial =
       particion?.id_cliente ??
       lote?.id_cliente ??
-      recepcion.clientes?.[0]?.id_cliente ??
+      (recepcion.clientes?.length == 1
+        ? recepcion.clientes[0].id_cliente
+        : null) ??
+      // recepcion.clientes?.[0]?.id_cliente ??
+      // null;
       null;
 
     setIdProveedor(esOtros ? null : provInicial);
@@ -514,7 +531,7 @@ export const ModalLoteBalanza = ({
     }
     if (ventaMineral.length > 0) {
       groups.push({
-        group: "Clientes (también venta de mineral)",
+        group: "Clientes para venta de mineral)",
         items: ventaMineral,
       });
     }
@@ -564,7 +581,12 @@ export const ModalLoteBalanza = ({
     setContacto(guia?.numero_contacto ?? "");
   };
 
-  const handlePuntoOrigenCreado = (nuevo: RES_PuntoPartidaProveedor) => {
+  const handlePuntoOrigenCreado = (
+    nuevo: Pick<
+      RES_PuntoPartidaProveedor | RES_PuntoLlegadaCliente,
+      "id" | "direccion" | "distrito" | "provincia"
+    >,
+  ) => {
     const label = [nuevo.direccion, nuevo.distrito, nuevo.provincia]
       .filter(Boolean)
       .join(" — ");
@@ -583,6 +605,26 @@ export const ModalLoteBalanza = ({
     ]);
     handleProveedorChange(String(nuevo.id_proveedor));
     setOpenProveedorModal(false);
+  };
+
+  const handleCreatedCliente = (nuevo: PlantaDestinoResponse) => {
+    const cliente: RES_Cliente = {
+      id: nuevo.id,
+      id_cliente: nuevo.id,
+      ruc: nuevo.ruc,
+      razon_social: nuevo.razon_social,
+      direccion: nuevo.direccion,
+      telefono: nuevo.telefono,
+      correo: nuevo.correo,
+      para_venta_mineral: nuevo.para_venta_mineral,
+      estado: nuevo.estado,
+    };
+    setClientes((prev) => [
+      cliente,
+      ...prev.filter((c) => c.id_cliente !== cliente.id_cliente),
+    ]);
+    handleClienteChange(String(cliente.id_cliente));
+    setOpenClienteModal(false);
   };
 
   const buildInfoPayload = () => ({
@@ -802,14 +844,23 @@ export const ModalLoteBalanza = ({
   const handleConfirmarPesoFinal = async () => {
     if (!recepcion) return;
     if (!tienePesoInicial) {
-      notifyError("Primero debe confirmar el Peso Inicial (Bruto).");
+      notifyError(
+        `Primero debe confirmar el Peso Inicial (${labelPesoInicial}).`,
+      );
       return;
     }
     if (!Number.isFinite(pesoActualKg) || pesoActualKg <= 0) {
       notifyError("Ingrese o espere un peso final mayor a 0 Kg.");
       return;
     }
-    if (pesoActualKg >= (pesoInicialActual ?? 0)) {
+    if (esDespacho) {
+      if (pesoActualKg <= (pesoInicialActual ?? 0)) {
+        notifyError(
+          "El peso final (bruto) debe ser mayor al peso inicial (tara).",
+        );
+        return;
+      }
+    } else if (pesoActualKg >= (pesoInicialActual ?? 0)) {
       notifyError(
         "El peso final (tara) debe ser menor al peso inicial (bruto).",
       );
@@ -889,6 +940,13 @@ export const ModalLoteBalanza = ({
         validateClose
         title={
           <Group gap="xs" align="center">
+            <Stack gap={0}>
+              <Text size="10px" fw={500} c={"teal"} className="tracking-wider">
+                PLACA
+              </Text>
+              <Text fw={800}>{recepcion?.vehiculo_placa}</Text>
+            </Stack>
+            <Divider orientation="vertical" />
             <Text fw={700} size="md">
               {esNuevo ? "Nuevo Lote" : correlativoActual}
             </Text>
@@ -1003,26 +1061,40 @@ export const ModalLoteBalanza = ({
 
               {/* Dueño del lote: Proveedor o Cliente */}
               {esOtrosServicios ? (
-                <Select
-                  label="Cliente"
-                  placeholder={
-                    loadingCatalogo
-                      ? "Cargando clientes..."
-                      : "Seleccione cliente"
-                  }
-                  data={opcionesClientesAgrupadas}
-                  value={idCliente}
-                  onChange={handleClienteChange}
-                  searchable
-                  clearable
-                  size="xs"
-                  radius="lg"
-                  disabled={loadingCatalogo || busy}
-                  rightSection={
-                    loadingCatalogo ? <Loader size={14} /> : undefined
-                  }
-                  comboboxProps={{ withinPortal: true }}
-                />
+                <Group align="flex-end" gap="xs" wrap="nowrap">
+                  <Select
+                    style={{ flex: 1 }}
+                    label="Cliente"
+                    placeholder={
+                      loadingCatalogo
+                        ? "Cargando clientes..."
+                        : "Seleccione cliente"
+                    }
+                    data={opcionesClientesAgrupadas}
+                    value={idCliente}
+                    onChange={handleClienteChange}
+                    searchable
+                    clearable
+                    size="xs"
+                    radius="lg"
+                    disabled={loadingCatalogo || busy}
+                    rightSection={
+                      loadingCatalogo ? <Loader size={14} /> : undefined
+                    }
+                    comboboxProps={{ withinPortal: true }}
+                  />
+                  <Tooltip label="Nuevo cliente" withArrow>
+                    <ActionIcon
+                      color="indigo"
+                      size="input-xs"
+                      radius="lg"
+                      onClick={() => setOpenClienteModal(true)}
+                      disabled={busy}
+                    >
+                      <IconUserPlus size={14} />
+                    </ActionIcon>
+                  </Tooltip>
+                </Group>
               ) : (
                 <Group align="flex-end" gap="xs" wrap="nowrap">
                   <Select
@@ -1097,7 +1169,8 @@ export const ModalLoteBalanza = ({
                       }
                       comboboxProps={{ withinPortal: true }}
                     />
-                    {!esOtrosServicios && idProveedor && (
+                    {((!esOtrosServicios && idProveedor) ||
+                      (esOtrosServicios && idCliente)) && (
                       <Tooltip label="Nuevo punto de origen" withArrow>
                         <ActionIcon
                           color="indigo"
@@ -1214,8 +1287,8 @@ export const ModalLoteBalanza = ({
                 disabled={busy}
                 etiquetaActiva={
                   !tienePesoInicial
-                    ? "Peso Inicial (Bruto)"
-                    : "Peso Final (Tara)"
+                    ? `Peso Inicial (${labelPesoInicial})`
+                    : `Peso Final (${labelPesoFinal})`
                 }
               />
 
@@ -1223,7 +1296,7 @@ export const ModalLoteBalanza = ({
                 <Grid.Col span={4}>
                   <Paper withBorder p="xs" radius="md">
                     <Text size="10px" c="dimmed" fw={700} tt="uppercase">
-                      Bruto
+                      {labelPesoInicial}
                     </Text>
                     <Text
                       size="sm"
@@ -1237,7 +1310,7 @@ export const ModalLoteBalanza = ({
                 <Grid.Col span={4}>
                   <Paper withBorder p="xs" radius="md">
                     <Text size="10px" c="dimmed" fw={700} tt="uppercase">
-                      Tara
+                      {labelPesoFinal}
                     </Text>
                     <Text
                       size="sm"
@@ -1274,7 +1347,7 @@ export const ModalLoteBalanza = ({
                     <Stack gap="xs">
                       <Group justify="space-between">
                         <Text size="xs" fw={700}>
-                          1. Peso Inicial (Bruto)
+                          {`1. Peso Inicial (${labelPesoInicial})`}
                         </Text>
                         {tienePesoInicial && (
                           <Badge size="xs" color="teal" variant="light">
@@ -1330,15 +1403,15 @@ export const ModalLoteBalanza = ({
                       <Button
                         size="xs"
                         radius="lg"
-                        color="teal"
+                        color={tienePesoInicial ? "orange" : "teal"}
                         loading={savingPesoInicial}
                         disabled={busy || pesoActualKg <= 0}
                         onClick={() => void handleConfirmarPesoInicial()}
                         leftSection={<IconScale size={14} />}
                       >
                         {tienePesoInicial
-                          ? "Actualizar Bruto"
-                          : "Confirmar Bruto"}
+                          ? `Actualizar ${labelPesoInicial}`
+                          : `Confirmar ${labelPesoInicial}`}
                       </Button>
                     </Stack>
                   </Paper>
@@ -1349,7 +1422,7 @@ export const ModalLoteBalanza = ({
                     <Stack gap="xs">
                       <Group justify="space-between">
                         <Text size="xs" fw={700}>
-                          2. Peso Final (Tara)
+                          {`2. Peso Final (${labelPesoFinal})`}
                         </Text>
                         {tienePesoFinal && (
                           <Badge size="xs" color="green" variant="light">
@@ -1407,7 +1480,7 @@ export const ModalLoteBalanza = ({
                       <Button
                         size="xs"
                         radius="lg"
-                        color="green"
+                        color={tienePesoFinal ? "yellow" : "green"}
                         loading={savingPesoFinal}
                         disabled={
                           busy || !tienePesoInicial || pesoActualKg <= 0
@@ -1415,7 +1488,9 @@ export const ModalLoteBalanza = ({
                         onClick={() => void handleConfirmarPesoFinal()}
                         leftSection={<IconCheck size={14} />}
                       >
-                        {tienePesoFinal ? "Actualizar Tara" : "Confirmar Tara"}
+                        {tienePesoFinal
+                          ? `Actualizar ${labelPesoFinal}`
+                          : `Confirmar ${labelPesoFinal}`}
                       </Button>
                     </Stack>
                   </Paper>
@@ -1464,15 +1539,35 @@ export const ModalLoteBalanza = ({
       </ModalEstandar>
 
       <ModalEstandar
+        opened={openClienteModal}
+        close={() => setOpenClienteModal(false)}
+        title="Registrar nuevo cliente"
+        size="lg"
+        zIndex={1200}
+      >
+        <RegistroPlanta
+          onCancel={() => setOpenClienteModal(false)}
+          onSuccess={handleCreatedCliente}
+        />
+      </ModalEstandar>
+
+      <ModalEstandar
         opened={openPuntoOrigenModal}
         close={() => setOpenPuntoOrigenModal(false)}
         title="Registrar punto de origen"
         size="md"
         zIndex={1200}
       >
-        {idProveedor && (
+        {!esOtrosServicios && idProveedor && (
           <RegistroPuntoOrigenForm
             idProveedor={Number(idProveedor)}
+            onCancel={() => setOpenPuntoOrigenModal(false)}
+            onSuccess={handlePuntoOrigenCreado}
+          />
+        )}
+        {esOtrosServicios && idCliente && (
+          <RegistroPuntoOrigenForm
+            idCliente={Number(idCliente)}
             onCancel={() => setOpenPuntoOrigenModal(false)}
             onSuccess={handlePuntoOrigenCreado}
           />

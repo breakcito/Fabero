@@ -51,10 +51,15 @@ export const useRecepcionMineral = (
   const sucursal = useUIStore((state) => state.sucursal_elegida);
   const idSucursal = sucursal?.id_sucursal || null;
 
-  const [sinPesarList, setSinPesarList] = useState<RecepcionMineralResponse[]>([]);
-  const [enProcesoList, setEnProcesoList] = useState<RecepcionMineralResponse[]>([]);
+  const [sinPesarList, setSinPesarList] = useState<RecepcionMineralResponse[]>(
+    [],
+  );
+  const [enProcesoList, setEnProcesoList] = useState<
+    RecepcionMineralResponse[]
+  >([]);
   const [loading, setLoading] = useState(false);
-  const [selectedRecepcion, setSelectedRecepcion] = useState<RecepcionMineralResponse | null>(null);
+  const [selectedRecepcion, setSelectedRecepcion] =
+    useState<RecepcionMineralResponse | null>(null);
 
   // Header global: lotes padre particionados desde Balanza con particiones activas.
   const [lotesPadreParticionados, setLotesPadreParticionados] = useState<
@@ -69,7 +74,9 @@ export const useRecepcionMineral = (
   const [loadingParticionesByLote, setLoadingParticionesByLote] = useState<
     Record<number, boolean>
   >({});
-  const [finalizandoLoteId, setFinalizandoLoteId] = useState<number | null>(null);
+  const [finalizandoLoteId, setFinalizandoLoteId] = useState<number | null>(
+    null,
+  );
 
   // Loading states granulares por fila / campo / accion
   const [validatingField, setValidatingField] = useState<{
@@ -78,18 +85,20 @@ export const useRecepcionMineral = (
   } | null>(null);
   const [deletingLoteId, setDeletingLoteId] = useState<number | null>(null);
   const [creatingLote, setCreatingLote] = useState(false);
-  const [iniciandoProcesoId, setIniciandoProcesoId] = useState<number | null>(null);
+  const [iniciandoProcesoId, setIniciandoProcesoId] = useState<number | null>(
+    null,
+  );
   const [closingProcesoId, setClosingProcesoId] = useState<number | null>(null);
-  const [deletingParticionId, setDeletingParticionId] = useState<number | null>(null);
+  const [deletingParticionId, setDeletingParticionId] = useState<number | null>(
+    null,
+  );
   const [creatingParticionForLote, setCreatingParticionForLote] = useState<
     number | null
   >(null);
 
   const { notifySuccess, notifyError } = useNotify();
 
-  const loadRecepciones = async (
-    options: { showLoading?: boolean } = {},
-  ) => {
+  const loadRecepciones = async (options: { showLoading?: boolean } = {}) => {
     if (!idSucursal) {
       setSinPesarList([]);
       setEnProcesoList([]);
@@ -128,7 +137,10 @@ export const useRecepcionMineral = (
       // Header global: lotes padre particionados con particiones activas.
       try {
         setLoadingLotesPadre(true);
-        const padres = await RecepcionMineralService.get_lotes_padre_particionados(idSucursal);
+        const padres =
+          await RecepcionMineralService.get_lotes_padre_particionados(
+            idSucursal,
+          );
         setLotesPadreParticionados(padres);
         // Limpiar del cache de particiones cualquier lote padre que ya no esté activo/existente
         const activeIds = new Set(padres.map((p) => p.id));
@@ -166,36 +178,40 @@ export const useRecepcionMineral = (
    * mutación que pueda cambiar `particiones_sin_peso_final` o `total_particiones`
    * (crear lote, crear/eliminar/pesar partición, cerrar proceso, finalizar).
    */
-  const refreshLotesPadreParticionados = useCallback(async (): Promise<void> => {
-    if (!idSucursal) {
-      setLotesPadreParticionados([]);
-      return;
-    }
-    setLoadingLotesPadre(true);
-    try {
-      const padres = await RecepcionMineralService.get_lotes_padre_particionados(idSucursal);
-      setLotesPadreParticionados(padres);
-      // Limpiar del cache de particiones cualquier lote padre que ya no esté activo/existente
-      const activeIds = new Set(padres.map((p) => p.id));
-      setParticionesByLote((prev) => {
-        let changed = false;
-        const next: Record<number, RES_ParticionBalanza[]> = {};
-        for (const [idStr, parts] of Object.entries(prev)) {
-          const numId = Number(idStr);
-          if (activeIds.has(numId)) {
-            next[numId] = parts;
-          } else {
-            changed = true;
+  const refreshLotesPadreParticionados =
+    useCallback(async (): Promise<void> => {
+      if (!idSucursal) {
+        setLotesPadreParticionados([]);
+        return;
+      }
+      setLoadingLotesPadre(true);
+      try {
+        const padres =
+          await RecepcionMineralService.get_lotes_padre_particionados(
+            idSucursal,
+          );
+        setLotesPadreParticionados(padres);
+        // Limpiar del cache de particiones cualquier lote padre que ya no esté activo/existente
+        const activeIds = new Set(padres.map((p) => p.id));
+        setParticionesByLote((prev) => {
+          let changed = false;
+          const next: Record<number, RES_ParticionBalanza[]> = {};
+          for (const [idStr, parts] of Object.entries(prev)) {
+            const numId = Number(idStr);
+            if (activeIds.has(numId)) {
+              next[numId] = parts;
+            } else {
+              changed = true;
+            }
           }
-        }
-        return changed ? next : prev;
-      });
-    } catch (e) {
-      console.error("Error al refrescar header de lotes padre", e);
-    } finally {
-      setLoadingLotesPadre(false);
-    }
-  }, [idSucursal]);
+          return changed ? next : prev;
+        });
+      } catch (e) {
+        console.error("Error al refrescar header de lotes padre", e);
+      } finally {
+        setLoadingLotesPadre(false);
+      }
+    }, [idSucursal]);
 
   /**
    * Refresca el cache de particiones de un lote padre. Usado tras crear/eliminar/
@@ -291,7 +307,9 @@ export const useRecepcionMineral = (
       return true;
     } catch (e: unknown) {
       console.error(e);
-      notifyError(extractApiErrorMessage(e, "No se pudo actualizar el tipo de ingreso"));
+      notifyError(
+        extractApiErrorMessage(e, "No se pudo actualizar el tipo de ingreso"),
+      );
       return false;
     } finally {
       setValidatingField(null);
@@ -331,7 +349,9 @@ export const useRecepcionMineral = (
           return {
             ...ru,
             lotes: existe
-              ? lotesActuales.map((l) => (l.id === nuevoLote.id ? nuevoLote : l))
+              ? lotesActuales.map((l) =>
+                  l.id === nuevoLote.id ? nuevoLote : l,
+                )
               : [...lotesActuales, nuevoLote],
           };
         };
@@ -356,15 +376,15 @@ export const useRecepcionMineral = (
     dto: DTO_ActualizarInformacionLote,
   ): Promise<RES_LoteMineral | null> => {
     try {
-      const actualizado = await RecepcionMineralService.actualizar_informacion_lote(
-        loteId,
-        dto,
-      );
+      const actualizado =
+        await RecepcionMineralService.actualizar_informacion_lote(loteId, dto);
       const reemplazar = (ru: RecepcionMineralResponse) => {
         if (ru.id !== recepcionId) return ru;
         return {
           ...ru,
-          lotes: (ru.lotes ?? []).map((l) => (l.id === loteId ? actualizado : l)),
+          lotes: (ru.lotes ?? []).map((l) =>
+            l.id === loteId ? actualizado : l,
+          ),
         };
       };
       setEnProcesoList((prev) => prev.map(reemplazar));
@@ -373,7 +393,9 @@ export const useRecepcionMineral = (
       return actualizado;
     } catch (e: unknown) {
       console.error(e);
-      notifyError(extractApiErrorMessage(e, "No se pudo guardar la información del lote"));
+      notifyError(
+        extractApiErrorMessage(e, "No se pudo guardar la información del lote"),
+      );
       return null;
     }
   };
@@ -396,7 +418,9 @@ export const useRecepcionMineral = (
       return res.particiones.find((p) => p.id === idParticion) ?? null;
     } catch (e: unknown) {
       console.error(e);
-      notifyError(extractApiErrorMessage(e, "No se pudo guardar la información"));
+      notifyError(
+        extractApiErrorMessage(e, "No se pudo guardar la información"),
+      );
       return null;
     }
   };
@@ -404,7 +428,8 @@ export const useRecepcionMineral = (
   const eliminarLote = (recepcionId: number, loteId: number) => {
     mostrarConfirmacion({
       title: "Eliminar Lote",
-      message: "¿Está seguro de que desea eliminar este lote de mineral? Se perderán todos los datos y pesajes asociados.",
+      message:
+        "¿Está seguro de que desea eliminar este lote de mineral? Se perderán todos los datos y pesajes asociados.",
       confirmLabel: "Eliminar",
       cancelLabel: "Cancelar",
       tipo: "peligro",
@@ -421,7 +446,7 @@ export const useRecepcionMineral = (
                 return { ...r, lotes };
               }
               return r;
-            })
+            }),
           );
 
           setParticionesByLote((prev) => {
@@ -433,7 +458,10 @@ export const useRecepcionMineral = (
           if (selectedRecepcion?.id === recepcionId) {
             setSelectedRecepcion((prev) => {
               if (!prev) return null;
-              return { ...prev, lotes: (prev.lotes || []).filter((l) => l.id !== loteId) };
+              return {
+                ...prev,
+                lotes: (prev.lotes || []).filter((l) => l.id !== loteId),
+              };
             });
           }
         } catch (e: unknown) {
@@ -479,7 +507,9 @@ export const useRecepcionMineral = (
     recepcionId: number,
     detalleActualizado: RES_DistribucionDetalleBalanza,
   ) => {
-    const upsertDetalle = (detalles: RES_DistribucionDetalleBalanza[] | undefined) => {
+    const upsertDetalle = (
+      detalles: RES_DistribucionDetalleBalanza[] | undefined,
+    ) => {
       const arr = detalles ?? [];
       const idx = arr.findIndex((d) => d.id === detalleActualizado.id);
       if (idx >= 0) {
@@ -495,7 +525,10 @@ export const useRecepcionMineral = (
     setEnProcesoList((prev) =>
       prev.map((r) =>
         r.id === recepcionId
-          ? { ...r, distribucion_detalles: upsertDetalle(r.distribucion_detalles) }
+          ? {
+              ...r,
+              distribucion_detalles: upsertDetalle(r.distribucion_detalles),
+            }
           : r,
       ),
     );
@@ -503,7 +536,10 @@ export const useRecepcionMineral = (
     if (selectedRecepcion?.id === recepcionId) {
       setSelectedRecepcion((prev) =>
         prev
-          ? { ...prev, distribucion_detalles: upsertDetalle(prev.distribucion_detalles) }
+          ? {
+              ...prev,
+              distribucion_detalles: upsertDetalle(prev.distribucion_detalles),
+            }
           : prev,
       );
     }
@@ -596,7 +632,8 @@ export const useRecepcionMineral = (
                   ...p,
                   ...updated,
                   recepcion_estado_pesaje:
-                    updated.recepcion_estado_pesaje ?? p.recepcion_estado_pesaje,
+                    updated.recepcion_estado_pesaje ??
+                    p.recepcion_estado_pesaje,
                   vehiculo_placa: updated.vehiculo_placa ?? p.vehiculo_placa,
                 };
               }
@@ -634,8 +671,7 @@ export const useRecepcionMineral = (
       if (updated.id_recepcion_unidad !== null && dto) {
         const idProv =
           updated.id_proveedor_minero ?? dto.id_proveedor_minero ?? null;
-        const idPunto =
-          updated.id_punto_origen ?? dto.id_punto_origen ?? null;
+        const idPunto = updated.id_punto_origen ?? dto.id_punto_origen ?? null;
         const numContacto =
           dto.numero_contacto?.trim() ||
           updated.numero_contacto?.trim() ||
@@ -679,9 +715,14 @@ export const useRecepcionMineral = (
     [],
   );
 
-  const registrarPesoInicial = async (recepcionId: number, loteId: number, dto: DTO_PesoInicial) => {
+  const registrarPesoInicial = async (
+    recepcionId: number,
+    loteId: number,
+    dto: DTO_PesoInicial,
+  ) => {
     try {
-      const loteActualizado = await RecepcionMineralService.registrar_peso_inicial(loteId, dto);
+      const loteActualizado =
+        await RecepcionMineralService.registrar_peso_inicial(loteId, dto);
       notifySuccess("Peso inicial registrado correctamente");
 
       setEnProcesoList((prev) =>
@@ -707,9 +748,14 @@ export const useRecepcionMineral = (
     }
   };
 
-  const registrarPesoFinal = async (recepcionId: number, loteId: number, dto: DTO_PesoFinal) => {
+  const registrarPesoFinal = async (
+    recepcionId: number,
+    loteId: number,
+    dto: DTO_PesoFinal,
+  ) => {
     try {
-      const loteActualizado = await RecepcionMineralService.registrar_peso_final(loteId, dto);
+      const loteActualizado =
+        await RecepcionMineralService.registrar_peso_final(loteId, dto);
       notifySuccess("Peso final y neto registrado correctamente");
 
       setEnProcesoList((prev) =>
@@ -752,7 +798,8 @@ export const useRecepcionMineral = (
       const padresAfectados = new Set<number>();
       for (const arr of Object.values(particionesByLote)) {
         for (const p of arr) {
-          if (p.id_recepcion_unidad === id) padresAfectados.add(p.id_lote_mineral);
+          if (p.id_recepcion_unidad === id)
+            padresAfectados.add(p.id_lote_mineral);
         }
       }
       if (padresAfectados.size > 0) {
@@ -765,7 +812,10 @@ export const useRecepcionMineral = (
       }
     } catch (e: unknown) {
       console.error(e);
-      const msg = extractApiErrorMessage(e, "No se pudo cerrar el proceso de balanza");
+      const msg = extractApiErrorMessage(
+        e,
+        "No se pudo cerrar el proceso de balanza",
+      );
       notifyError(msg);
     } finally {
       setClosingProcesoId(null);
@@ -775,6 +825,14 @@ export const useRecepcionMineral = (
   // ─── Acciones de particiones desde Balanza ────────────────────────────────
 
   const crearParticion = async (idLote: number, idRecepcionUnidad: number) => {
+    const unidadDestino = enProcesoList.find((r) => r.id === idRecepcionUnidad);
+    if (unidadDestino && !unidadDestino.tipo_ingreso) {
+      notifyError(
+        "Debe definir el tipo de ingreso del vehículo antes de agregar una partición.",
+      );
+      return null;
+    }
+
     const yaExiste = (particionesByLote[idLote] ?? []).some(
       (p) => p.id_recepcion_unidad === idRecepcionUnidad,
     );
@@ -805,7 +863,8 @@ export const useRecepcionMineral = (
   const eliminarParticion = (idParticion: number, idLotePadre: number) => {
     mostrarConfirmacion({
       title: "Eliminar Partición",
-      message: "¿Está seguro de que desea eliminar esta partición? Se cambiará su estado a Eliminado (baja lógica): la fila se conserva para trazabilidad y los archivos adjuntos y el ticket asociado NO se borran del disco. El cambio quedará registrado en el log de cambios del lote padre.",
+      message:
+        "¿Está seguro de que desea eliminar esta partición? Se cambiará su estado a Eliminado (baja lógica): la fila se conserva para trazabilidad y los archivos adjuntos y el ticket asociado NO se borran del disco. El cambio quedará registrado en el log de cambios del lote padre.",
       confirmLabel: "Eliminar",
       cancelLabel: "Cancelar",
       tipo: "peligro",
@@ -818,7 +877,10 @@ export const useRecepcionMineral = (
           await refreshLotesPadreParticionados();
         } catch (e: unknown) {
           console.error(e);
-          const msg = extractApiErrorMessage(e, "No se pudo eliminar la partición");
+          const msg = extractApiErrorMessage(
+            e,
+            "No se pudo eliminar la partición",
+          );
           notifyError(msg);
         } finally {
           setDeletingParticionId(null);
@@ -847,27 +909,39 @@ export const useRecepcionMineral = (
       return true;
     } catch (e: unknown) {
       console.error(e);
-      const msg = extractApiErrorMessage(e, "No se pudieron actualizar los campos del lote");
+      const msg = extractApiErrorMessage(
+        e,
+        "No se pudieron actualizar los campos del lote",
+      );
       notifyError(msg);
       return false;
     }
   };
 
-  const finalizarParticionLote = (idLotePadre: number, totalParticiones: number) => {
-    console.log("[finalizarParticionLote] CLICK", { idLotePadre, totalParticiones });
+  const finalizarParticionLote = (
+    idLotePadre: number,
+    totalParticiones: number,
+  ) => {
+    console.log("[finalizarParticionLote] CLICK", {
+      idLotePadre,
+      totalParticiones,
+    });
     mostrarConfirmacion({
       title: "Finalizar Lote Particionado",
       message: (
         <>
-          ¿Finalizar el lote padre? Se sumarán los pesos netos de las{" "}
-          <strong className="text-indigo-400">{totalParticiones} partición(es)</strong>{" "}
-          y se asignarán como peso oficial. Esta acción no se puede deshacer.
+          ¿Deseas finalizar el proceso de pesaje? Se sumarán los pesos netos de
+          sus{" "}
+          <strong className="text-indigo-400">{totalParticiones} partes</strong>{" "}
+            . Esta acción no se puede deshacer.
         </>
       ),
       confirmLabel: "Finalizar",
       cancelLabel: "Cancelar",
       onConfirm: async () => {
-        console.log("[finalizarParticionLote] onConfirm START", { idLotePadre });
+        console.log("[finalizarParticionLote] onConfirm START", {
+          idLotePadre,
+        });
         setFinalizandoLoteId(idLotePadre);
         try {
           console.log("[finalizarParticionLote] llamando endpoint...");
@@ -890,7 +964,10 @@ export const useRecepcionMineral = (
           console.log("[finalizarParticionLote] OK completo");
         } catch (e: unknown) {
           console.error("[finalizarParticionLote] ERROR", e);
-          const msg = extractApiErrorMessage(e, "No se pudo finalizar el lote particionado");
+          const msg = extractApiErrorMessage(
+            e,
+            "No se pudo finalizar el lote particionado",
+          );
           notifyError(msg);
         } finally {
           setFinalizandoLoteId(null);
@@ -905,9 +982,13 @@ export const useRecepcionMineral = (
    * `particionesByLote`, haciendo que tanto el card del lote padre como los cards
    * de sus particiones hijas desaparezcan instantáneamente de la vista sin parpadeos.
    */
-  const eliminarLotePadreParticionado = async (idLotePadre: number): Promise<void> => {
+  const eliminarLotePadreParticionado = async (
+    idLotePadre: number,
+  ): Promise<void> => {
     // 1. Limpieza optimista inmediata del estado local:
-    setLotesPadreParticionados((prev) => prev.filter((p) => p.id !== idLotePadre));
+    setLotesPadreParticionados((prev) =>
+      prev.filter((p) => p.id !== idLotePadre),
+    );
     setParticionesByLote((prev) => {
       const next = { ...prev };
       delete next[idLotePadre];
@@ -974,17 +1055,28 @@ export const useRecepcionMineral = (
    */
   const canCloseProcesoRecepcion = useCallback(
     (ru: RecepcionMineralResponse): boolean => {
+      if (!ru.tipo_ingreso) return false;
+
       const lotesRegulares = ru.lotes ?? [];
       const tieneLotesRegulares = lotesRegulares.length > 0;
       const particionesDeUnidad = Object.values(particionesByLote)
         .flat()
         .filter((p) => p.id_recepcion_unidad === ru.id);
 
-      const tieneContenido = tieneLotesRegulares || particionesDeUnidad.length > 0;
+      const tieneContenido =
+        tieneLotesRegulares || particionesDeUnidad.length > 0;
       if (!tieneContenido) return false;
 
-      if (lotesRegulares.some((l) => l.peso_final === null || l.peso_final <= 0)) return false;
-      if (particionesDeUnidad.some((p) => p.peso_final === null || p.peso_final <= 0)) return false;
+      if (
+        lotesRegulares.some((l) => l.peso_final === null || l.peso_final <= 0)
+      )
+        return false;
+      if (
+        particionesDeUnidad.some(
+          (p) => p.peso_final === null || p.peso_final <= 0,
+        )
+      )
+        return false;
 
       return true;
     },
@@ -1021,9 +1113,12 @@ export const useRecepcionMineral = (
           ok: false,
           motivo: "El lote ya fue finalizado.",
           requisitos: [
-            { nombre: "Todas las particiones pesadas", cumplido: true },
             { nombre: "Al menos 2 particiones activas", cumplido: true },
-            { nombre: "Las unidades anfitrionas en estado Pesado", cumplido: true },
+            { nombre: "Todas las particiones pesadas", cumplido: true },
+            {
+              nombre: "Las unidades anfitrionas pesadas por completo",
+              cumplido: true,
+            },
           ],
         };
       }
@@ -1034,17 +1129,18 @@ export const useRecepcionMineral = (
       const particiones = particionesByLote[padre.id] ?? [];
       const cargando = particiones.length !== total;
       const cumplioPeso =
-        !cargando && particiones.every((p) => p.peso_final !== null && p.peso_final > 0);
+        !cargando &&
+        particiones.every((p) => p.peso_final !== null && p.peso_final > 0);
       const cumplioPesado =
         !cargando &&
         particiones.length > 0 &&
         particiones.every((p) => p.recepcion_estado_pesaje === "Pesado");
 
       const requisitos: RequisitoFinalizar[] = [
-        { nombre: "Todas las particiones pesadas", cumplido: cumplioPeso },
         { nombre: "Al menos 2 particiones activas", cumplido: cumplio2 },
+        { nombre: "Todas las particiones pesadas", cumplido: cumplioPeso },
         {
-          nombre: "Las unidades anfitrionas en estado Pesado",
+          nombre: "Las unidades anfitrionas pesadas por completo",
           cumplido: cumplioPesado,
         },
       ];

@@ -37,6 +37,8 @@ import { useLotesPendientes } from "../hooks/useLotesPendientes";
 import { normalizeParticion } from "../hooks/useParticionesLote";
 import { ParticionesExpandible } from "./components/ParticionesExpandible";
 import { EdicionLoteModal } from "./components/EdicionLoteModal";
+import { CapacidadVehiculoModal } from "./components/CapacidadVehiculoModal";
+import { CrearParticionModal } from "./components/CrearParticionModal";
 import { CambiarCorrelativoTicketModal } from "./components/CambiarCorrelativoTicketModal";
 import { formatTn, formatDateTime } from "./utils/format-units";
 import {
@@ -51,7 +53,6 @@ import { TicketBalanzaPdf } from "../../../presentation/utils/ticket-balanza-pdf
 import { useUIStore } from "../../../stores/ui.store";
 import { RefreshButton } from "../../../presentation/utils/refresh-button";
 import { LimpiarFiltrosButton } from "../../../presentation/utils/limpiar-filtros-button";
-import { mostrarConfirmacion } from "../../../presentation/utils/modal-confirmacion";
 
 type Row = RES_LotePendiente;
 
@@ -82,6 +83,10 @@ export const ValidacionDistribucionPage = () => {
   const [loteEditando, setLoteEditando] = useState<RES_LotePendiente | null>(
     null,
   );
+  const [capacidadModalLote, setCapacidadModalLote] =
+    useState<RES_LotePendiente | null>(null);
+  const [crearParticionLote, setCrearParticionLote] =
+    useState<RES_LotePendiente | null>(null);
   const [ticketModalLote, setTicketModalLote] =
     useState<RES_LotePendiente | null>(null);
 
@@ -375,37 +380,36 @@ export const ValidacionDistribucionPage = () => {
   // sincroniza el cache global y dispara auto-expand. Si el backend es la
   // primera vez (count==0), crea 2 particiones (A con copia ficticia de la
   // recepción original + B vacía con recepción ficticia nueva).
-  const handleCrearParticion = async (idLote: number) => {
+  const handleCrearParticion = async (
+    idLote: number,
+    payloadExtra?: DTO_CrearParticion,
+  ): Promise<boolean> => {
     setCreatingParticionId(idLote);
     setExpandedLoteId(idLote);
     try {
-      // Defensa explicita: una partición pertenece al mismo lote que su padre,
-      // por lo tanto hereda la sucursal activa del operador. Esto evita que la
-      // recepcion_unidad ficticia quede con id_sucursal = NULL cuando el backend
-      // recibe un payload vacio.
       const idSucursal =
         useUIStore.getState().sucursal_elegida?.id_sucursal ?? null;
-      const payload: DTO_CrearParticion =
-        idSucursal !== null ? { recepcion: { id_sucursal: idSucursal } } : {};
+      const payload: DTO_CrearParticion = {
+        ...payloadExtra,
+        recepcion: {
+          ...payloadExtra?.recepcion,
+          ...(idSucursal !== null ? { id_sucursal: idSucursal } : {}),
+        },
+      };
       const creadas = await ValidacionDistribucionService.crearParticion(
         idLote,
         payload,
       );
       if (creadas.length === 0) {
         notifyError("No se pudo crear la partición.");
-        return;
+        return false;
       }
-      // Optimistic: append inmediato al cache del store. El hook
-      // useParticionesLote re-renderiza al toque via la suscripcion
-      // cacheStore((s) => s.byLote[idLote]).
       const cacheState = useParticionesLoteStore.getState();
       const cached = cacheState.getCached(idLote);
       const existentes = cached?.data ?? [];
       const normalizadas = creadas.map(normalizeParticion);
       cacheState.setParticiones(idLote, [...existentes, ...normalizadas]);
 
-      // Background: refetch silencioso para que ticket_balanza + recepcion
-      // queden consistentes (no se renderiza nada extra, solo pisa el cache).
       void cacheState.fetchParticiones(idLote, async (id) => {
         const raw = await ValidacionDistribucionService.getParticiones(id);
         return raw.map(normalizeParticion);
@@ -417,8 +421,10 @@ export const ValidacionDistribucionPage = () => {
           ? `${creadas.length} particiones creadas correctamente.`
           : "Partición creada correctamente.",
       );
+      return true;
     } catch {
       notifyError("No se pudo crear la partición.");
+      return false;
     } finally {
       setCreatingParticionId(null);
     }
@@ -644,23 +650,29 @@ export const ValidacionDistribucionPage = () => {
               textAlign: "center",
               width: 140,
               render: (r: Row) => (
-                <Stack gap={8}>
-                  <Group gap={4} justify="center" wrap="nowrap">
-                    <Text size="xs" fw={600} component="span">
-                      1ra:
-                    </Text>
-                    <Badge size="sm" variant="filled">
-                      {r.vehiculo_placa || "-"}
-                    </Badge>
-                  </Group>
-                  <Group gap={4} justify="center" wrap="nowrap">
-                    <Text size="xs" fw={500} component="span">
-                      2da:
-                    </Text>
-                    <Badge size="sm" variant="light" c={"lime"}>
-                      {r.vehiculo_carreta_placa || "-"}
-                    </Badge>
-                  </Group>
+                <Stack gap={6} align="center">
+                  {r.particionado_desde_balanza ? (
+                    <>-</>
+                  ) : (
+                    <>
+                      <Badge size="sm" variant="filled">
+                        {r.vehiculo_placa || "-"}
+                      </Badge>
+                      <Text size="11px" c={"gray"}>
+                        {r.vehiculo_carreta_placa || "-"}
+                      </Text>
+                      {Boolean(r.tiene_particion) && (
+                        <Badge
+                          size="xs"
+                          variant="light"
+                          color="orange"
+                          className="italic font-bold"
+                        >
+                          Particionado
+                        </Badge>
+                      )}
+                    </>
+                  )}
                 </Stack>
               ),
             },
@@ -669,17 +681,78 @@ export const ValidacionDistribucionPage = () => {
               accessor: "punto_origen_direccion",
               title: "Punto de origen",
               textAlign: "left",
-              width: 230,
+              width: 180,
               render: (r: Row) => (
-                <Text size="xs">{r.punto_origen_direccion || "-"}</Text>
+                <Text size="xs">
+                  {r.punto_origen_direccion?.toUpperCase() || "-"}
+                </Text>
               ),
+            },
+            {
+              accessor: "guia_remitente",
+              title: "Guías",
+              textAlign: "center",
+              width: 170,
+              render: (r: Row) => {
+                if (
+                  r.particionado_desde_balanza ||
+                  Boolean(r.tiene_particion)
+                ) {
+                  return (
+                    <Badge size="sm" variant="light" color="cyan">
+                      Ver particiones
+                    </Badge>
+                  );
+                }
+
+                if (!r.guia_remitente && !r.guia_transportista) {
+                  return (
+                    <Text size="xs" c="dimmed" fs="italic">
+                      Sin guías
+                    </Text>
+                  );
+                }
+
+                return (
+                  <Stack gap={6} align="center">
+                    <Group gap={4} wrap="nowrap" justify="center">
+                      <Text size="xs" component="span">
+                        GR:
+                      </Text>
+                      <Badge size="sm" variant="light" color="blue">
+                        {r.guia_remitente || "—"}
+                      </Badge>
+                    </Group>
+                    <Group gap={4} wrap="nowrap" justify="center">
+                      <Text size="xs" component="span">
+                        GT:
+                      </Text>
+                      <Badge size="sm" variant="light" color="violet">
+                        {r.guia_transportista || "—"}
+                      </Badge>
+                    </Group>
+                  </Stack>
+                );
+              },
             },
             {
               accessor: "vehiculo_capacidad",
               title: "Capacidad",
-              width: 150,
+              width: 170,
               textAlign: "center",
               render: (r: Row) => {
+                if (r.particionado_desde_balanza) {
+                  return (
+                    <Text size="xs" c="dimmed">
+                      —
+                    </Text>
+                  );
+                }
+
+                const bloqueadoVal =
+                  r.esta_valorizado === true ||
+                  r.tiene_valorizacion_viva === true;
+                const puedeEditarCap = r.id_vehiculo != null && !bloqueadoVal;
                 const hasCapacity =
                   r.vehiculo_capacidad != null && r.vehiculo_capacidad > 0;
                 const showExcedente =
@@ -687,57 +760,69 @@ export const ValidacionDistribucionPage = () => {
 
                 if (!hasCapacity) {
                   return (
-                    <span className="text-xs  text-zinc-400 font-medium italic">
-                      Sin capacidad registrada
-                    </span>
+                    <Group gap={4} justify="center" wrap="nowrap">
+                      <Text size="xs" c="dimmed" fs="italic">
+                        Sin capacidad registrada
+                      </Text>
+                      <Tooltip
+                        label={
+                          puedeEditarCap
+                            ? "Registrar capacidad del vehículo"
+                            : "No se puede editar la capacidad"
+                        }
+                        withArrow
+                      >
+                        <ActionIcon
+                          variant="subtle"
+                          color="yellow"
+                          size="sm"
+                          disabled={!puedeEditarCap}
+                          onClick={() => setCapacidadModalLote(r)}
+                          aria-label="Registrar capacidad"
+                        >
+                          <IconPencil size={14} />
+                        </ActionIcon>
+                      </Tooltip>
+                    </Group>
                   );
                 }
 
                 return (
-                  <div className="flex flex-col items-center">
-                    <span className="text-sm">
-                      {formatTn(r.vehiculo_capacidad)}
-                    </span>
+                  <Stack gap={2} align="center">
+                    <Group gap={4} justify="center" wrap="nowrap">
+                      <Text size="sm">{formatTn(r.vehiculo_capacidad)}</Text>
+                      <Tooltip
+                        label={
+                          puedeEditarCap
+                            ? "Editar capacidad del vehículo"
+                            : "No se puede editar la capacidad"
+                        }
+                        withArrow
+                      >
+                        <ActionIcon
+                          variant="subtle"
+                          color="indigo"
+                          size="sm"
+                          disabled={!puedeEditarCap}
+                          onClick={() => setCapacidadModalLote(r)}
+                          aria-label="Editar capacidad"
+                        >
+                          <IconPencil size={14} />
+                        </ActionIcon>
+                      </Tooltip>
+                    </Group>
                     {showExcedente && (
-                      <span className="text-xs text-red-400 mt-0.5">
+                      <Text size="xs" c="red.4">
                         +{formatTn(r.excedente)} excedente
-                      </span>
+                      </Text>
                     )}
-                  </div>
+                  </Stack>
                 );
               },
             },
             {
               accessor: "lote_correlativo",
               title: "Lote",
-              width: 120,
-              textAlign: "center",
-              render: (r: Row) => {
-                const bloqueadoVal =
-                  r.esta_valorizado === true ||
-                  r.tiene_valorizacion_viva === true;
-                return (
-                  <Group gap={4} wrap="nowrap" justify="center" align="center">
-                    <Badge size="sm" color="lime" variant="outline">{r.lote_correlativo}</Badge>
-                    {bloqueadoVal && (
-                      <Tooltip
-                        label={
-                          r.esta_valorizado
-                            ? "Lote valorizado: edición y reordenamiento bloqueados"
-                            : "Lote con valorización viva (Propuesta/Aprobado): edición bloqueada"
-                        }
-                        withArrow
-                      >
-                        <IconLock size={13} className="text-yellow-400" />
-                      </Tooltip>
-                    )}
-                  </Group>
-                );
-              },
-            },
-            {
-              accessor: "ticket_correlativo",
-              title: "Ticket",
               width: 150,
               textAlign: "center",
               render: (r: Row) => {
@@ -745,47 +830,75 @@ export const ValidacionDistribucionPage = () => {
                   r.esta_valorizado === true ||
                   r.tiene_valorizacion_viva === true;
                 return (
-                  <Group gap={8} justify="center" align="center">
-                    <Text size="xs" fw={700}>
-                      {r.ticket_correlativo ?? "—"}
-                    </Text>
-                    {r.ticket_correlativo && (
-                      <>
-                        <Tooltip label="Imprimir ticket de balanza" withArrow>
-                          <ActionIcon
-                            variant="subtle"
-                            color="teal"
-                            size="sm"
-                            loading={printingLoteId === r.id_lote_mineral}
-                            onClick={() =>
-                              void handlePrintTicketLote(r.id_lote_mineral)
-                            }
-                          >
-                            <IconPrinter size={16} />
-                          </ActionIcon>
-                        </Tooltip>
+                  <Stack gap={1}>
+                    <Group
+                      gap={4}
+                      wrap="nowrap"
+                      justify="center"
+                      align="center"
+                    >
+                      <Badge
+                        size="sm"
+                        color={r.tiene_particion ? "cyan" : "lime"}
+                        variant="outline"
+                      >
+                        {r.lote_correlativo}
+                      </Badge>
+                      {bloqueadoVal && (
                         <Tooltip
                           label={
-                            bloqueadoVal
-                              ? "Lote valorizado o con propuesta: no se puede cambiar el correlativo"
-                              : "Cambiar correlativo de ticket"
+                            r.esta_valorizado
+                              ? "Lote valorizado: edición y reordenamiento bloqueados"
+                              : "Lote con valorización viva (Propuesta/Aprobado): edición bloqueada"
                           }
                           withArrow
                         >
-                          <ActionIcon
-                            variant="subtle"
-                            color="red"
-                            size="sm"
-                            disabled={bloqueadoVal}
-                            onClick={() => setTicketModalLote(r)}
-                            aria-label="Cambiar código de ticket"
-                          >
-                            <IconArrowsSort size={13} />
-                          </ActionIcon>
+                          <IconLock size={13} className="text-yellow-400" />
                         </Tooltip>
-                      </>
+                      )}
+                    </Group>
+                    <Text size="xs" fw={700} mt={5}>
+                      {r.ticket_correlativo ?? "—"}
+                    </Text>
+                    {r.ticket_correlativo && (
+                      <Group gap={8} justify="center" align="center">
+                        <>
+                          <Tooltip label="Imprimir ticket de balanza" withArrow>
+                            <ActionIcon
+                              variant="subtle"
+                              color="teal"
+                              size="sm"
+                              loading={printingLoteId === r.id_lote_mineral}
+                              onClick={() =>
+                                void handlePrintTicketLote(r.id_lote_mineral)
+                              }
+                            >
+                              <IconPrinter size={16} />
+                            </ActionIcon>
+                          </Tooltip>
+                          <Tooltip
+                            label={
+                              bloqueadoVal
+                                ? "Lote valorizado o con propuesta: no se puede cambiar el correlativo"
+                                : "Cambiar correlativo de ticket"
+                            }
+                            withArrow
+                          >
+                            <ActionIcon
+                              variant="subtle"
+                              color="red"
+                              size="sm"
+                              disabled={bloqueadoVal}
+                              onClick={() => setTicketModalLote(r)}
+                              aria-label="Cambiar código de ticket"
+                            >
+                              <IconArrowsSort size={16} />
+                            </ActionIcon>
+                          </Tooltip>
+                        </>
+                      </Group>
                     )}
-                  </Group>
+                  </Stack>
                 );
               },
             },
@@ -938,23 +1051,7 @@ export const ValidacionDistribucionPage = () => {
                           disabled={
                             r.lote_esta_validado === true || bloqueadoVal
                           }
-                          onClick={() =>
-                            mostrarConfirmacion({
-                              title: "Crear nueva partición",
-                              message: (
-                                <>
-                                  ¿Está seguro de crear una nueva partición para
-                                  el lote <strong>{r.lote_correlativo}</strong>?
-                                  Esta acción no se puede deshacer.
-                                </>
-                              ),
-                              confirmLabel: "Sí, crear",
-                              cancelLabel: "Cancelar",
-                              tipo: "info",
-                              onConfirm: () =>
-                                handleCrearParticion(r.id_lote_mineral),
-                            })
-                          }
+                          onClick={() => setCrearParticionLote(r)}
                         >
                           Particionar
                         </Menu.Item>
@@ -1028,6 +1125,51 @@ export const ValidacionDistribucionPage = () => {
           lote={loteEditando}
           onSaved={(actualizado) => {
             updateRecord(actualizado.id_lote_mineral, actualizado);
+          }}
+        />
+      )}
+
+      {capacidadModalLote && capacidadModalLote.id_vehiculo != null && (
+        <CapacidadVehiculoModal
+          opened
+          onClose={() => setCapacidadModalLote(null)}
+          idVehiculo={capacidadModalLote.id_vehiculo}
+          capacidadInicial={capacidadModalLote.vehiculo_capacidad ?? null}
+          placa={capacidadModalLote.vehiculo_placa}
+          onUpdated={(nuevaCapacidad) => {
+            const idVeh = capacidadModalLote.id_vehiculo;
+            const store = useParticionesLoteStore.getState();
+            for (const row of records) {
+              if (row.id_vehiculo === idVeh) {
+                updateRecord(row.id_lote_mineral, {
+                  vehiculo_capacidad: nuevaCapacidad,
+                  excedente: row.lote_peso_neto - nuevaCapacidad,
+                });
+              }
+              if (row.tiene_particion) {
+                store.markStale(row.id_lote_mineral);
+              }
+            }
+          }}
+        />
+      )}
+
+      {crearParticionLote && (
+        <CrearParticionModal
+          opened
+          onClose={() => setCrearParticionLote(null)}
+          lote={crearParticionLote}
+          submitting={
+            creatingParticionId === crearParticionLote.id_lote_mineral
+          }
+          onConfirm={async (payload) => {
+            const ok = await handleCrearParticion(
+              crearParticionLote.id_lote_mineral,
+              payload,
+            );
+            if (ok) {
+              setCrearParticionLote(null);
+            }
           }}
         />
       )}
