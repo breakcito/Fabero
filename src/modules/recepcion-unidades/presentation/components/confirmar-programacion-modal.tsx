@@ -621,10 +621,10 @@ export const ConfirmarProgramacionModal = ({
 
   const bloqueGuiaDirectaCompacta =
     guiasProgramacion.length === 0 &&
+    ctrl.emisorCarga !== null &&
     (!hayProgramacion ||
       !ctrl.lockedEmisorCarga ||
-      ctrl.emisorCarga === "Empresa" ||
-      ctrl.emisorCarga === null) ? (
+      ctrl.emisorCarga === "Empresa") ? (
       <div className="space-y-2.5 rounded-lg border border-zinc-800 bg-zinc-900/30 p-3">
         <div className="flex items-center gap-2">
           <IconFileText className="h-4 w-4 text-indigo-400" />
@@ -686,13 +686,14 @@ export const ConfirmarProgramacionModal = ({
       {!ctrl.lockedEmisorCarga ? (
         <div className="space-y-2">
           <Text size="sm" fw={600} mb={2}>
-            ¿De quién es la carga?
+            Entidad a Cargo
           </Text>
           <SegmentedControl
             size="sm"
             radius="lg"
             fullWidth
             data={[
+              { value: "", label: "Ninguno" },
               { value: "Proveedor", label: "Proveedores" },
               { value: "Cliente", label: "Clientes" },
               { value: "Empresa", label: "Empresa" },
@@ -724,7 +725,9 @@ export const ConfirmarProgramacionModal = ({
               searchable
               clearable
               hidePickedOptions
-              disabled={ctrl.loadingCatalogos || confirmando || ctrl.lockedProveedores}
+              disabled={
+                ctrl.loadingCatalogos || confirmando || ctrl.lockedProveedores
+              }
               rightSection={
                 ctrl.loadingCatalogos ? <Loader size={16} /> : undefined
               }
@@ -770,7 +773,9 @@ export const ConfirmarProgramacionModal = ({
               searchable
               clearable
               hidePickedOptions
-              disabled={ctrl.loadingCatalogos || confirmando || ctrl.lockedClientes}
+              disabled={
+                ctrl.loadingCatalogos || confirmando || ctrl.lockedClientes
+              }
               rightSection={
                 ctrl.loadingCatalogos ? <Loader size={16} /> : undefined
               }
@@ -800,152 +805,156 @@ export const ConfirmarProgramacionModal = ({
         </div>
       ) : null}
 
-      {guiasProgramacion.length === 0 ? (
-        bloqueGuiaDirectaCompacta ?? (
-          <p className="py-4 text-center text-sm italic text-zinc-500">
-            Cada entidad aporta su propia guía de remisión y de transporte.
-          </p>
-        )
-      ) : (
-        guiasProgramacion.map((guia, indice) => {
-          const clave = claveGuiaEntidad(guia);
-          const remitenteBloqueado = ctrl.guiaBloqueadaDe(
-            clave,
-            "guia_remitente",
-          );
-          const transportistaBloqueado = ctrl.guiaBloqueadaDe(
-            clave,
-            "guia_transportista",
-          );
+      {guiasProgramacion.length === 0
+        ? (bloqueGuiaDirectaCompacta ?? (
+            <p className="py-4 text-center text-sm italic text-zinc-500">
+              {ctrl.emisorCarga === null
+                ? "La unidad se registrará sin guías."
+                : "Cada entidad aporta su propia guía de remisión y de transporte."}
+            </p>
+          ))
+        : guiasProgramacion.map((guia, indice) => {
+            const clave = claveGuiaEntidad(guia);
+            const remitenteBloqueado = ctrl.guiaBloqueadaDe(
+              clave,
+              "guia_remitente",
+            );
+            const transportistaBloqueado = ctrl.guiaBloqueadaDe(
+              clave,
+              "guia_transportista",
+            );
 
-          const archivoRemitente = ctrl.guiasArchivos[clave]?.guia_remitente;
-          const archivoTransportista =
-            ctrl.guiasArchivos[clave]?.guia_transportista;
-          const archivoRemitenteBloqueado = ctrl.guiaArchivoBloqueadoDe(
-            clave,
-            "guia_remitente_archivo",
-          );
-          const archivoTransportistaBloqueado = ctrl.guiaArchivoBloqueadoDe(
-            clave,
-            "guia_transportista_archivo",
-          );
+            const archivoRemitente = ctrl.guiasArchivos[clave]?.guia_remitente;
+            const archivoTransportista =
+              ctrl.guiasArchivos[clave]?.guia_transportista;
+            const archivoRemitenteBloqueado = ctrl.guiaArchivoBloqueadoDe(
+              clave,
+              "guia_remitente_archivo",
+            );
+            const archivoTransportistaBloqueado = ctrl.guiaArchivoBloqueadoDe(
+              clave,
+              "guia_transportista_archivo",
+            );
 
-          const etiquetaEmisor =
-            guia.emisor === "Cliente" || (guia.id_cliente_emisor ?? 0) > 0
-              ? `Cliente ${indice + 1}`
-              : guia.emisor === "Empresa"
-                ? "Empresa"
-                : `Proveedor ${indice + 1}`;
-          const colorEmisor =
-            guia.emisor === "Cliente" || (guia.id_cliente_emisor ?? 0) > 0
-              ? "ambar"
-              : guia.emisor === "Empresa"
-                ? "verde"
-                : "indigo";
+            const etiquetaEmisor =
+              guia.emisor === "Cliente" || (guia.id_cliente_emisor ?? 0) > 0
+                ? `Cliente ${indice + 1}`
+                : guia.emisor === "Empresa"
+                  ? "Empresa"
+                  : `Proveedor ${indice + 1}`;
+            const colorEmisor =
+              guia.emisor === "Cliente" || (guia.id_cliente_emisor ?? 0) > 0
+                ? "ambar"
+                : guia.emisor === "Empresa"
+                  ? "verde"
+                  : "indigo";
 
-          return (
-            <div
-              key={clave}
-              className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-900/30 p-3"
-            >
-              <div className="flex items-center gap-2">
-                <IconFileText className="h-4 w-4 text-indigo-400" />
-                <p className="text-sm font-bold text-zinc-100">
-                  {nombreEntidadGuia(guia)}
-                </p>
-                <Insignia color={colorEmisor}>{etiquetaEmisor}</Insignia>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <CampoTexto
-                  label="Guía Remitente"
-                  placeholder="Ej. 001-123456"
-                  value={guia.guia_remitente}
-                  onChange={(e) =>
-                    ctrl.setGuiaConfirmacion(
-                      clave,
-                      "guia_remitente",
-                      e.currentTarget.value,
-                    )
-                  }
-                  readOnly={remitenteBloqueado}
-                  disabled={confirmando || remitenteBloqueado}
-                />
-                <CampoTexto
-                  label="Guía Transportista (opcional)"
-                  placeholder="Ej. 001-123456"
-                  value={guia.guia_transportista}
-                  onChange={(e) =>
-                    ctrl.setGuiaConfirmacion(
-                      clave,
-                      "guia_transportista",
-                      e.currentTarget.value,
-                    )
-                  }
-                  readOnly={transportistaBloqueado}
-                  disabled={confirmando || transportistaBloqueado}
-                />
-
-                <div className="space-y-1.5">
-                  <p className="text-sm font-semibold text-zinc-400">
-                    Archivo Guía Remitente
+            return (
+              <div
+                key={clave}
+                className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-900/30 p-3"
+              >
+                <div className="flex items-center gap-2">
+                  <IconFileText className="h-4 w-4 text-indigo-400" />
+                  <p className="text-sm font-bold text-zinc-100">
+                    {nombreEntidadGuia(guia)}
                   </p>
-                  <SelectorArchivo
-                    label="Sin archivo"
-                    accept="application/pdf,image/*"
-                    archivo={archivoRemitente ?? null}
-                    archivoExistente={
-                      archivoRemitente ? null : guia.guia_remitente_archivo
-                    }
-                    onQuitarExistente={
-                      archivoRemitenteBloqueado
-                        ? undefined
-                        : () =>
-                            ctrl.quitarArchivoGuia(
-                              clave,
-                              "guia_remitente_archivo",
-                            )
-                    }
-                    disabled={confirmando || archivoRemitenteBloqueado}
-                    onChange={(archivo) =>
-                      ctrl.setGuiaArchivo(clave, "guia_remitente", archivo)
-                    }
-                  />
+                  <Insignia color={colorEmisor}>{etiquetaEmisor}</Insignia>
                 </div>
 
-                <div className="space-y-1.5">
-                  <p className="text-sm font-semibold text-zinc-400">
-                    Archivo Guía Transportista
-                  </p>
-                  <SelectorArchivo
-                    label="Sin archivo"
-                    accept="application/pdf,image/*"
-                    archivo={archivoTransportista ?? null}
-                    archivoExistente={
-                      archivoTransportista
-                        ? null
-                        : guia.guia_transportista_archivo
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <CampoTexto
+                    label="Guía Remitente"
+                    placeholder="Ej. 001-123456"
+                    value={guia.guia_remitente}
+                    onChange={(e) =>
+                      ctrl.setGuiaConfirmacion(
+                        clave,
+                        "guia_remitente",
+                        e.currentTarget.value,
+                      )
                     }
-                    onQuitarExistente={
-                      archivoTransportistaBloqueado
-                        ? undefined
-                        : () =>
-                            ctrl.quitarArchivoGuia(
-                              clave,
-                              "guia_transportista_archivo",
-                            )
-                    }
-                    disabled={confirmando || archivoTransportistaBloqueado}
-                    onChange={(archivo) =>
-                      ctrl.setGuiaArchivo(clave, "guia_transportista", archivo)
-                    }
+                    readOnly={remitenteBloqueado}
+                    disabled={confirmando || remitenteBloqueado}
                   />
+                  <CampoTexto
+                    label="Guía Transportista (opcional)"
+                    placeholder="Ej. 001-123456"
+                    value={guia.guia_transportista}
+                    onChange={(e) =>
+                      ctrl.setGuiaConfirmacion(
+                        clave,
+                        "guia_transportista",
+                        e.currentTarget.value,
+                      )
+                    }
+                    readOnly={transportistaBloqueado}
+                    disabled={confirmando || transportistaBloqueado}
+                  />
+
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-semibold text-zinc-400">
+                      Archivo Guía Remitente
+                    </p>
+                    <SelectorArchivo
+                      label="Sin archivo"
+                      accept="application/pdf,image/*"
+                      archivo={archivoRemitente ?? null}
+                      archivoExistente={
+                        archivoRemitente ? null : guia.guia_remitente_archivo
+                      }
+                      onQuitarExistente={
+                        archivoRemitenteBloqueado
+                          ? undefined
+                          : () =>
+                              ctrl.quitarArchivoGuia(
+                                clave,
+                                "guia_remitente_archivo",
+                              )
+                      }
+                      disabled={confirmando || archivoRemitenteBloqueado}
+                      onChange={(archivo) =>
+                        ctrl.setGuiaArchivo(clave, "guia_remitente", archivo)
+                      }
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-semibold text-zinc-400">
+                      Archivo Guía Transportista
+                    </p>
+                    <SelectorArchivo
+                      label="Sin archivo"
+                      accept="application/pdf,image/*"
+                      archivo={archivoTransportista ?? null}
+                      archivoExistente={
+                        archivoTransportista
+                          ? null
+                          : guia.guia_transportista_archivo
+                      }
+                      onQuitarExistente={
+                        archivoTransportistaBloqueado
+                          ? undefined
+                          : () =>
+                              ctrl.quitarArchivoGuia(
+                                clave,
+                                "guia_transportista_archivo",
+                              )
+                      }
+                      disabled={confirmando || archivoTransportistaBloqueado}
+                      onChange={(archivo) =>
+                        ctrl.setGuiaArchivo(
+                          clave,
+                          "guia_transportista",
+                          archivo,
+                        )
+                      }
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })
-      )}
+            );
+          })}
     </div>
   );
 
@@ -1489,7 +1498,7 @@ export const ConfirmarProgramacionModal = ({
         className="px-6"
       >
         <IconCheck size={16} />
-        {programacion ? "Confirmar Programación" : "Registrar Recepción"}
+        {programacion ? "Confirmar Ingreso" : "Registrar Ingreso"}
       </Boton>
     </div>
   );
@@ -1500,8 +1509,8 @@ export const ConfirmarProgramacionModal = ({
       onClose={onClose}
       title={
         programacion
-          ? "Confirmar Programación"
-          : "Registrar Recepción de Unidad"
+          ? "Confirmar Ingreso"
+          : "Registrar Ingreso"
       }
       ancho="xl"
       validateClose

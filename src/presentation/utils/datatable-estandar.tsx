@@ -13,11 +13,18 @@ import { v4 as uuidv4 } from "uuid";
 type FlexibleColumn = Omit<DataTableColumn<any>, "accessor"> & {
   accessor?: string;
 };
-type FlexibleGroup = Omit<DataTableColumnGroup<any>, "id"> & { id?: string };
+type FlexibleGroup = Omit<
+  DataTableColumnGroup<any>,
+  "id" | "columns" | "groups"
+> & {
+  id?: string;
+  columns?: FlexibleColumn[];
+  groups?: FlexibleGroup[];
+};
 
 interface DataTableEstandarProps {
   idAccessor?: string;
-  columns: FlexibleColumn[];
+  columns?: FlexibleColumn[];
   records: any[];
   initialPageSize?: number;
   loading: boolean;
@@ -80,7 +87,7 @@ export const DataTableEstandar = ({
   // puede mapear el record sin accessor y la celda quedaría vacía.
   const columnsWithAccessors = useMemo(
     () =>
-      columns.map((col) =>
+      (columns ?? []).map((col) =>
         col.accessor ? col : { ...col, accessor: `c-${uuidv4()}` },
       ),
     [columns],
@@ -108,13 +115,29 @@ export const DataTableEstandar = ({
     [columnsWithAccessors, page, pageSize],
   );
 
-  // Asigna id UUID a grupos (recursivo) que no lo tengan, estable por referencia.
-  // El id solo se usa como React key del <th>, así que un UUID es válido.
-  const enhancedGroups = useMemo(() => {
+  // Asigna id UUID a grupos y accessor UUID a columnas anidadas (recursivo),
+  // estable por referencia de columnGroups para que no se regeneren al paginar.
+  const groupsWithIds = useMemo(() => {
     if (!columnGroups || columnGroups.length === 0) return undefined;
-    const enhance = (g: FlexibleGroup): DataTableColumnGroup<any> => ({
+    const assignIds = (g: FlexibleGroup): DataTableColumnGroup<any> => ({
       ...g,
       id: g.id ?? `g-${uuidv4()}`,
+      columns: g.columns?.map((col) =>
+        col.accessor ? col : { ...col, accessor: `c-${uuidv4()}` },
+      ) as DataTableColumn<any>[] | undefined,
+      groups: g.groups?.map(assignIds),
+    });
+    return columnGroups.map(assignIds);
+  }, [columnGroups]);
+
+  // Envuelve el título del grupo y aplica el render del `#` automático a
+  // columnas anidadas con accessor "index".
+  const enhancedGroups = useMemo(() => {
+    if (!groupsWithIds) return undefined;
+    const enhance = (
+      g: DataTableColumnGroup<any>,
+    ): DataTableColumnGroup<any> => ({
+      ...g,
       title: (
         <div className="flex items-center justify-center gap-2 px-2 py-1">
           <span className="text-xs font-bold uppercase tracking-wider text-zinc-100">
@@ -122,18 +145,33 @@ export const DataTableEstandar = ({
           </span>
         </div>
       ),
+      columns: g.columns?.map((col) => {
+        if (col.accessor === "index") {
+          return {
+            ...col,
+            render: (_record: any, index: number) => {
+              const absoluteIndex = (page - 1) * pageSize + index + 1;
+              return col.render
+                ? col.render(_record, absoluteIndex - 1)
+                : absoluteIndex;
+            },
+          };
+        }
+        return col;
+      }),
       groups: g.groups?.map(enhance),
     });
-    return columnGroups.map(enhance) as DataTableColumnGroup<any>[];
-  }, [columnGroups]);
+    return groupsWithIds.map(enhance);
+  }, [groupsWithIds, page, pageSize]);
 
   const { minHeight = 300, ...otherProps } = props;
 
   return (
     <div className="bg-zinc-900/50 border border-zinc-800 rounded-xl overflow-hidden backdrop-blur-sm">
       <DataTable
-        columns={enhancedColumns as DataTableColumn<any>[]}
-        groups={enhancedGroups as any}
+        {...(enhancedGroups
+          ? { groups: enhancedGroups }
+          : { columns: enhancedColumns as DataTableColumn<any>[] })}
         records={pagedRecords}
         totalRecords={records.length}
         recordsPerPage={pageSize}

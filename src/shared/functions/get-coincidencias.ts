@@ -28,7 +28,7 @@ interface ProcessedItem extends Record<string, any> {
 
 // --- FUNCIONES UTILITARIAS ---
 
-const normalizeText = (text: unknown): string => {
+export const normalizeText = (text: unknown): string => {
   if (typeof text !== "string") return "";
   return text
     .trim()

@@ -144,6 +144,7 @@ export interface RES_ResumenBalanzaItem {
   // ── Tipo / estado ──
   tipo_ingreso: string;
   fecha_hora_ingreso: string;
+  fecha_hora_inicio_pesaje?: string | null;
   fecha_hora_salida: string | null;
   id_vehiculo_carreta: number | null;
   vehiculo_carreta_placa: string | null;

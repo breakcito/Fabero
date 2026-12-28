@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Alert,
   Select,
   TextInput,
   NumberInput,
@@ -7,13 +8,20 @@ import {
   Stack,
   Grid,
   Group,
+  Loader,
   Table,
   Text,
   Badge,
   Checkbox,
 } from "@mantine/core";
-import { IconCalendar, IconCheck } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconCalendar,
+  IconCheck,
+} from "@tabler/icons-react";
+import dayjs from "dayjs";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
+import { MuestreoService } from "../../service/muestreo.service";
 import { TipoProducto } from "../../../../shared/enums/_generic/tipo-producto";
 import { TipoMineral } from "../../../../shared/enums/_generic/tipo-mineral";
 import {
@@ -59,6 +67,11 @@ export const ModalConfirmarMuestreo = ({
    * marca de "código escrito a mano".
    */
   const [correlativoManual, setCorrelativoManual] = useState(false);
+  const [verificacion, setVerificacion] = useState<{
+    correlativo: string;
+    en_uso: boolean;
+    conflicto: string | null;
+  } | null>(null);
 
   /**
    * Al abrir el modal se precargan los valores actuales del lote. El
@@ -84,7 +97,9 @@ export const ModalConfirmarMuestreo = ({
       setTipoProducto(lote.tipo_producto ?? null);
       setTipoMineral(lote.tipo_mineral ?? null);
       setFechaMuestreo(
-        lote.fecha_muestreo ? lote.fecha_muestreo.slice(0, 10) : "",
+        lote.fecha_muestreo
+          ? lote.fecha_muestreo.slice(0, 10)
+          : dayjs().format("YYYY-MM-DD"),
       );
       // En una PARTICIÓN el correlativo editable es el del LOTE PADRE (el de
       // la partición se deriva: `{correlativo_padre}-{letra}`).
@@ -98,8 +113,60 @@ export const ModalConfirmarMuestreo = ({
       setCorrelativoManual(
         modoCorrelativoInicial(lote.numero_correlativo ?? null),
       );
+      setVerificacion(null);
     }
   }
+
+  const corrNorm = correlativo.trim().toUpperCase();
+  const corrOriginal = (lote?.correlativo_padre ?? lote?.correlativo ?? "")
+    .trim()
+    .toUpperCase();
+  const necesitaVerificar =
+    opened && !!lote && corrNorm !== "" && corrNorm !== corrOriginal;
+  const verificacionActual =
+    necesitaVerificar && verificacion?.correlativo === corrNorm
+      ? verificacion
+      : null;
+  const verificandoCorrelativo =
+    necesitaVerificar && verificacionActual === null;
+  const correlativoEnUso = verificacionActual?.en_uso
+    ? verificacionActual
+    : null;
+
+  useEffect(() => {
+    if (!necesitaVerificar || !lote) {
+      return;
+    }
+
+    const idLote = lote.id;
+    let cancelado = false;
+    const timer = setTimeout(() => {
+      void MuestreoService.verificar_correlativo(corrNorm, idLote)
+        .then((res) => {
+          if (!cancelado) {
+            setVerificacion({
+              correlativo: corrNorm,
+              en_uso: res.en_uso,
+              conflicto: res.conflicto,
+            });
+          }
+        })
+        .catch(() => {
+          if (!cancelado) {
+            setVerificacion({
+              correlativo: corrNorm,
+              en_uso: false,
+              conflicto: null,
+            });
+          }
+        });
+    }, 300);
+
+    return () => {
+      cancelado = true;
+      clearTimeout(timer);
+    };
+  }, [necesitaVerificar, lote, corrNorm]);
 
   if (!lote) return null;
 
@@ -278,6 +345,7 @@ export const ModalConfirmarMuestreo = ({
             handleCambiarModoCorrelativo(e.currentTarget.checked)
           }
           color="indigo"
+          size="sm"
           classNames={{ label: "text-zinc-200 text-sm font-semibold" }}
         />
 
@@ -294,6 +362,9 @@ export const ModalConfirmarMuestreo = ({
               value={correlativo}
               onChange={(e) => handleCorrelativoChange(e.target.value)}
               disabled={!correlativoManual}
+              rightSection={
+                verificandoCorrelativo ? <Loader size={14} /> : undefined
+              }
               classNames={fieldClasses}
               radius="md"
             />
@@ -312,6 +383,19 @@ export const ModalConfirmarMuestreo = ({
             />
           </Grid.Col>
         </Grid>
+
+        {correlativoEnUso?.en_uso && (
+          <Alert
+            color="yellow"
+            variant="light"
+            icon={<IconAlertTriangle size={16} />}
+            title="Correlativo en uso"
+          >
+            El correlativo <b>{correlativoEnUso.conflicto}</b> ya pertenece a
+            otro lote o partición activa. Puedes continuar si necesitas asignar
+            este mismo código.
+          </Alert>
+        )}
 
         {/* Particiones: se confirman junto con el lote */}
         {lote.particiones.length > 0 && (

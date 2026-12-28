@@ -191,6 +191,7 @@ export interface RES_LotePadreParticionado {
   tipo_producto: string | null;
   tipo_mineral: string | null;
   tiene_particion: number | boolean;
+  tipo_ingreso?: string | null;
   total_particiones: number;
   particiones_sin_peso_final: number;
 }

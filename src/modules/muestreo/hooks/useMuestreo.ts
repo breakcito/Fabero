@@ -38,15 +38,30 @@ export const useMuestreo = () => {
   );
 
   /**
-   * Confirma el muestreo de un lote y refresca el listado.
+   * Confirma el muestreo de un lote y actualiza únicamente ese registro local
+   * (sin volver a pedir toda la lista).
    */
   const confirmarMuestreo = useCallback(
     async (idLote: number, dto: DTO_ConfirmarMuestreo): Promise<boolean> => {
       setConfirmando(true);
       try {
-        await MuestreoService.confirmar_muestreo(idLote, dto);
+        const loteActualizado = await MuestreoService.confirmar_muestreo(
+          idLote,
+          dto,
+        );
+        setLotes((prev) =>
+          prev
+            .map((item) =>
+              item.id === loteActualizado.id ? loteActualizado : item,
+            )
+            .sort((a, b) => {
+              const aConf = a.muestreo_confirmado ? 1 : 0;
+              const bConf = b.muestreo_confirmado ? 1 : 0;
+              if (aConf !== bConf) return aConf - bConf;
+              return b.created_at.localeCompare(a.created_at);
+            }),
+        );
         notifySuccess("Muestreo confirmado correctamente");
-        await loadLotes();
         return true;
       } catch (e) {
         console.error("Error al confirmar el muestreo", e);
@@ -60,7 +75,7 @@ export const useMuestreo = () => {
         setConfirmando(false);
       }
     },
-    [loadLotes, notifyError, notifySuccess],
+    [notifyError, notifySuccess],
   );
 
   return {

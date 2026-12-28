@@ -602,11 +602,26 @@ export const Casilla = ({ label, className = "", ...props }: CasillaProps) => (
   <label
     className={`flex cursor-pointer items-start gap-2.5 select-none ${className}`}
   >
-    <input
-      type="checkbox"
-      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer appearance-none rounded border border-zinc-600 bg-zinc-900 checked:border-indigo-500 checked:bg-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-      {...props}
-    />
+    <span className="relative mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
+      <input
+        type="checkbox"
+        className="peer h-full w-full cursor-pointer appearance-none rounded border border-zinc-600 bg-zinc-900 checked:border-indigo-500 checked:bg-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+        {...props}
+      />
+      <svg
+        className="pointer-events-none absolute h-3 w-3 text-white opacity-0 peer-checked:opacity-100"
+        viewBox="0 0 14 14"
+        fill="none"
+      >
+        <path
+          d="M3 7.5L5.5 10L11 4"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
     <span className="text-base text-zinc-200">{label}</span>
   </label>
 );

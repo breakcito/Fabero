@@ -93,7 +93,7 @@ export const tipoIngresoPorEmisor = (
 const derivarEmisorInicial = (
   programacion?: RecepcionUnidadResponse | null,
 ): EmisorGuia | null => {
-  if (!programacion) return "Proveedor";
+  if (!programacion) return null;
   if (
     (programacion.clientes && programacion.clientes.length > 0) ||
     programacion.tipo_ingreso === TipoIngreso.OtrosServicios
@@ -939,6 +939,7 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
           clientesSeleccionados.length > 0;
 
         const hayGuiaDirecta =
+          emisorCarga !== null &&
           guiasConfirmacion.length === 0 &&
           (guiaDirectaRemitente.trim() !== "" ||
             guiaDirectaTransportista.trim() !== "" ||
@@ -1168,10 +1169,11 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
         });
 
         const hayGuiaDirecta =
-          guiaDirectaRemitente.trim() !== "" ||
-          guiaDirectaTransportista.trim() !== "" ||
-          guiaDirectaRemitenteArchivo !== null ||
-          guiaDirectaTransportistaArchivo !== null;
+          emisorCarga !== null &&
+          (guiaDirectaRemitente.trim() !== "" ||
+            guiaDirectaTransportista.trim() !== "" ||
+            guiaDirectaRemitenteArchivo !== null ||
+            guiaDirectaTransportistaArchivo !== null);
 
         if (guias.length === 0 && hayGuiaDirecta) {
           guias.push({
@@ -1211,8 +1213,8 @@ export const useConfirmarProgramacion = ({ programacion, opened = true }: Props)
           observacion_salida: yaSalio ? (observacionSalida.trim() || undefined) : undefined,
           proveedores: emisorCarga === "Proveedor" ? proveedoresSeleccionados : [],
           clientes: emisorCarga === "Cliente" ? clientesSeleccionados : [],
-          guias,
-          guias_archivos: guiasArchivosPorPosicion,
+          guias: emisorCarga === null ? [] : guias,
+          guias_archivos: emisorCarga === null ? {} : guiasArchivosPorPosicion,
           id_motivo_ingreso: hasVisitaInfo ? motivoFinal : undefined,
           observacion: observacion || undefined,
           evidencias,

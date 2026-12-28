@@ -89,6 +89,9 @@ export const useGuiasPrimerTramo = () => {
       setSubmitting(true);
       try {
         const guia = await GuiasPrimerTramoService.actualizar_guia(id, dto);
+        setGuias((prev) =>
+          prev.map((item) => (item.id === guia.id ? guia : item)),
+        );
         notifySuccess("Guía de primer tramo actualizada correctamente");
         return guia;
       } catch (e: unknown) {

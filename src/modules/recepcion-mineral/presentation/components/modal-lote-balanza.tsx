@@ -38,6 +38,7 @@ import { RegistroPuntoOrigenForm } from "../../../programar-recepcion/presentati
 import { AuxService } from "../../../../service/auxiliar.service";
 import { ProveedoresService } from "../../../proveedores-mineros/service/proveedores.service";
 import { PlantasDestinoService } from "../../../plantas-destino/service/plantas-destino.service";
+import { RecepcionUnidadesService } from "../../../recepcion-unidades/service/recepcion-unidades.service";
 import type { RES_Cliente } from "../../../../service/responses/cliente";
 import type { RES_Proveedor } from "../../../../service/responses/proveedor";
 import type { RES_PuntoPartidaProveedor } from "../../../proveedores-mineros/service/proveedores.responses";
@@ -161,13 +162,16 @@ const buscarGuiaEntrada = (
   if (idProveedor !== null) {
     const exacta = entradas.find(
       (g) =>
-        g.id_proveedor_emisor === idProveedor || g.id_proveedor === idProveedor,
+        Number(g.id_proveedor_emisor) === idProveedor ||
+        Number(g.id_proveedor) === idProveedor,
     );
     if (exacta) return exacta;
   }
 
   if (idCliente !== null) {
-    const exactaCli = entradas.find((g) => g.id_cliente_emisor === idCliente);
+    const exactaCli = entradas.find(
+      (g) => Number(g.id_cliente_emisor) === idCliente,
+    );
     if (exactaCli) return exactaCli;
   }
 
@@ -222,6 +226,9 @@ export const ModalLoteBalanza = ({
   const [idProveedor, setIdProveedor] = useState<string | null>(null);
   const [idCliente, setIdCliente] = useState<string | null>(null);
   const [idPuntoOrigen, setIdPuntoOrigen] = useState<string | null>(null);
+  const [puntoOrigenFallbackLabel, setPuntoOrigenFallbackLabel] = useState<
+    string | null
+  >(null);
   const [contacto, setContacto] = useState("");
   const [guiaRemitente, setGuiaRemitente] = useState("");
   const [guiaTransportista, setGuiaTransportista] = useState("");
@@ -259,7 +266,10 @@ export const ModalLoteBalanza = ({
   const esNuevo = loteLocal === null && particionLocal === null;
   const busy = creando || guardandoInfo || savingPesoInicial || savingPesoFinal;
 
-  const guiasUnidad = useMemo(() => recepcion?.guias ?? [], [recepcion?.guias]);
+  const [guiasUnidad, setGuiasUnidad] = useState<IGuiaRecepcion[]>(
+    () => recepcion?.guias ?? [],
+  );
+  const guiaLookupSeqRef = useRef(0);
   const proveedoresSugeridos = useMemo(
     () => recepcion?.proveedores ?? [],
     [recepcion?.proveedores],
@@ -303,7 +313,9 @@ export const ModalLoteBalanza = ({
     const esOtros = recepcion.tipo_ingreso === "Otros Servicios";
     const provInicial = resolverProveedorInicial(
       particion?.id_proveedor_minero ?? lote?.id_proveedor_minero ?? null,
-      recepcion.id_proveedor_minero ?? null,
+      (recepcion.proveedores?.length == 1
+        ? recepcion.proveedores[0].id_proveedor
+        : null) ?? null,
       // recepcion.proveedores?.[0]?.id_proveedor ?? null,
       null,
     );
@@ -331,7 +343,13 @@ export const ModalLoteBalanza = ({
       lote?.id_punto_origen ??
       guia?.id_punto_origen ??
       null;
+    setGuiasUnidad(recepcion.guias ?? []);
     setIdPuntoOrigen(puntoInicial ? String(puntoInicial) : null);
+    setPuntoOrigenFallbackLabel(
+      guia?.id_punto_origen && guia.id_punto_origen === puntoInicial
+        ? (guia.punto_origen_direccion ?? null)
+        : null,
+    );
     setContacto(
       particion?.numero_contacto ??
         lote?.numero_contacto ??
@@ -422,6 +440,24 @@ export const ModalLoteBalanza = ({
       setLoadingCatalogo(false);
     };
   }, [opened, recepcionId, esOtrosServicios]);
+
+  // Refrescar guías de entrada de la unidad al abrir el modal para no depender
+  // de una lista `recepcion.guias` desactualizada en memoria.
+  useEffect(() => {
+    if (!opened || recepcionId === null) return;
+    let cancelado = false;
+
+    void RecepcionUnidadesService.getGuias(recepcionId, "Entrada")
+      .then((res) => {
+        if (cancelado) return;
+        setGuiasUnidad(res as unknown as IGuiaRecepcion[]);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelado = true;
+    };
+  }, [opened, recepcionId]);
 
   // Cargar puntos de origen al elegir proveedor o cliente
   useEffect(() => {
@@ -559,26 +595,47 @@ export const ModalLoteBalanza = ({
     }
   };
 
-  const handleProveedorChange = (val: string | null) => {
-    setIdProveedor(val);
-    const guia = buscarGuiaEntrada(guiasUnidad, val ? Number(val) : null, null);
+  const aplicarGuia = (guia: IGuiaRecepcion | null) => {
     setIdPuntoOrigen(
       guia?.id_punto_origen ? String(guia.id_punto_origen) : null,
     );
+    setPuntoOrigenFallbackLabel(guia?.punto_origen_direccion ?? null);
     setGuiaRemitente(guia?.guia_remitente ?? "");
     setGuiaTransportista(guia?.guia_transportista ?? "");
     setContacto(guia?.numero_contacto ?? "");
   };
 
+  const buscarYRefrescarGuia = (
+    idProv: number | null,
+    idCli: number | null,
+  ) => {
+    const localGuia = buscarGuiaEntrada(guiasUnidad, idProv, idCli);
+    aplicarGuia(localGuia);
+
+    if (recepcionId === null || (idProv === null && idCli === null)) return;
+    const seq = ++guiaLookupSeqRef.current;
+
+    void RecepcionUnidadesService.getGuias(recepcionId, "Entrada")
+      .then((res) => {
+        if (seq !== guiaLookupSeqRef.current) return;
+        const frescas = res as unknown as IGuiaRecepcion[];
+        setGuiasUnidad(frescas);
+        const guiaFresca = buscarGuiaEntrada(frescas, idProv, idCli);
+        if (guiaFresca) {
+          aplicarGuia(guiaFresca);
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleProveedorChange = (val: string | null) => {
+    setIdProveedor(val);
+    buscarYRefrescarGuia(val ? Number(val) : null, null);
+  };
+
   const handleClienteChange = (val: string | null) => {
     setIdCliente(val);
-    const guia = buscarGuiaEntrada(guiasUnidad, null, val ? Number(val) : null);
-    setIdPuntoOrigen(
-      guia?.id_punto_origen ? String(guia.id_punto_origen) : null,
-    );
-    setGuiaRemitente(guia?.guia_remitente ?? "");
-    setGuiaTransportista(guia?.guia_transportista ?? "");
-    setContacto(guia?.numero_contacto ?? "");
+    buscarYRefrescarGuia(null, val ? Number(val) : null);
   };
 
   const handlePuntoOrigenCreado = (
@@ -1156,7 +1213,19 @@ export const ModalLoteBalanza = ({
                           ? "Cargando..."
                           : "Seleccione punto de origen"
                       }
-                      data={puntosOrigen}
+                      data={
+                        idPuntoOrigen &&
+                        !puntosOrigen.some((p) => p.value === idPuntoOrigen) &&
+                        puntoOrigenFallbackLabel
+                          ? [
+                              {
+                                value: idPuntoOrigen,
+                                label: puntoOrigenFallbackLabel,
+                              },
+                              ...puntosOrigen,
+                            ]
+                          : puntosOrigen
+                      }
                       value={idPuntoOrigen}
                       onChange={setIdPuntoOrigen}
                       searchable

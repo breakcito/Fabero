@@ -4,10 +4,7 @@ import type {
   DTO_ConfirmarMuestreo,
   FiltrosMuestreo,
 } from "./muestreo.requests";
-import type {
-  RES_LoteMuestreo,
-  RES_ParticionMuestreo,
-} from "./muestreo.responses";
+import type { RES_LoteMuestreo } from "./muestreo.responses";
 
 const PATH = "/muestreo";
 
@@ -49,6 +46,24 @@ export const MuestreoService = {
     return unwrapApiResponse<RES_LoteMuestreo>(response);
   },
 
+  /** Verifica si un correlativo (o el de sus particiones) ya existe en otro lote. */
+  verificar_correlativo: async (
+    correlativo: string,
+    idLoteExcluir: number,
+  ): Promise<{ correlativo: string; en_uso: boolean; conflicto: string | null }> => {
+    const response = await api.get(`${PATH}/verificar-correlativo`, {
+      params: {
+        correlativo,
+        id_lote_excluir: idLoteExcluir,
+      },
+    });
+    return unwrapApiResponse<{
+      correlativo: string;
+      en_uso: boolean;
+      conflicto: string | null;
+    }>(response);
+  },
+
   /**
    * Confirma el muestreo del lote: define producto, tipo de mineral y
    * consolida el correlativo. Las particiones activas se confirman junto
@@ -57,7 +72,7 @@ export const MuestreoService = {
   confirmar_muestreo: async (
     id: number,
     dto: DTO_ConfirmarMuestreo,
-  ): Promise<{ lote: RES_LoteMuestreo; particiones: RES_ParticionMuestreo[] }> => {
+  ): Promise<RES_LoteMuestreo> => {
     const body: DTO_ConfirmarMuestreo = {
       ...dto,
       fecha_muestreo: dto.fecha_muestreo ?? null,
@@ -66,9 +81,6 @@ export const MuestreoService = {
       delete body.id_particion;
     }
     const response = await api.post(`${PATH}/lotes/${id}/confirmar`, body);
-    return unwrapApiResponse<{
-      lote: RES_LoteMuestreo;
-      particiones: RES_ParticionMuestreo[];
-    }>(response);
+    return unwrapApiResponse<RES_LoteMuestreo>(response);
   },
 };

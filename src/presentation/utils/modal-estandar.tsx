@@ -133,14 +133,13 @@ export const ModalEstandar = ({
           </ThemeIcon>
 
           <Title order={3} className="text-white text-center">
-            {closeConfirmationTitle ?? "¿Cerrar sin guardar?"}
+            {closeConfirmationTitle ?? "¿Deseas salir?"}
           </Title>
 
           <Text c="zinc.4" ta="center" size="sm">
             {closeConfirmationMessage ?? (
               <>
-                ¿Estás seguro de cerrar? Los cambios no guardados se perderán y
-                el proceso en curso quedará descartado.
+                ¿Estás seguro de querer salir? El proceso en curso quedará descartado.
               </>
             )}
           </Text>

@@ -790,7 +790,7 @@ export const CardProcesoBalanza = ({
                   }
                 />
                 {!condIng && (
-                  <Text size="9px" c="yellow.4" mt={2}>
+                  <Text size="11px" c="yellow.4" mt={2}>
                     Asigne el tipo de ingreso.
                   </Text>
                 )}

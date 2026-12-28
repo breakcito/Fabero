@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { Text, Group, Badge, Button, Stack } from "@mantine/core";
+import { Text, Badge, Button, Stack } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
 import { useTitlePage } from "../../../hooks/useTitlePage";
 import { DataTableEstandar } from "../../../presentation/utils/datatable-estandar";
@@ -71,6 +71,9 @@ export const MuestreoPage = () => {
     setFechaFin(defaultFechaFin());
   }, []);
 
+  const estaTotalmenteMuestreado = (r: RES_LoteMuestreo) =>
+    r.muestreo_confirmado && (r.particiones_pendientes ?? 0) === 0;
+
   const handleConfirmar = async (dto: DTO_ConfirmarMuestreo) => {
     if (!loteSeleccionado) return;
     const ok = await confirmarMuestreo(loteSeleccionado.id, dto);
@@ -124,17 +127,39 @@ export const MuestreoPage = () => {
             {
               accessor: "vehiculo_placa",
               title: "Vehículo",
-              width: 130,
+              width: 180,
               textAlign: "center",
               render: (r: RES_LoteMuestreo) =>
-                !r.tiene_particion ? (
-                  <Badge size="md" fz={"xs"}>
-                    {r.vehiculo_placa}
-                  </Badge>
+                !r.vehiculo_placa && !r.tiene_particion ? (
+                  <Text size="xs" c="dimmed">
+                    —
+                  </Text>
                 ) : (
-                  <Badge size="sm" color="orange" fw={800} className="italic">
-                    PARTICIONADO
-                  </Badge>
+                  <Stack gap={4} align="center">
+                    {r.vehiculo_placa && (
+                      <Badge size="md" fz="xs">
+                        {r.vehiculo_placa}
+                      </Badge>
+                    )}
+                    {r.tiene_particion && (
+                      <Text
+                      mt={2}
+                        size="11px"
+                        c={
+                          r.particionado_desde_balanza
+                            ? estaTotalmenteMuestreado(r)
+                              ? "teal"
+                              : "orange"
+                            : "grape"
+                        }
+                        fw={700}
+                      >
+                        {r.particionado_desde_balanza
+                          ? "PARTICIONADO"
+                          : "PARTICION DOCUMENTARIA"}
+                      </Text>
+                    )}
+                  </Stack>
                 ),
             },
             {
@@ -211,20 +236,20 @@ export const MuestreoPage = () => {
               textAlign: "center",
               render: (r: RES_LoteMuestreo) =>
                 r.total_particiones > 0 ? (
-                  <Group gap={4} wrap="nowrap" justify="center">
+                  <Stack gap={7} align="center">
                     {r.particiones.map((p) => (
                       <Badge
                         key={p.id}
                         size="md"
                         variant="light"
                         radius="sm"
-                        color={p.muestreo_confirmado ? "teal" : "indigo"}
-                        className="font-mono font-bold"
+                        color={p.muestreo_confirmado ? "teal" : "yellow"}
+                        className="font-bold"
                       >
-                        {p.particion}
+                        {`${p.correlativo}`}
                       </Badge>
                     ))}
-                  </Group>
+                  </Stack>
                 ) : (
                   <Text size="sm" className="text-white">
                     —
@@ -235,7 +260,7 @@ export const MuestreoPage = () => {
             {
               accessor: "created_at",
               title: "Fechas",
-              width: 270,
+              width: 200,
 
               render: (r: RES_LoteMuestreo) => (
                 <Stack gap={4}>
@@ -255,13 +280,13 @@ export const MuestreoPage = () => {
               width: 170,
               textAlign: "center",
               render: (r: RES_LoteMuestreo) =>
-                r.con_codigo_temporal ? (
-                  <Badge size="sm" radius="sm" variant="light" color="orange">
-                    Pendiente de muestreo
-                  </Badge>
-                ) : (
+                estaTotalmenteMuestreado(r) ? (
                   <Badge size="sm" radius="sm" variant="light" color="teal">
                     Muestreado
+                  </Badge>
+                ) : (
+                  <Badge size="sm" radius="sm" variant="light" color="orange">
+                    Pendiente de muestreo
                   </Badge>
                 ),
             },
@@ -275,10 +300,12 @@ export const MuestreoPage = () => {
                   size="xs"
                   radius="sm"
                   color="teal"
+                  variant={estaTotalmenteMuestreado(r) ? "light" : "filled"}
+                  disabled={estaTotalmenteMuestreado(r)}
                   leftSection={<IconCheck size={14} />}
                   onClick={() => setLoteSeleccionado(r)}
                 >
-                  Confirmar
+                  {estaTotalmenteMuestreado(r) ? "Confirmado" : "Confirmar"}
                 </Button>
               ),
             },

@@ -98,6 +98,7 @@ export interface RES_GuiaPrimerTramo {
   vehiculo_carreta_serie?: string | null;
   vehiculo_carreta_placa?: string | null;
   motivo_traslado: MotivoTraslado | string | null;
+  numero_contacto?: string | null;
   fecha_inicio_traslado: string | null;
   fecha_emision: string | null;
   fecha_en_planta: string | null;

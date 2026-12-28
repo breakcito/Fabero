@@ -13,7 +13,7 @@ import {
   ActionIcon,
 } from "@mantine/core";
 import { DateTimePicker } from "@mantine/dates";
-import { IconLock, IconPlus } from "@tabler/icons-react";
+import { IconPlus } from "@tabler/icons-react";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { AuxService } from "../../../../service/auxiliar.service";
 import { PlantasDestinoService } from "../../../plantas-destino/service/plantas-destino.service";
@@ -570,21 +570,10 @@ export const EdicionParticionModal = ({
                 <Text size="xs" c="dimmed">
                   {esOtrosServicios ? "Cliente" : "Proveedor minero"}
                 </Text>
-                <Group gap={4} align="center">
-                  <Text size="xs" c="zinc-200">
-                    {esOtrosServicios
-                      ? (particion.cliente_razon_social ?? "—")
-                      : (particion.proveedor_razon_social ?? "—")}
-                  </Text>
-                  <Tooltip
-                    label="Heredado del lote padre. No se puede modificar."
-                    withArrow
-                  >
-                    <IconLock size={13} className="text-zinc-500" />
-                  </Tooltip>
-                </Group>
-                <Text size="10px" c="dimmed">
-                  Heredado del lote padre. No se puede modificar.
+                <Text size="xs" c="zinc-200">
+                  {esOtrosServicios
+                    ? (particion.cliente_razon_social ?? "—")
+                    : (particion.proveedor_razon_social ?? "—")}
                 </Text>
               </Stack>
             </Grid.Col>

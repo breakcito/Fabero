@@ -1,9 +1,18 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TextInput, Button, Alert } from "@mantine/core";
 import { IconTruck, IconExclamationCircle } from "@tabler/icons-react";
 import { AuxService } from "../../service/auxiliar.service";
 import { useNotify } from "../../hooks/useNotify";
+import {
+  getCoincidencias,
+  normalizeText as normalizarComparacion,
+} from "../../shared/functions/get-coincidencias";
 import type { RES_TipoVehiculo } from "../../service/responses/tipo-vehiculo";
+import {
+  AlertaCoincidencias,
+  type CoincidenciaItem,
+} from "./alerta-coincidencias";
+import { InputCoincidencias } from "./input-coincidencias";
 import z from "zod";
 
 interface Props {
@@ -17,9 +26,38 @@ interface Props {
  */
 export const RegistroTipoVehiculoSimple = ({ onCancel, onSuccess }: Props) => {
   const [nombre, setNombre] = useState("");
+  const [tiposExistentes, setTiposExistentes] = useState<RES_TipoVehiculo[]>(
+    [],
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { notifySuccess, notifyError } = useNotify();
+
+  useEffect(() => {
+    let active = true;
+    AuxService.get_tipos_vehiculo()
+      .then((data) => {
+        if (active) setTiposExistentes(data ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const coincidencias = useMemo<CoincidenciaItem[]>(() => {
+    const query = nombre.trim();
+    if (query.length < 2 || tiposExistentes.length === 0) return [];
+    const queryNorm = normalizarComparacion(query);
+    return getCoincidencias(tiposExistentes, query, {
+      keys: ["nombre"],
+      fuseThreshold: 0.3,
+    }).map((r) => ({
+      key: r.item.id_tipo_vehiculo,
+      label: r.item.nombre,
+      esExacto: normalizarComparacion(r.item.nombre) === queryNorm,
+    }));
+  }, [tiposExistentes, nombre]);
 
   const fieldClasses = {
     input:
@@ -72,18 +110,25 @@ export const RegistroTipoVehiculoSimple = ({ onCancel, onSuccess }: Props) => {
         </Alert>
       )}
 
-      <TextInput
-        label="Nombre del Tipo de Vehículo"
-        placeholder="Ej. Semirremolque, Camioneta, Furgón"
-        radius="lg"
-        size="xs"
-        required
-        value={nombre}
-        onChange={(e) => {
-          setNombre(e.target.value);
-          if (error) setError(null);
-        }}
-        classNames={fieldClasses}
+      <InputCoincidencias items={coincidencias} entidad="Tipos de vehículo">
+        <TextInput
+          label="Nombre del Tipo de Vehículo"
+          placeholder="Ej. Semirremolque, Camioneta, Furgón"
+          radius="lg"
+          size="xs"
+          required
+          value={nombre}
+          onChange={(e) => {
+            setNombre(e.target.value);
+            if (error) setError(null);
+          }}
+          classNames={fieldClasses}
+        />
+      </InputCoincidencias>
+
+      <AlertaCoincidencias
+        items={coincidencias}
+        entidad="tipos de vehículo"
       />
 
       <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-zinc-800">

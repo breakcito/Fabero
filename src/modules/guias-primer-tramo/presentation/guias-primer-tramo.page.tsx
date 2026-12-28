@@ -142,16 +142,6 @@ export const GuiasPrimerTramoPage = () => {
     await actualizarGuia(id, dto);
     setOpenModal(false);
     setEditingGuia(null);
-    if (idSucursal) {
-      fetchGuias({
-        id_sucursal: idSucursal,
-        momento: momentoFiltro,
-        emisor: emisorFiltro,
-        fecha_inicio: fechaInicio,
-        fecha_fin: fechaFin,
-      });
-      fetchFiltrosMetadata(idSucursal);
-    }
   };
 
   // const handleAnular = (id: number) => {
@@ -335,17 +325,32 @@ export const GuiasPrimerTramoPage = () => {
                   </Text>
                   <Group gap={4}>
                     <Badge size="sm" color="cyan">
-                      {g.codigo_ticket_ingreso}
+                      {g.codigo_ticket_ingreso || "-"}
                     </Badge>
-                    <button
-                      type="button"
-                      title="Imprimir Ticket de Ingreso"
-                      aria-label="Imprimir Ticket de Ingreso"
-
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-amber-500/20 bg-amber-500/10 text-amber-400 transition-colors hover:bg-amber-500/20 disabled:opacity-40"
-                    >
-                      <IconPrinter size={16} />
-                    </button>
+                    <Tooltip label="Imprimir ticket de ingreso" withArrow>
+                      <ActionIcon
+                        size="sm"
+                        radius={"xl"}
+                        variant="subtle"
+                        color="yellow"
+                        loading={imprimiendoIngresoId === g.id}
+                        disabled={g.codigo_ticket_ingreso ? false : true}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!g.id_recepcion_unidad) return;
+                          setImprimiendoIngresoId(g.id);
+                          void printTicketIngreso(
+                            g.id_recepcion_unidad,
+                            g.id,
+                            g.id_proveedor_emisor ?? undefined,
+                            g.id_cliente_emisor ?? undefined,
+                          ).finally(() => setImprimiendoIngresoId(null));
+                        }}
+                        className="text-zinc-300 hover:text-amber-400 disabled:text-zinc-600"
+                      >
+                        <IconTicket size={18} />
+                      </ActionIcon>
+                    </Tooltip>
                   </Group>
                 </Stack>
               );
@@ -636,34 +641,6 @@ export const GuiasPrimerTramoPage = () => {
                   className="flex gap-2 justify-center"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <Tooltip label="Imprimir ticket de ingreso" withArrow>
-                    <span>
-                      <ActionIcon
-                        size="sm"
-                        variant="subtle"
-                        color="yellow"
-                        loading={imprimiendoIngresoId === g.id}
-                        disabled={
-                          !g.id_recepcion_unidad ||
-                          imprimiendoIngresoId !== null
-                        }
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (!g.id_recepcion_unidad) return;
-                          setImprimiendoIngresoId(g.id);
-                          void printTicketIngreso(
-                            g.id_recepcion_unidad,
-                            g.id,
-                            g.id_proveedor_emisor ?? undefined,
-                            g.id_cliente_emisor ?? undefined,
-                          ).finally(() => setImprimiendoIngresoId(null));
-                        }}
-                        className="text-zinc-300 hover:text-amber-400 disabled:text-zinc-600"
-                      >
-                        <IconTicket size={18} />
-                      </ActionIcon>
-                    </span>
-                  </Tooltip>
                   <Tooltip label={tooltipCorreo} withArrow>
                     <span>
                       <ActionIcon

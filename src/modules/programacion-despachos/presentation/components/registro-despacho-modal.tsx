@@ -358,7 +358,6 @@ export const RegistroDespachoModal = ({
           ctrl.idCliente !== null ||
           ctrl.idEmpresa !== null
         }
-        closeConfirmationTitle="¿Cerrar sin guardar?"
       >
         <Stack gap="md">
           <Grid gutter="sm">
@@ -652,7 +651,6 @@ export const RegistroDespachoModal = ({
           nuevaRazonSocial.trim() !== "" ||
           nuevaDireccion.trim() !== ""
         }
-        closeConfirmationTitle="¿Cerrar sin guardar?"
       >
         <Stack gap="sm">
           <Text size="xs" c="dimmed">

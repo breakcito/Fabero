@@ -352,7 +352,6 @@ export const RegistroDistribucionModal = ({
         ctrl.form.id_empresa_transporte > 0 ||
         ctrl.form.id_vehiculo > 0
       }
-      closeConfirmationTitle="¿Cerrar sin guardar?"
     >
       <Stack gap="md">
         {ctrl.advertencias.length > 0 && (

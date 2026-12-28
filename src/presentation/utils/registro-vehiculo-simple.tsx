@@ -1,7 +1,15 @@
+import { useEffect, useMemo, useState } from "react";
 import { TextInput, Button, Alert } from "@mantine/core";
 import { IconTruck, IconExclamationCircle } from "@tabler/icons-react";
 import { useRegistroVehiculoSimple } from "../../hooks/useRegistroVehiculoSimple";
+import { AuxService } from "../../service/auxiliar.service";
+import { getCoincidencias } from "../../shared/functions/get-coincidencias";
 import type { RES_Vehiculo } from "../../service/responses/vehiculo";
+import {
+  AlertaCoincidencias,
+  type CoincidenciaItem,
+} from "./alerta-coincidencias";
+import { InputCoincidencias } from "./input-coincidencias";
 
 interface Props {
   idEmpresaTransporte: number | null;
@@ -25,6 +33,9 @@ const formatPlaca = (raw: string): string => {
   return `${cleaned.slice(0, 3)}-${cleaned.slice(3, 6)}`.slice(0, 7);
 };
 
+const normalizarPlaca = (raw?: string | null): string =>
+  (raw ?? "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+
 export const RegistroVehiculoSimple = ({
   idEmpresaTransporte,
   idTipoVehiculo,
@@ -38,6 +49,42 @@ export const RegistroVehiculoSimple = ({
     idEmpresaTransporte,
     idTipoVehiculo,
   );
+  const [vehiculosExistentes, setVehiculosExistentes] = useState<
+    RES_Vehiculo[]
+  >([]);
+
+  useEffect(() => {
+    let active = true;
+    AuxService.get_vehiculos()
+      .then((data) => {
+        if (active) setVehiculosExistentes(data ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const coincidencias = useMemo<CoincidenciaItem[]>(() => {
+    const query = payload.placa.trim();
+    if (query.length < 2 || vehiculosExistentes.length === 0) return [];
+    const queryNorm = normalizarPlaca(query);
+    return getCoincidencias(vehiculosExistentes, query, {
+      keys: ["placa"],
+      fuseThreshold: 0.25,
+    }).map((r) => {
+      const detalle = [r.item.razon_social, r.item.tipo_vehiculo_nombre]
+        .filter(Boolean)
+        .join(" · ");
+      return {
+        key: r.item.id_vehiculo,
+        label: r.item.placa,
+        detalle: detalle || null,
+        esExacto:
+          Boolean(queryNorm) && normalizarPlaca(r.item.placa) === queryNorm,
+      };
+    });
+  }, [vehiculosExistentes, payload.placa]);
 
   const fieldClasses = {
     input:
@@ -58,17 +105,23 @@ export const RegistroVehiculoSimple = ({
         </Alert>
       )}
 
-      <TextInput
-        label="Placa del Vehículo"
-        placeholder="Ej. F1B-890"
-        radius="lg"
-        size="xs"
-        required
-        maxLength={7}
-        value={payload.placa}
-        onChange={(e) => handleChange("placa", formatPlaca(e.currentTarget.value))}
-        classNames={fieldClasses}
-      />
+      <InputCoincidencias items={coincidencias} entidad="Vehículos">
+        <TextInput
+          label="Placa del Vehículo"
+          placeholder="Ej. F1B-890"
+          radius="lg"
+          size="xs"
+          required
+          maxLength={7}
+          value={payload.placa}
+          onChange={(e) =>
+            handleChange("placa", formatPlaca(e.currentTarget.value))
+          }
+          classNames={fieldClasses}
+        />
+      </InputCoincidencias>
+
+      <AlertaCoincidencias items={coincidencias} entidad="vehículos" />
 
       <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-zinc-800">
         <Button

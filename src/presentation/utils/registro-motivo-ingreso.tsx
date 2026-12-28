@@ -1,9 +1,18 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TextInput, Button, Alert } from "@mantine/core";
 import { IconExclamationCircle } from "@tabler/icons-react";
 import { AuxService } from "../../service/auxiliar.service";
 import { useNotify } from "../../hooks/useNotify";
+import {
+  getCoincidencias,
+  normalizeText as normalizarComparacion,
+} from "../../shared/functions/get-coincidencias";
 import type { RES_MotivoIngreso } from "../../service/responses/auxiliar-visitas";
+import {
+  AlertaCoincidencias,
+  type CoincidenciaItem,
+} from "./alerta-coincidencias";
+import { InputCoincidencias } from "./input-coincidencias";
 import z from "zod";
 
 interface Props {
@@ -21,9 +30,38 @@ export const RegistroMotivoIngreso = ({
   defaultEsRecepcionUnidad = false,
 }: Props) => {
   const [nombre, setNombre] = useState("");
+  const [motivosExistentes, setMotivosExistentes] = useState<
+    RES_MotivoIngreso[]
+  >([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { notifySuccess, notifyError } = useNotify();
+
+  useEffect(() => {
+    let active = true;
+    AuxService.get_motivos_ingreso()
+      .then((res) => {
+        if (active) setMotivosExistentes(res.data ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const coincidencias = useMemo<CoincidenciaItem[]>(() => {
+    const query = nombre.trim();
+    if (query.length < 2 || motivosExistentes.length === 0) return [];
+    const queryNorm = normalizarComparacion(query);
+    return getCoincidencias(motivosExistentes, query, {
+      keys: ["nombre"],
+      fuseThreshold: 0.3,
+    }).map((r) => ({
+      key: r.item.id_motivo_ingreso,
+      label: r.item.nombre,
+      esExacto: normalizarComparacion(r.item.nombre) === queryNorm,
+    }));
+  }, [motivosExistentes, nombre]);
 
   const fieldClasses = {
     input:
@@ -85,18 +123,25 @@ export const RegistroMotivoIngreso = ({
         </Alert>
       )}
 
-      <TextInput
-        label="Nombre del Motivo"
-        placeholder="Ej. Inspección Técnica, Reunión Comercial, Proveedor"
-        radius="lg"
-        size="xs"
-        required
-        value={nombre}
-        onChange={(e) => {
-          setNombre(e.target.value);
-          if (error) setError(null);
-        }}
-        classNames={fieldClasses}
+      <InputCoincidencias items={coincidencias} entidad="Motivos">
+        <TextInput
+          label="Nombre del Motivo"
+          placeholder="Ej. Inspección Técnica, Reunión Comercial, Proveedor"
+          radius="lg"
+          size="xs"
+          required
+          value={nombre}
+          onChange={(e) => {
+            setNombre(e.target.value);
+            if (error) setError(null);
+          }}
+          classNames={fieldClasses}
+        />
+      </InputCoincidencias>
+
+      <AlertaCoincidencias
+        items={coincidencias}
+        entidad="motivos de ingreso"
       />
 
       <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-zinc-800">

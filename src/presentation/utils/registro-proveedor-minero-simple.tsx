@@ -1,9 +1,18 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TextInput, Button, Alert, SimpleGrid } from "@mantine/core";
 import { IconUser, IconExclamationCircle } from "@tabler/icons-react";
 import { AuxService } from "../../service/auxiliar.service";
 import { useNotify } from "../../hooks/useNotify";
+import {
+  getCoincidencias,
+  normalizeText as normalizarComparacion,
+} from "../../shared/functions/get-coincidencias";
 import type { RES_Proveedor } from "../../service/responses/proveedor";
+import {
+  AlertaCoincidencias,
+  type CoincidenciaItem,
+} from "./alerta-coincidencias";
+import { InputCoincidencias } from "./input-coincidencias";
 import z from "zod";
 
 interface Props {
@@ -26,9 +35,70 @@ export const RegistroProveedorMineroSimple = ({ onCancel, onSuccess }: Props) =>
   const [documento, setDocumento] = useState("");
   const [telefono, setTelefono] = useState("");
   const [direccion, setDireccion] = useState("");
+  const [proveedoresExistentes, setProveedoresExistentes] = useState<
+    RES_Proveedor[]
+  >([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { notifySuccess, notifyError } = useNotify();
+
+  useEffect(() => {
+    let active = true;
+    AuxService.get_proveedores()
+      .then((res) => {
+        if (active) setProveedoresExistentes(res.data ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const coincidenciasRazon = useMemo<CoincidenciaItem[]>(() => {
+    const query = razonSocial.trim();
+    if (query.length < 2 || proveedoresExistentes.length === 0) return [];
+    const norm = normalizarComparacion(query);
+    return getCoincidencias(proveedoresExistentes, query, {
+      keys: ["razon_social"],
+      fuseThreshold: 0.3,
+    }).map((r) => ({
+      key: r.item.id_proveedor,
+      label: r.item.razon_social,
+      detalle: r.item.documento ? `Doc: ${r.item.documento}` : null,
+      esExacto:
+        Boolean(norm) && normalizarComparacion(r.item.razon_social) === norm,
+    }));
+  }, [proveedoresExistentes, razonSocial]);
+
+  const coincidenciasDoc = useMemo<CoincidenciaItem[]>(() => {
+    const query = documento.trim();
+    if (query.length < 2 || proveedoresExistentes.length === 0) return [];
+    const norm = normalizarComparacion(query);
+    return getCoincidencias(proveedoresExistentes, query, {
+      keys: ["documento"],
+      fuseThreshold: 0.15,
+    }).map((r) => ({
+      key: r.item.id_proveedor,
+      label: r.item.razon_social,
+      detalle: r.item.documento ? `Doc: ${r.item.documento}` : null,
+      esExacto:
+        Boolean(norm) && normalizarComparacion(r.item.documento) === norm,
+    }));
+  }, [proveedoresExistentes, documento]);
+
+  const coincidencias = useMemo<CoincidenciaItem[]>(() => {
+    const map = new Map<string | number, CoincidenciaItem>();
+    for (const item of [...coincidenciasRazon, ...coincidenciasDoc]) {
+      const prev = map.get(item.key);
+      map.set(
+        item.key,
+        prev
+          ? { ...item, esExacto: Boolean(prev.esExacto || item.esExacto) }
+          : item,
+      );
+    }
+    return Array.from(map.values());
+  }, [coincidenciasRazon, coincidenciasDoc]);
 
   const fieldClasses = {
     input:
@@ -94,34 +164,38 @@ export const RegistroProveedorMineroSimple = ({ onCancel, onSuccess }: Props) =>
         </Alert>
       )}
 
-      <TextInput
-        label="Razón Social"
-        placeholder="Ej. Minera XYZ S.A.C."
-        radius="lg"
-        size="xs"
-        required
-        value={razonSocial}
-        onChange={(e) => {
-          setRazonSocial(e.target.value);
-          if (error) setError(null);
-        }}
-        classNames={fieldClasses}
-      />
-
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+      <InputCoincidencias items={coincidenciasRazon} entidad="Proveedores">
         <TextInput
-          label="RUC / Documento"
-          placeholder="Ej. 20345678901"
+          label="Razón Social"
+          placeholder="Ej. Minera XYZ S.A.C."
           radius="lg"
           size="xs"
-          maxLength={11}
-          value={documento}
+          required
+          value={razonSocial}
           onChange={(e) => {
-            const val = e.target.value.replace(/\D/g, "");
-            setDocumento(val);
+            setRazonSocial(e.target.value);
+            if (error) setError(null);
           }}
           classNames={fieldClasses}
         />
+      </InputCoincidencias>
+
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+        <InputCoincidencias items={coincidenciasDoc} entidad="Proveedores">
+          <TextInput
+            label="RUC / Documento"
+            placeholder="Ej. 20345678901"
+            radius="lg"
+            size="xs"
+            maxLength={11}
+            value={documento}
+            onChange={(e) => {
+              const val = e.target.value.replace(/\D/g, "");
+              setDocumento(val);
+            }}
+            classNames={fieldClasses}
+          />
+        </InputCoincidencias>
         <TextInput
           label="Teléfono"
           placeholder="Ej. 987654321"
@@ -143,6 +217,8 @@ export const RegistroProveedorMineroSimple = ({ onCancel, onSuccess }: Props) =>
         onChange={(e) => setDireccion(e.target.value.toUpperCase())}
         classNames={fieldClasses}
       />
+
+      <AlertaCoincidencias items={coincidencias} entidad="proveedores" />
 
       <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-zinc-800">
         <Button

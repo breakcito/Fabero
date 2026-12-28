@@ -381,8 +381,7 @@ export const CambiarCorrelativoTicketModal = ({
                       </List>
                     </div>
                     <Text size="xs" mt={12}>
-                      Puedes continuar si necesitas asignar este mismo código
-                      (advertencia no bloqueante).
+                      Puedes continuar si necesitas asignar este mismo código.
                     </Text>
                   </Stack>
                 </Alert>

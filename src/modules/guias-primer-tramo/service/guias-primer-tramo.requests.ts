@@ -40,6 +40,7 @@ export interface DTO_CrearGuiaPrimerTramo {
   id_empresa_transporte: number | null;
   id_vehiculo_carreta: number | null;
   motivo_traslado: MotivoTraslado | string;
+  numero_contacto?: string | null;
   fecha_inicio_traslado: string | null;
   fecha_emision: string | null;
   fecha_en_planta: string | null;

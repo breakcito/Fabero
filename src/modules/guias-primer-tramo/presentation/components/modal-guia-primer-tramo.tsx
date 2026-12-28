@@ -9,7 +9,6 @@ import {
   Button,
   ActionIcon,
   Tooltip,
-  Divider,
   Table,
   Text,
   Loader,
@@ -276,6 +275,7 @@ export const ModalGuiaPrimerTramo = ({
   );
 
   const [motivoTraslado, setMotivoTraslado] = useState<string | null>(null);
+  const [numeroContacto, setNumeroContacto] = useState("");
   const [fechaInicioTraslado, setFechaInicioTraslado] = useState<string | null>(
     todayIso(),
   );
@@ -326,6 +326,11 @@ export const ModalGuiaPrimerTramo = ({
   const [unidades, setUnidades] = useState<RES_UnidadGuia[]>([]);
   const [loadingUnidades, setLoadingUnidades] = useState(false);
   const [idUnidad, setIdUnidad] = useState<string | null>(null);
+  const esGuiaSalidaRecepcionMineral =
+    momento === "Salida" &&
+    (guia?.recepcion_tipo_ingreso === "Recepción de Mineral" ||
+      unidades.find((u) => String(u.id) === idUnidad)?.tipo_ingreso ===
+        "Recepción de Mineral");
   // Proveedores y clientes pendientes de la unidad seleccionada (hidratados
   // directamente desde GET /guias-primer-tramo/unidades).
   const [proveedoresUnidad, setProveedoresUnidad] = useState<
@@ -1034,6 +1039,7 @@ export const ModalGuiaPrimerTramo = ({
           guia.id_vehiculo_carreta ? String(guia.id_vehiculo_carreta) : null,
         );
         setMotivoTraslado(guia.motivo_traslado || null);
+        setNumeroContacto(guia.numero_contacto ?? "");
         setFechaInicioTraslado(
           guia.fecha_inicio_traslado
             ? guia.fecha_inicio_traslado.slice(0, 10)
@@ -1740,6 +1746,7 @@ export const ModalGuiaPrimerTramo = ({
     setIdEmpresaTransporte(null);
     setIdVehiculoCarreta(null);
     setMotivoTraslado(MotivoTraslado.VentaSujetaConfirmacion);
+    setNumeroContacto("");
     setFechaInicioTraslado(todayIso());
     setFechaEmision(todayIso());
     setFechaEnPlanta(todayIso());
@@ -1897,6 +1904,7 @@ export const ModalGuiaPrimerTramo = ({
             ? Number(idVehiculoCarreta)
             : null,
           motivo_traslado: motivoTraslado,
+          numero_contacto: numeroContacto.trim() || null,
           fecha_inicio_traslado: getFinalDateTime(
             fechaInicioTraslado,
             guia.fecha_inicio_traslado,
@@ -1909,7 +1917,7 @@ export const ModalGuiaPrimerTramo = ({
           guia_remitente: guiaRemitenteTrim,
           guia_transportista: numeroGuiaTransportista,
           sin_guia_transportista: sinGuiaTransportista,
-          lotes: itemsDto,
+          lotes: esGuiaSalidaRecepcionMineral ? [] : itemsDto,
           documento_guia_remitente: documentoGuiaRemitente,
           documento_guia_transportista: sinGuiaTransportista
             ? null
@@ -1952,13 +1960,14 @@ export const ModalGuiaPrimerTramo = ({
             ? Number(idVehiculoCarreta)
             : null,
           motivo_traslado: motivoTraslado,
+          numero_contacto: numeroContacto.trim() || null,
           fecha_inicio_traslado: getFinalDateTime(fechaInicioTraslado, null),
           fecha_emision: getFinalDateTime(fechaEmision, null),
           fecha_en_planta: getFinalDateTime(fechaEnPlanta, null),
           guia_remitente: guiaRemitenteTrim,
           guia_transportista: numeroGuiaTransportista,
           sin_guia_transportista: sinGuiaTransportista,
-          lotes: itemsDto,
+          lotes: esGuiaSalidaRecepcionMineral ? [] : itemsDto,
           documento_guia_remitente: documentoGuiaRemitente,
           documento_guia_transportista: sinGuiaTransportista
             ? null
@@ -2427,9 +2436,9 @@ export const ModalGuiaPrimerTramo = ({
             </Grid.Col>
           </Grid>
 
-          {/* ========== 3. Motivo, Momento, Emisor y Pesos ========== */}
+          {/* ========== 3. Motivo, Pesos y Contacto ========== */}
           <Grid gutter="sm" align="flex-end">
-            <Grid.Col span={{ base: 12, sm: 4 }}>
+            <Grid.Col span={{ base: 12, sm: 3 }}>
               <Select
                 label="Motivo de Traslado:"
                 data={MOTIVO_TRASLADO_OPTIONS}
@@ -2441,56 +2450,7 @@ export const ModalGuiaPrimerTramo = ({
                 required
               />
             </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 2 }}>
-              <Select
-                label="Momento:"
-                data={[
-                  { value: "Entrada", label: "Entrada" },
-                  { value: "Salida", label: "Salida" },
-                ]}
-                value={momento}
-                onChange={(val) =>
-                  setMomento(val === "Salida" ? "Salida" : "Entrada")
-                }
-                classNames={fieldClasses}
-                radius="lg"
-                size="sm"
-                allowDeselect={false}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 2 }}>
-              <Select
-                label="Emisor:"
-                data={[
-                  { value: "Proveedor", label: "Proveedor" },
-                  { value: "Cliente", label: "Cliente" },
-                  { value: "Empresa", label: "Empresa" },
-                ]}
-                value={emisor}
-                onChange={(val) => {
-                  const next: EmisorGuia =
-                    val === "Cliente" || val === "Empresa" ? val : "Proveedor";
-                  setEmisor(next);
-                  if (next === "Proveedor") {
-                    setIdClienteEmisor(null);
-                    setIdEmpresaEmisora(null);
-                  } else if (next === "Cliente") {
-                    setIdProveedor(null);
-                    setIdConcesion(null);
-                    setIdEmpresaEmisora(null);
-                  } else {
-                    setIdProveedor(null);
-                    setIdConcesion(null);
-                    setIdClienteEmisor(null);
-                  }
-                }}
-                classNames={fieldClasses}
-                radius="lg"
-                size="sm"
-                allowDeselect={false}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 2 }}>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
               <NumberInput
                 label="Peso Guía Remisión (kg):"
                 placeholder="0.00"
@@ -2505,7 +2465,7 @@ export const ModalGuiaPrimerTramo = ({
                 min={0}
               />
             </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 2 }}>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
               <NumberInput
                 label="Peso Balanza (kg):"
                 placeholder="0.00"
@@ -2518,6 +2478,18 @@ export const ModalGuiaPrimerTramo = ({
                 radius="lg"
                 size="sm"
                 min={0}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 3 }}>
+              <TextInput
+                label="Número de Contacto:"
+                placeholder="Ej. 987654321"
+                maxLength={50}
+                value={numeroContacto}
+                onChange={(e) => setNumeroContacto(e.currentTarget.value)}
+                classNames={fieldClasses}
+                radius="lg"
+                size="sm"
               />
             </Grid.Col>
           </Grid>
@@ -2672,243 +2644,249 @@ export const ModalGuiaPrimerTramo = ({
           </Grid>
 
           {/* ========== 7. Items Asociados ========== */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Text size="sm" fw={700} className="text-zinc-200">
-                Items
-              </Text>
-              {items.length > 0 && (
-                <Group gap="xs">
-                  <Badge variant="outline" color="blue" size="sm">
-                    Bruto: {totalBruto.toLocaleString("es-PE")} kg
-                  </Badge>
-                  <Badge variant="outline" color="gray" size="sm">
-                    Tara: {totalTara.toLocaleString("es-PE")} kg
-                  </Badge>
-                  <Badge variant="outline" color="teal" size="sm">
-                    Neto: {totalNeto.toLocaleString("es-PE")} kg
-                  </Badge>
-                </Group>
-              )}
-            </div>
-            <Button
-              size="xs"
-              radius="md"
-              leftSection={<IconPlus size={14} />}
-              onClick={handleOpenItemModal}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
-            >
-              Agregar Item
-            </Button>
-          </div>
+          {!esGuiaSalidaRecepcionMineral && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Text size="sm" fw={700} className="text-zinc-200">
+                    Items
+                  </Text>
+                  {items.length > 0 && (
+                    <Group gap="xs">
+                      <Badge variant="outline" color="blue" size="sm">
+                        Bruto: {totalBruto.toLocaleString("es-PE")} kg
+                      </Badge>
+                      <Badge variant="outline" color="gray" size="sm">
+                        Tara: {totalTara.toLocaleString("es-PE")} kg
+                      </Badge>
+                      <Badge variant="outline" color="teal" size="sm">
+                        Neto: {totalNeto.toLocaleString("es-PE")} kg
+                      </Badge>
+                    </Group>
+                  )}
+                </div>
+                <Button
+                  size="xs"
+                  radius="md"
+                  leftSection={<IconPlus size={14} />}
+                  onClick={handleOpenItemModal}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
+                  Agregar Item
+                </Button>
+              </div>
 
-          <div className="overflow-x-auto rounded-xl border border-zinc-800/80 bg-zinc-950/20 shrink-0 min-h-37.5">
-            <Table
-              verticalSpacing="sm"
-              horizontalSpacing="md"
-              className="w-full"
-            >
-              <thead>
-                <tr className="border-b border-zinc-800/80 bg-zinc-900/40 text-zinc-300 text-xs font-semibold">
-                  <th className="text-center py-3 w-28 whitespace-nowrap">
-                    Tipo
-                  </th>
-                  <th className="text-center py-3 w-60 whitespace-nowrap">
-                    Correlativo
-                  </th>
-                  <th className="text-center py-3 w-36 whitespace-nowrap">
-                    Ticket
-                  </th>
-                  <th className="text-center py-3 w-30   whitespace-nowrap">
-                    P. Bruto
-                  </th>
-                  <th className="text-center py-3 w-30   whitespace-nowrap">
-                    Tara
-                  </th>
-                  <th className="text-center py-3 w-30   whitespace-nowrap">
-                    P. Neto
-                  </th>
-                  <th className="text-center py-3 w-12"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      className="text-center py-6 text-zinc-500 text-xs"
-                    >
-                      No hay items agregados. Haga clic en "+ Agregar Item" para
-                      seleccionar.
-                    </td>
-                  </tr>
-                ) : (
-                  items.map((it) => (
-                    <tr
-                      key={it.tempId}
-                      className="border-b border-zinc-900/60 hover:bg-zinc-900/20 transition-colors"
-                    >
-                      <td className="py-2.5 text-center whitespace-nowrap align-middle">
-                        <Badge
-                          variant="light"
-                          color={
-                            it.tipo_item === "PARTICION" ? "violet" : "teal"
-                          }
-                          size="sm"
-                          radius="md"
-                          className="font-bold uppercase"
+              <div className="overflow-x-auto rounded-xl border border-zinc-800/80 bg-zinc-950/20 shrink-0 min-h-37.5">
+                <Table
+                  verticalSpacing="sm"
+                  horizontalSpacing="md"
+                  className="w-full"
+                >
+                  <thead>
+                    <tr className="border-b border-zinc-800/80 bg-zinc-900/40 text-zinc-300 text-xs font-semibold">
+                      <th className="text-center py-3 w-28 whitespace-nowrap">
+                        Tipo
+                      </th>
+                      <th className="text-center py-3 w-60 whitespace-nowrap">
+                        Correlativo
+                      </th>
+                      <th className="text-center py-3 w-36 whitespace-nowrap">
+                        Ticket
+                      </th>
+                      <th className="text-center py-3 w-30   whitespace-nowrap">
+                        P. Bruto
+                      </th>
+                      <th className="text-center py-3 w-30   whitespace-nowrap">
+                        Tara
+                      </th>
+                      <th className="text-center py-3 w-30   whitespace-nowrap">
+                        P. Neto
+                      </th>
+                      <th className="text-center py-3 w-12"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          className="text-center py-6 text-zinc-500 text-xs"
                         >
-                          {it.tipo_item}
-                        </Badge>
-                      </td>
-
-                      <td className="py-2.5 text-center whitespace-nowrap align-middle">
-                        <div className="flex flex-col items-center justify-center gap-1.5">
-                          <div className="flex items-center justify-center gap-2">
-                            <div className="p-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
-                              <IconFileText size={14} />
-                            </div>
-                            <Text
-                              size="xs"
-                              fw={700}
-                              className="text-zinc-200 font-mono tracking-wider whitespace-nowrap"
-                            >
-                              {it.correlativo}
-                            </Text>
-                          </div>
-
-                          {/* Badges de pesos en balanza del lote o partición */}
-                          <div className="flex items-center justify-center gap-2 flex-wrap">
+                          No hay items agregados. Haga clic en "+ Agregar Item"
+                          para seleccionar.
+                        </td>
+                      </tr>
+                    ) : (
+                      items.map((it) => (
+                        <tr
+                          key={it.tempId}
+                          className="border-b border-zinc-900/60 hover:bg-zinc-900/20 transition-colors"
+                        >
+                          <td className="py-2.5 text-center whitespace-nowrap align-middle">
                             <Badge
                               variant="light"
-                              color="blue"
+                              color={
+                                it.tipo_item === "PARTICION" ? "violet" : "teal"
+                              }
                               size="sm"
-                              radius="sm"
-                            >
-                              Bruto:{" "}
-                              {(it.balanza_peso_inicial ?? 0).toLocaleString(
-                                "es-PE",
-                              )}{" "}
-                              kg
-                            </Badge>
-                            <Badge
-                              variant="light"
-                              color="gray"
-                              size="sm"
-                              radius="sm"
-                            >
-                              Tara:{" "}
-                              {(it.balanza_peso_final ?? 0).toLocaleString(
-                                "es-PE",
-                              )}{" "}
-                              kg
-                            </Badge>
-                            <Badge
-                              variant="light"
-                              color="teal"
-                              size="sm"
-                              radius="sm"
-                            >
-                              Neto:{" "}
-                              {(it.balanza_peso_neto ?? 0).toLocaleString(
-                                "es-PE",
-                              )}{" "}
-                              kg
-                            </Badge>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-2.5 text-center whitespace-nowrap align-middle">
-                        {it.id_ticket_balanza ? (
-                          <Group gap={6} justify="center" wrap="nowrap">
-                            <Badge
-                              variant="filled"
-                              color="grape"
-                              size="md"
                               radius="md"
+                              className="font-bold uppercase"
                             >
-                              {it.ticket_correlativo || "S/T"}
+                              {it.tipo_item}
                             </Badge>
-                            <Tooltip
-                              label="Ver / Imprimir ticket de balanza"
-                              withArrow
-                            >
+                          </td>
+
+                          <td className="py-2.5 text-center whitespace-nowrap align-middle">
+                            <div className="flex flex-col items-center justify-center gap-1.5">
+                              <div className="flex items-center justify-center gap-2">
+                                <div className="p-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+                                  <IconFileText size={14} />
+                                </div>
+                                <Text
+                                  size="xs"
+                                  fw={700}
+                                  className="text-zinc-200 font-mono tracking-wider whitespace-nowrap"
+                                >
+                                  {it.correlativo}
+                                </Text>
+                              </div>
+
+                              {/* Badges de pesos en balanza del lote o partición */}
+                              <div className="flex items-center justify-center gap-2 flex-wrap">
+                                <Badge
+                                  variant="light"
+                                  color="blue"
+                                  size="sm"
+                                  radius="sm"
+                                >
+                                  Bruto:{" "}
+                                  {(
+                                    it.balanza_peso_inicial ?? 0
+                                  ).toLocaleString("es-PE")}{" "}
+                                  kg
+                                </Badge>
+                                <Badge
+                                  variant="light"
+                                  color="gray"
+                                  size="sm"
+                                  radius="sm"
+                                >
+                                  Tara:{" "}
+                                  {(it.balanza_peso_final ?? 0).toLocaleString(
+                                    "es-PE",
+                                  )}{" "}
+                                  kg
+                                </Badge>
+                                <Badge
+                                  variant="light"
+                                  color="teal"
+                                  size="sm"
+                                  radius="sm"
+                                >
+                                  Neto:{" "}
+                                  {(it.balanza_peso_neto ?? 0).toLocaleString(
+                                    "es-PE",
+                                  )}{" "}
+                                  kg
+                                </Badge>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-2.5 text-center whitespace-nowrap align-middle">
+                            {it.id_ticket_balanza ? (
+                              <Group gap={6} justify="center" wrap="nowrap">
+                                <Badge
+                                  variant="filled"
+                                  color="grape"
+                                  size="md"
+                                  radius="md"
+                                >
+                                  {it.ticket_correlativo || "S/T"}
+                                </Badge>
+                                <Tooltip
+                                  label="Ver / Imprimir ticket de balanza"
+                                  withArrow
+                                >
+                                  <ActionIcon
+                                    size="sm"
+                                    variant="subtle"
+                                    color="indigo"
+                                    onClick={() => {
+                                      if (
+                                        it.tipo_item === "PARTICION" &&
+                                        it.id_particion_lote_mineral
+                                      ) {
+                                        printTicketBalanzaParticion(
+                                          it.id_particion_lote_mineral,
+                                        );
+                                      } else if (it.id_lote_mineral) {
+                                        printTicketBalanza(it.id_lote_mineral);
+                                      }
+                                    }}
+                                  >
+                                    <IconPrinter size={15} />
+                                  </ActionIcon>
+                                </Tooltip>
+                              </Group>
+                            ) : (
+                              <Text size="xs" c="dimmed">
+                                —
+                              </Text>
+                            )}
+                          </td>
+                          <td className="py-2.5 text-center align-middle whitespace-nowrap">
+                            <PesoGuiaInput
+                              label={`Peso inicial ${it.correlativo}`}
+                              value={it.peso_inicial ?? 0}
+                              onChange={(v) =>
+                                handleUpdatePesoItem(
+                                  it.tempId,
+                                  "peso_inicial",
+                                  v,
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="py-2.5 text-center align-middle whitespace-nowrap">
+                            <PesoGuiaInput
+                              label={`Peso final ${it.correlativo}`}
+                              value={it.peso_final ?? 0}
+                              onChange={(v) =>
+                                handleUpdatePesoItem(it.tempId, "peso_final", v)
+                              }
+                            />
+                          </td>
+                          <td className="py-2.5 text-center align-middle whitespace-nowrap">
+                            <PesoGuiaInput
+                              label={`Peso neto ${it.correlativo}`}
+                              value={it.peso_neto ?? 0}
+                              color="text-emerald-400 font-semibold"
+                              onChange={(v) =>
+                                handleUpdatePesoItem(it.tempId, "peso_neto", v)
+                              }
+                            />
+                          </td>
+                          <td className="py-2.5 text-center align-middle">
+                            <Tooltip label="Eliminar" withArrow position="top">
                               <ActionIcon
                                 size="sm"
                                 variant="subtle"
-                                color="indigo"
-                                onClick={() => {
-                                  if (
-                                    it.tipo_item === "PARTICION" &&
-                                    it.id_particion_lote_mineral
-                                  ) {
-                                    printTicketBalanzaParticion(
-                                      it.id_particion_lote_mineral,
-                                    );
-                                  } else if (it.id_lote_mineral) {
-                                    printTicketBalanza(it.id_lote_mineral);
-                                  }
-                                }}
+                                color="red"
+                                onClick={() => handleEliminarItem(it.tempId)}
+                                className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
                               >
-                                <IconPrinter size={15} />
+                                <IconTrash size={14} />
                               </ActionIcon>
                             </Tooltip>
-                          </Group>
-                        ) : (
-                          <Text size="xs" c="dimmed">
-                            —
-                          </Text>
-                        )}
-                      </td>
-                      <td className="py-2.5 text-center align-middle whitespace-nowrap">
-                        <PesoGuiaInput
-                          label={`Peso inicial ${it.correlativo}`}
-                          value={it.peso_inicial ?? 0}
-                          onChange={(v) =>
-                            handleUpdatePesoItem(it.tempId, "peso_inicial", v)
-                          }
-                        />
-                      </td>
-                      <td className="py-2.5 text-center align-middle whitespace-nowrap">
-                        <PesoGuiaInput
-                          label={`Peso final ${it.correlativo}`}
-                          value={it.peso_final ?? 0}
-                          onChange={(v) =>
-                            handleUpdatePesoItem(it.tempId, "peso_final", v)
-                          }
-                        />
-                      </td>
-                      <td className="py-2.5 text-center align-middle whitespace-nowrap">
-                        <PesoGuiaInput
-                          label={`Peso neto ${it.correlativo}`}
-                          value={it.peso_neto ?? 0}
-                          color="text-emerald-400 font-semibold"
-                          onChange={(v) =>
-                            handleUpdatePesoItem(it.tempId, "peso_neto", v)
-                          }
-                        />
-                      </td>
-                      <td className="py-2.5 text-center align-middle">
-                        <Tooltip label="Eliminar" withArrow position="top">
-                          <ActionIcon
-                            size="sm"
-                            variant="subtle"
-                            color="red"
-                            onClick={() => handleEliminarItem(it.tempId)}
-                            className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
-                          >
-                            <IconTrash size={14} />
-                          </ActionIcon>
-                        </Tooltip>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </Table>
-          </div>
-
-          <Divider my="xs" color="zinc.8" />
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </Table>
+              </div>
+            </>
+          )}
 
           {/* Acciones */}
           <div className="flex justify-end gap-2">
@@ -3498,7 +3476,7 @@ const ModalSeleccionarItem = ({
     <ModalEstandar
       opened={opened}
       close={handleClose}
-      title="Seleccionar Lotes o Particiones"
+      title="Seleccionar Cargas"
       size="85%"
       rightSection={filtrosHeader}
     >
@@ -3511,8 +3489,8 @@ const ModalSeleccionarItem = ({
           >
             <thead className="sticky top-0 bg-zinc-900/95 backdrop-blur z-10">
               <tr className="text-zinc-300 text-xs">
-                <th className="text-center">Recepción</th>
-                <th className="text-center">Proveedor</th>
+                <th className="text-center">Carga</th>
+                <th className="text-center">Entidad</th>
                 <th style={{ width: 40 }} className="text-center">
                   #
                 </th>
@@ -3631,26 +3609,21 @@ const ModalSeleccionarItem = ({
                                           />
                                         </div>
                                       </Tooltip>
-                                      <Badge
-                                        color="teal"
-                                        size="sm"
-                                        radius="md"
-                                        className="font-mono font-bold uppercase tracking-wide cursor-pointer select-none"
-                                      >
+                                      <Badge color="blue" size="sm" radius="md">
                                         {r.placa ? r.placa.toUpperCase() : "—"}
                                       </Badge>
                                     </div>
                                     {fhIngreso ? (
                                       <span className="flex flex-col items-center leading-tight whitespace-nowrap">
-                                        <span className="font-mono text-[10px] tabular-nums text-zinc-200">
+                                        <span className="text-[11px] tabular-nums text-zinc-200">
                                           {fhIngreso.fecha}
                                         </span>
-                                        <span className="font-mono text-xs font-semibold tabular-nums text-zinc-200">
+                                        <span className="text-[11px] font-semibold tabular-nums text-zinc-200">
                                           {fhIngreso.hora}
                                         </span>
                                       </span>
                                     ) : (
-                                      <span className="text-[10px] text-zinc-600">
+                                      <span className="text-[11px] text-zinc-600">
                                         sin fecha
                                       </span>
                                     )}
@@ -3660,7 +3633,7 @@ const ModalSeleccionarItem = ({
                               {idx === 0 && (
                                 <td
                                   rowSpan={g.items.length}
-                                  className="text-center align-middle font-semibold text-zinc-200 text-xs bg-zinc-800/25 border-r border-zinc-800/80 px-3"
+                                  className="text-center align-middle font-semibold text-zinc-200 text-xs bg-zinc-800/25 border-r border-zinc-800/80"
                                 >
                                   {g.key}
                                 </td>

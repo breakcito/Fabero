@@ -907,7 +907,7 @@ export const ValidacionDistribucionPage = () => {
               accessor: "lote_peso_inicial",
               title: "Peso inicial",
               textAlign: "center",
-              render: (r: Row) => formatTn(r.lote_peso_inicial),
+              render: (r: Row) => formatTn(r.lote_peso_inicial || null),
             },
             {
               accessor: "lote_fecha_peso_inicial",
@@ -919,7 +919,7 @@ export const ValidacionDistribucionPage = () => {
               accessor: "lote_peso_final",
               title: "Peso final",
               textAlign: "center",
-              render: (r: Row) => formatTn(r.lote_peso_final),
+              render: (r: Row) => formatTn(r.lote_peso_final || null),
             },
             {
               accessor: "lote_fecha_peso_final",
@@ -1046,15 +1046,17 @@ export const ValidacionDistribucionPage = () => {
                             Cambiar correlativo ticket
                           </Menu.Item>
                         )}
-                        <Menu.Item
-                          leftSection={<IconColumnInsertRight size={14} />}
-                          disabled={
-                            r.lote_esta_validado === true || bloqueadoVal
-                          }
-                          onClick={() => setCrearParticionLote(r)}
-                        >
-                          Particionar
-                        </Menu.Item>
+                        {r.particionado_desde_balanza !== true && (
+                          <Menu.Item
+                            leftSection={<IconColumnInsertRight size={14} />}
+                            disabled={
+                              r.lote_esta_validado === true || bloqueadoVal
+                            }
+                            onClick={() => setCrearParticionLote(r)}
+                          >
+                            Particionar
+                          </Menu.Item>
+                        )}
                       </Menu.Dropdown>
                     </Menu>
                   </Group>

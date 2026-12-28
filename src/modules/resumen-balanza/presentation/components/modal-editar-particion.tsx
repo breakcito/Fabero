@@ -9,27 +9,45 @@ import {
   Grid,
   Select,
   Tooltip,
+  ActionIcon,
   Input,
   Loader,
   Alert,
+  Badge,
+  FileButton,
   Paper,
 } from "@mantine/core";
-import { IconDeviceFloppy, IconInfoCircle } from "@tabler/icons-react";
+import {
+  IconPlus,
+  IconDeviceFloppy,
+  IconInfoCircle,
+  IconUpload,
+  IconTrash,
+  IconX,
+} from "@tabler/icons-react";
 import { z } from "zod";
-import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
+import { ArchivoCard } from "../../../../presentation/utils/archivo/archivo-card";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
+import { RegistroPlanta } from "../../../plantas-destino/presentation/registro-planta/registro-planta";
+import { RegistroPuntoOrigenForm } from "../../../programar-recepcion/presentation/components/registro-punto-origen-form";
 import { AuxService } from "../../../../service/auxiliar.service";
 import { ProveedoresService } from "../../../proveedores-mineros/service/proveedores.service";
 import { PlantasDestinoService } from "../../../plantas-destino/service/plantas-destino.service";
 import { RecepcionMineralService } from "../../../recepcion-mineral/service/recepcion-mineral.service";
 import type { RES_Cliente } from "../../../../service/responses/cliente";
 import type { RES_Proveedor } from "../../../../service/responses/proveedor";
+import type {
+  PlantaDestinoResponse,
+  RES_PuntoLlegadaCliente,
+} from "../../../plantas-destino/service/plantas-destino.responses";
+import type { RES_PuntoPartidaProveedor } from "../../../proveedores-mineros/service/proveedores.responses";
 import {
-  evidenciasPesajeAArray,
+  normalizarEvidenciasPesaje,
   type RES_ResumenBalanzaItem,
 } from "../../service/resumen-balanza.responses";
 import type { IArchivo } from "../../../../shared/interfaces/archivo";
 import { useNotify } from "../../../../hooks/useNotify";
+import { RegistroProveedorMineroSimple } from "../../../../presentation/utils/registro-proveedor-minero-simple";
 import { TipoProducto } from "../../../../shared/enums/_generic/tipo-producto";
 
 interface Props {
@@ -58,38 +76,6 @@ const formSchema = z
     path: ["peso_final"],
   });
 
-const fieldClasses = {
-  input:
-    "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
-  label: "text-zinc-400 font-semibold text-xs mb-1.5",
-};
-
-const selectComboboxProps = {
-  transitionProps: { transition: "pop-top-left" as const, duration: 150 },
-  dropdownPadding: 6,
-  shadow: "md",
-  withinPortal: true,
-};
-
-const selectClassNames = {
-  ...fieldClasses,
-  dropdown: "bg-zinc-950 border-zinc-800 text-white rounded-lg shadow-2xl",
-  option:
-    "hover:bg-zinc-900 rounded-lg text-sm text-zinc-300 hover:text-white transition-colors py-2 px-3 data-[selected]:bg-indigo-600 data-[selected]:text-white",
-};
-
-/**
- * Edición de una partición de un lote pesado en balanza.
- *
- * Dos alcances:
- *  - Datos PROPIOS de la partición: pesos y evidencias.
- *  - Datos NO-PESO del LOTE PADRE (proveedor, zona, contacto, producto, mineral):
- *    se guardan en el padre y el resto de particiones los heredan (cascada).
- *    El modal lo advierte explícitamente.
- *
- * El transporte (vehículo / empresa / conductor) pertenece a la unidad que
- * alojó la partición: no se edita aquí.
- */
 export const ModalEditarParticion = ({
   opened,
   particion,
@@ -108,14 +94,18 @@ export const ModalEditarParticion = ({
   const [loadingPuntos, setLoadingPuntos] = useState(false);
 
   const esOtrosServicios = particion.tipo_ingreso === "Otros Servicios";
+  const esDespacho = particion.tipo_ingreso === "Despacho de Mineral";
+  const labelEvidenciaInicial = esDespacho
+    ? "Peso Inicial (Tara)"
+    : "Peso Inicial (Bruto)";
+  const labelEvidenciaFinal = esDespacho
+    ? "Peso Final (Bruto)"
+    : "Peso Final (Tara)";
 
-  // Formulario — datos de la partición
-  const [pesoInicial, setPesoInicial] = useState<number | string>(
-    particion.peso_inicial ?? "",
-  );
-  const [pesoFinal, setPesoFinal] = useState<number | string>(
-    particion.peso_final ?? "",
-  );
+  // Sub-Modals
+  const [openPuntoOrigenModal, setOpenPuntoOrigenModal] = useState(false);
+  const [openProveedorModal, setOpenProveedorModal] = useState(false);
+  const [openClienteModal, setOpenClienteModal] = useState(false);
 
   // Formulario — datos no-peso del lote padre (cascada)
   const [idProveedor, setIdProveedor] = useState<string | null>(
@@ -137,11 +127,35 @@ export const ModalEditarParticion = ({
     particion.lote_tipo_mineral || "Mixto",
   );
 
-  // Evidencias
-  const [evidencias, setEvidencias] = useState<File[]>([]);
-  const [evidenciasExistentes, setEvidenciasExistentes] = useState<IArchivo[]>(
-    () => evidenciasPesajeAArray(particion.particion_evidencias),
+  // Formulario — datos propios de la partición
+  const [pesoInicial, setPesoInicial] = useState<number | string>(
+    particion.peso_inicial ?? "",
   );
+  const [pesoFinal, setPesoFinal] = useState<number | string>(
+    particion.peso_final ?? "",
+  );
+
+  // Evidencias separadas por etapa (peso_inicial / peso_final)
+  const [evidenciaInicialExistente, setEvidenciaInicialExistente] =
+    useState<IArchivo | null>(
+      () =>
+        normalizarEvidenciasPesaje(particion.particion_evidencias).peso_inicial,
+    );
+  const [evidenciaFinalExistente, setEvidenciaFinalExistente] =
+    useState<IArchivo | null>(
+      () =>
+        normalizarEvidenciasPesaje(particion.particion_evidencias).peso_final,
+    );
+  const [evidenciasExtras, setEvidenciasExtras] = useState<IArchivo[]>(
+    () => normalizarEvidenciasPesaje(particion.particion_evidencias).extras,
+  );
+  const [nuevaEvidenciaInicial, setNuevaEvidenciaInicial] =
+    useState<File | null>(null);
+  const [nuevaEvidenciaFinal, setNuevaEvidenciaFinal] = useState<File | null>(
+    null,
+  );
+  const [eliminarInicial, setEliminarInicial] = useState(false);
+  const [eliminarFinal, setEliminarFinal] = useState(false);
 
   // Auditoría
   const [motivo, setMotivo] = useState<string>("");
@@ -152,10 +166,10 @@ export const ModalEditarParticion = ({
     try {
       if (esOtrosServicios) {
         const resCli = await AuxService.get_clientes();
-        setClientes(resCli.data || []);
+        setClientes((resCli.data as RES_Cliente[]) || []);
       } else {
         const resProv = await AuxService.get_proveedores();
-        setProveedores(resProv.data || []);
+        setProveedores((resProv.data as RES_Proveedor[]) || []);
       }
     } catch (e) {
       console.error("Error al cargar catálogos en edición de partición", e);
@@ -170,8 +184,6 @@ export const ModalEditarParticion = ({
   useEffect(() => {
     if (!opened) return;
     fetchCatalogos();
-    setPesoInicial(particion.peso_inicial ?? "");
-    setPesoFinal(particion.peso_final ?? "");
     setIdProveedor(
       particion.id_proveedor ? String(particion.id_proveedor) : null,
     );
@@ -182,10 +194,16 @@ export const ModalEditarParticion = ({
     setContacto(particion.lote_numero_contacto || "");
     setProducto(particion.lote_tipo_producto || TipoProducto.Aurifero);
     setMaterial(particion.lote_tipo_mineral || "Mixto");
-    setEvidenciasExistentes(
-      evidenciasPesajeAArray(particion.particion_evidencias),
-    );
-    setEvidencias([]);
+    setPesoInicial(particion.peso_inicial ?? "");
+    setPesoFinal(particion.peso_final ?? "");
+    const evNorm = normalizarEvidenciasPesaje(particion.particion_evidencias);
+    setEvidenciaInicialExistente(evNorm.peso_inicial);
+    setEvidenciaFinalExistente(evNorm.peso_final);
+    setEvidenciasExtras(evNorm.extras);
+    setNuevaEvidenciaInicial(null);
+    setNuevaEvidenciaFinal(null);
+    setEliminarInicial(false);
+    setEliminarFinal(false);
     setMotivo("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened, particion]);
@@ -267,10 +285,78 @@ export const ModalEditarParticion = ({
     };
   }, [opened, esOtrosServicios, idProveedor, idCliente]);
 
-  const handleRemoveExistente = (path_relativo: string) => {
-    setEvidenciasExistentes((prev) =>
-      prev.filter((e) => e.path_relativo !== path_relativo),
+  const handleProveedorChange = (val: string | null) => {
+    setIdProveedor(val);
+    if (val !== idProveedor) {
+      setIdPuntoOrigen(null);
+    }
+    if (val) {
+      const p = proveedores.find((x) => String(x.id_proveedor) === val);
+      if (p && p.telefono) {
+        setContacto(p.telefono);
+      }
+    }
+  };
+
+  const handleClienteChange = (val: string | null) => {
+    setIdCliente(val);
+    if (val !== idCliente) {
+      setIdPuntoOrigen(null);
+    }
+    if (val) {
+      const c = clientes.find((x) => String(x.id_cliente) === val);
+      if (c && c.telefono) {
+        setContacto(c.telefono);
+      }
+    }
+  };
+
+  const handleCreatedCliente = (nuevo: PlantaDestinoResponse) => {
+    const cliente: RES_Cliente = {
+      id: nuevo.id,
+      id_cliente: nuevo.id,
+      ruc: nuevo.ruc,
+      razon_social: nuevo.razon_social,
+      direccion: nuevo.direccion,
+      telefono: nuevo.telefono,
+      correo: nuevo.correo,
+      para_venta_mineral: nuevo.para_venta_mineral,
+      estado: nuevo.estado,
+    };
+    setClientes((prev) => [
+      cliente,
+      ...prev.filter((c) => c.id_cliente !== cliente.id_cliente),
+    ]);
+    handleClienteChange(String(cliente.id_cliente));
+    setOpenClienteModal(false);
+  };
+
+  const handleCreatedProveedor = (nuevo: RES_Proveedor) => {
+    setProveedores((prev) => {
+      const sinDuplicado = prev.filter(
+        (p) => p.id_proveedor !== nuevo.id_proveedor,
+      );
+      return [nuevo, ...sinDuplicado];
+    });
+    setIdProveedor(String(nuevo.id_proveedor));
+    if (nuevo.telefono) {
+      setContacto(nuevo.telefono);
+    }
+    setOpenProveedorModal(false);
+  };
+
+  const handlePuntoOrigenCreado = (
+    nuevo: RES_PuntoPartidaProveedor | RES_PuntoLlegadaCliente,
+  ) => {
+    const label = [nuevo.direccion, nuevo.distrito, nuevo.provincia]
+      .filter(Boolean)
+      .join(" — ");
+    const value = String(nuevo.id);
+    setPuntosOrigen((prev) =>
+      prev.some((p) => p.value === value) ? prev : [{ value, label }, ...prev],
     );
+    setIdPuntoOrigen(value);
+    setOpenPuntoOrigenModal(false);
   };
 
   const pesoBruto = Number(pesoInicial) || 0;
@@ -302,8 +388,6 @@ export const ModalEditarParticion = ({
         {
           peso_inicial: parsed.data.peso_inicial,
           peso_final: parsed.data.peso_final,
-          evidencias,
-          evidencias_existentes: evidenciasExistentes,
           id_proveedor_minero:
             !esOtrosServicios && idProveedor ? Number(idProveedor) : null,
           id_cliente: esOtrosServicios && idCliente ? Number(idCliente) : null,
@@ -314,6 +398,34 @@ export const ModalEditarParticion = ({
           motivo: motivo || undefined,
         },
       );
+
+      // Sincronizar evidencias por etapa si hubo cambios
+      if (nuevaEvidenciaInicial) {
+        await RecepcionMineralService.guardar_evidencia_peso_particion(
+          particion.id_particion,
+          "peso_inicial",
+          nuevaEvidenciaInicial,
+        );
+      } else if (eliminarInicial && evidenciaInicialExistente) {
+        await RecepcionMineralService.eliminar_evidencia_peso_particion(
+          particion.id_particion,
+          "peso_inicial",
+        );
+      }
+
+      if (nuevaEvidenciaFinal) {
+        await RecepcionMineralService.guardar_evidencia_peso_particion(
+          particion.id_particion,
+          "peso_final",
+          nuevaEvidenciaFinal,
+        );
+      } else if (eliminarFinal && evidenciaFinalExistente) {
+        await RecepcionMineralService.eliminar_evidencia_peso_particion(
+          particion.id_particion,
+          "peso_final",
+        );
+      }
+
       notifySuccess("Partición actualizada correctamente");
       onSuccess();
       onClose();
@@ -327,13 +439,34 @@ export const ModalEditarParticion = ({
     }
   };
 
-  const letra = particion.particion_letra || "?";
+  const fieldClasses = {
+    input:
+      "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500 focus:border-zinc-300 transition-all",
+    label: "text-zinc-400 font-semibold text-xs mb-1.5",
+  };
+
+  const selectComboboxProps = {
+    transitionProps: { transition: "pop-top-left" as const, duration: 150 },
+    dropdownPadding: 6,
+    shadow: "md",
+    withinPortal: true,
+  };
+
+  const selectClassNames = {
+    ...fieldClasses,
+    dropdown: "bg-zinc-950 border-zinc-800 text-white rounded-lg shadow-2xl",
+    option:
+      "hover:bg-zinc-900 rounded-lg text-sm text-zinc-300 hover:text-white transition-colors py-2 px-3 data-[selected]:bg-indigo-600 data-[selected]:text-white",
+  };
+
+  const tituloCarga =
+    particion.particion_correlativo || particion.lote_correlativo || "";
 
   return (
     <ModalEstandar
       opened={opened}
       close={onClose}
-      title={`Editar Partición ${letra} · ${particion.lote_correlativo ?? ""}`}
+      title={`Editar: ${tituloCarga}`}
       size="xl"
       validateClose
     >
@@ -342,108 +475,28 @@ export const ModalEditarParticion = ({
         className="max-h-[80vh] overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
-        {/* Sección 1: Datos propios de la partición */}
-        <Paper
-          radius="xl"
-          p="md"
-          className="bg-zinc-900/10 border border-zinc-900/80"
+        <Alert
+          variant="light"
+          color="indigo"
+          icon={<IconInfoCircle size={16} />}
+          py="xs"
         >
-          <Text
-            size="xs"
-            fw={800}
-            className="text-indigo-400 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900"
-          >
-            Datos de la Partición
-          </Text>
-
-          <Grid gutter="sm">
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <NumberInput
-                label="Peso Inicial / Bruto (Kg):"
-                value={pesoInicial}
-                onChange={setPesoInicial}
-                min={0}
-                fixedDecimalScale
-                hideControls
-                size="xs"
-                radius="lg"
-                required
-                classNames={fieldClasses}
-              />
-            </Grid.Col>
-
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <NumberInput
-                label="Peso Final (Kg):"
-                value={pesoFinal}
-                onChange={setPesoFinal}
-                min={0}
-                fixedDecimalScale
-                hideControls
-                size="xs"
-                radius="lg"
-                required
-                classNames={fieldClasses}
-              />
-            </Grid.Col>
-
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <Input.Wrapper label="Peso Neto (Kg):" classNames={fieldClasses}>
-                <Tooltip
-                  label="Calculado automáticamente (Peso Inicial − Tara)"
-                  withArrow
-                >
-                  <div className="bg-gradient from-emerald-950/40 to-zinc-950/60 border border-emerald-500/30 rounded-xl flex flex-col items-center justify-center h-9.5 shadow-inner shadow-emerald-900/20">
-                    <Text
-                      size="sm"
-                      fw={900}
-                      c="emerald.3"
-                      className="font-mono leading-none"
-                    >
-                      {pesoNeto > 0 ? pesoNeto.toLocaleString() : "0"}
-                    </Text>
-                  </div>
-                </Tooltip>
-              </Input.Wrapper>
-            </Grid.Col>
-          </Grid>
-
-          <Text size="xs" c="dimmed" className="mt-3">
-            Las fechas de pesaje no se modifican: son el registro histórico del
-            pesaje de esta unidad.
-          </Text>
-        </Paper>
-
-        {/* Sección 2: Datos no-peso del lote padre (cascada) */}
-        <Paper
-          radius="xl"
-          p="md"
-          className="bg-zinc-900/10 border border-zinc-900/80"
-        >
-          <Text
-            size="xs"
-            fw={800}
-            className="text-amber-500 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900"
-          >
-            Datos del Lote Padre (compartidos)
-          </Text>
-
-          <Alert
-            variant="light"
-            color="indigo"
-            icon={<IconInfoCircle size={18} />}
-            mb="md"
-            className="text-xs"
-          >
-            Estos campos se guardan en el <strong>lote padre</strong>{" "}
+          <Text size="xs">
+            <strong>
+              {esOtrosServicios ? "Cliente" : "Proveedor"}, Punto de Origen,
+              Contacto, Producto y Material
+            </strong>{" "}
+            se guardan en el lote padre{" "}
             <strong>{particion.lote_correlativo}</strong> y los heredan el resto
-            de sus particiones. Al guardar se actualizan todas las filas de la
-            partición.
-          </Alert>
+            de sus particiones.
+          </Text>
+        </Alert>
 
-          <Grid gutter="sm">
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              {esOtrosServicios ? (
+        {/* Sección 1: Detalles del Lote y Pesos (3 columnas, todas md:4) */}
+        <Grid gutter="sm">
+          <Grid.Col span={{ base: 12, sm: 6 }}>
+            {esOtrosServicios ? (
+              <Group gap="xs" align="flex-end" wrap="nowrap">
                 <Select
                   label="Cliente:"
                   placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
@@ -460,16 +513,28 @@ export const ModalEditarParticion = ({
                       : c.razon_social,
                   }))}
                   value={idCliente}
-                  onChange={(val) => {
-                    setIdCliente(val);
-                    if (val !== idCliente) setIdPuntoOrigen(null);
-                  }}
-                  size="xs"
+                  onChange={handleClienteChange}
+                  classNames={selectClassNames}
                   radius="lg"
                   comboboxProps={selectComboboxProps}
-                  classNames={selectClassNames}
+                  className="flex-1"
                 />
-              ) : (
+                <Tooltip label="Registrar Cliente" withArrow>
+                  <ActionIcon
+                    type="button"
+                    variant="filled"
+                    color="indigo"
+                    radius="lg"
+                    size="lg"
+                    onClick={() => setOpenClienteModal(true)}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
+                  >
+                    <IconPlus size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              </Group>
+            ) : (
+              <Group gap="xs" align="flex-end" wrap="nowrap">
                 <Select
                   label="Proveedor Minero:"
                   placeholder={loadingCatalogos ? "Cargando..." : "Seleccione"}
@@ -484,19 +549,30 @@ export const ModalEditarParticion = ({
                     label: `${p.razon_social} (${p.documento})`,
                   }))}
                   value={idProveedor}
-                  onChange={(val) => {
-                    setIdProveedor(val);
-                    if (val !== idProveedor) setIdPuntoOrigen(null);
-                  }}
-                  size="xs"
+                  onChange={handleProveedorChange}
+                  classNames={selectClassNames}
                   radius="lg"
                   comboboxProps={selectComboboxProps}
-                  classNames={selectClassNames}
+                  className="flex-1"
                 />
-              )}
-            </Grid.Col>
-
-            <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+                <Tooltip label="Registrar Proveedor Minero" withArrow>
+                  <ActionIcon
+                    type="button"
+                    variant="filled"
+                    color="indigo"
+                    radius="lg"
+                    size="lg"
+                    onClick={() => setOpenProveedorModal(true)}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
+                  >
+                    <IconPlus size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              </Group>
+            )}
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 6, md: 6 }}>
+            <Group gap="xs" align="flex-end" wrap="nowrap">
               <Select
                 label="Punto de Origen:"
                 placeholder={loadingPuntos ? "Cargando..." : "Seleccione..."}
@@ -522,151 +598,344 @@ export const ModalEditarParticion = ({
                 }
                 value={idPuntoOrigen}
                 onChange={setIdPuntoOrigen}
-                size="xs"
+                classNames={selectClassNames}
                 radius="lg"
                 comboboxProps={selectComboboxProps}
-                classNames={selectClassNames}
+                className="flex-1"
               />
-            </Grid.Col>
+              {((esOtrosServicios && idCliente) ||
+                (!esOtrosServicios && idProveedor)) && (
+                <Tooltip label="Agregar Punto de Origen" withArrow>
+                  <ActionIcon
+                    type="button"
+                    variant="filled"
+                    color="indigo"
+                    radius="lg"
+                    size="lg"
+                    onClick={() => setOpenPuntoOrigenModal(true)}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white mb-0.5"
+                  >
+                    <IconPlus size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+            </Group>
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 4 }}>
+            <Select
+              label="Producto:"
+              placeholder="Seleccione"
+              data={[TipoProducto.Aurifero, TipoProducto.Polimetalico]}
+              value={producto}
+              onChange={(val) => setProducto(val || TipoProducto.Aurifero)}
+              classNames={selectClassNames}
+              radius="lg"
+              comboboxProps={selectComboboxProps}
+              required
+            />
+          </Grid.Col>
 
+          <Grid.Col span={{ base: 12, sm: 4 }}>
+            <Select
+              label="Tipo Material:"
+              placeholder="Seleccione"
+              data={["Mixto", "Óxido", "Sulfuro"]}
+              value={material}
+              onChange={(val) => setMaterial(val || "Mixto")}
+              classNames={selectClassNames}
+              radius="lg"
+              comboboxProps={selectComboboxProps}
+              required
+            />
+          </Grid.Col>
+
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <TextInput
+              label="N° Contacto:"
+              value={contacto}
+              onChange={(e) => setContacto(e.currentTarget.value)}
+              classNames={fieldClasses}
+              radius="lg"
+            />
+          </Grid.Col>
+
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <NumberInput
+              label="Peso Inicial (Kg):"
+              value={pesoInicial}
+              onChange={setPesoInicial}
+              min={0}
+              hideControls
+              classNames={fieldClasses}
+              radius="lg"
+              required
+            />
+          </Grid.Col>
+
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <NumberInput
+              label="Peso Final (Kg):"
+              value={pesoFinal}
+              onChange={setPesoFinal}
+              min={0}
+              hideControls
+              classNames={fieldClasses}
+              radius="lg"
+              required
+            />
+          </Grid.Col>
+
+          <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
+            <Input.Wrapper label="Peso Neto (Kg):" classNames={fieldClasses}>
+              <Tooltip
+                label="Calculado automáticamente (Peso Inicial − Tara)"
+                withArrow
+              >
+                <div className="bg-gradient from-emerald-950/40 to-zinc-950/60 border border-emerald-500/30 rounded-xl flex flex-col items-center justify-center h-9.5 shadow-inner shadow-emerald-900/20">
+                  <Text
+                    size="sm"
+                    fw={900}
+                    c="emerald.3"
+                    className="font-mono leading-none"
+                  >
+                    {pesoNeto >= 0 ? pesoNeto.toLocaleString() : "0"}
+                  </Text>
+                </div>
+              </Tooltip>
+            </Input.Wrapper>
+          </Grid.Col>
+        </Grid>
+
+        {/* Sección 2: Datos de Transporte (solo lectura, 3 columnas) */}
+        <Stack gap={4}>
+          <Grid gutter="sm">
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
               <TextInput
-                label="N° Contacto:"
-                value={contacto}
-                onChange={(e) => setContacto(e.currentTarget.value)}
-                size="xs"
-                radius="lg"
+                label="Vehículo / Placa:"
+                value={particion.vehiculo_placa || "SIN PLACA"}
+                disabled
                 classNames={fieldClasses}
+                radius="lg"
               />
             </Grid.Col>
-
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <Select
-                label="Producto:"
-                placeholder="Seleccione"
-                data={[TipoProducto.Aurifero, TipoProducto.Polimetalico]}
-                value={producto}
-                onChange={(val) => setProducto(val || TipoProducto.Aurifero)}
-                size="xs"
+              <TextInput
+                label="Empresa de Transporte:"
+                value={
+                  particion.empresa_transporte_razon_social ||
+                  "Particular / Propio"
+                }
+                disabled
+                classNames={fieldClasses}
                 radius="lg"
-                comboboxProps={selectComboboxProps}
-                classNames={selectClassNames}
               />
             </Grid.Col>
-
             <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
-              <Select
-                label="Tipo Material:"
-                placeholder="Seleccione"
-                data={["Mixto", "Óxido", "Sulfuro"]}
-                value={material}
-                onChange={(val) => setMaterial(val || "Mixto")}
-                size="xs"
+              <TextInput
+                label="Conductor:"
+                value={particion.conductor_nombre_completo || "No registrado"}
+                disabled
+                classNames={fieldClasses}
                 radius="lg"
-                comboboxProps={selectComboboxProps}
-                classNames={selectClassNames}
               />
             </Grid.Col>
           </Grid>
-        </Paper>
-
-        {/* Sección 3: Transporte de la unidad (solo lectura) */}
-        <Paper
-          radius="xl"
-          p="md"
-          className="bg-zinc-900/10 border border-zinc-900/80"
-        >
-          <Text
-            size="xs"
-            fw={800}
-            className="text-cyan-500 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900"
-          >
-            Transporte de la Unidad
-          </Text>
-
-          <Grid gutter="sm">
-            <Grid.Col span={{ base: 12, sm: 4 }}>
-              <Text size="11px" className="text-zinc-500 font-medium mb-1">
-                Vehículo / Placa
-              </Text>
-              <Text size="sm" className="text-zinc-200 font-mono">
-                {particion.vehiculo_placa || "SIN PLACA"}
-              </Text>
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 4 }}>
-              <Text size="11px" className="text-zinc-500 font-medium mb-1">
-                Empresa de Transporte
-              </Text>
-              <Text size="sm" className="text-zinc-200">
-                {particion.empresa_transporte_razon_social ||
-                  "Particular / Propio"}
-              </Text>
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 4 }}>
-              <Text size="11px" className="text-zinc-500 font-medium mb-1">
-                Conductor
-              </Text>
-              <Text size="sm" className="text-zinc-200">
-                {particion.conductor_nombre_completo || "No registrado"}
-              </Text>
-            </Grid.Col>
-          </Grid>
-
-          <Text size="xs" c="dimmed" className="mt-3">
+          <Text size="xs" c="dimmed">
             El transporte pertenece a la unidad que recibió la partición y se
             edita desde <strong>Recepción de Mineral</strong>.
           </Text>
-        </Paper>
+        </Stack>
 
-        {/* Sección 4: Gestor de Evidencias de la partición */}
-        <div className="bg-zinc-900/30 border border-zinc-800/80 p-3 rounded-2xl">
-          <MultiFilePicker
-            files={evidencias}
-            onFilesChange={setEvidencias}
-            existingFiles={evidenciasExistentes}
-            onRemoveExisting={handleRemoveExistente}
-            label="Evidencias de la Partición"
-            description="Archivos existentes de esta partición y nuevos por adjuntar"
-          />
-        </div>
-
-        {/* Sección 5: Auditoría */}
-        <Paper
-          radius="xl"
-          p="md"
-          className="bg-zinc-900/10 border border-zinc-900/80"
-        >
-          <Text
-            size="xs"
-            fw={800}
-            className="text-amber-500 uppercase tracking-widest mb-3 pb-1 border-b border-zinc-900"
-          >
-            Auditoría
+        {/* Sección 3: Evidencias separadas por etapa (peso_inicial / peso_final) */}
+        <Stack gap="xs">
+          <Text size="xs" fw={700} tt="uppercase" c="dimmed">
+            Evidencias de Pesaje
           </Text>
-          <TextInput
-            label="Motivo del Cambio (Opcional):"
-            placeholder="Indique el motivo por el cual realiza los cambios (auditoría)..."
-            value={motivo}
-            onChange={(e) => setMotivo(e.currentTarget.value)}
-            size="xs"
-            radius="lg"
-            classNames={fieldClasses}
-          />
-        </Paper>
+          <Grid gutter="sm">
+            {(
+              [
+                {
+                  key: "peso_inicial",
+                  titulo: labelEvidenciaInicial,
+                  existente: evidenciaInicialExistente,
+                  nuevo: nuevaEvidenciaInicial,
+                  marcadoEliminar: eliminarInicial,
+                  onSelect: (file: File | null) => {
+                    if (!file) return;
+                    setNuevaEvidenciaInicial(file);
+                    setEliminarInicial(false);
+                  },
+                  onQuitarNuevo: () => setNuevaEvidenciaInicial(null),
+                  onMarcarEliminar: () => setEliminarInicial(true),
+                  onDeshacerEliminar: () => setEliminarInicial(false),
+                },
+                {
+                  key: "peso_final",
+                  titulo: labelEvidenciaFinal,
+                  existente: evidenciaFinalExistente,
+                  nuevo: nuevaEvidenciaFinal,
+                  marcadoEliminar: eliminarFinal,
+                  onSelect: (file: File | null) => {
+                    if (!file) return;
+                    setNuevaEvidenciaFinal(file);
+                    setEliminarFinal(false);
+                  },
+                  onQuitarNuevo: () => setNuevaEvidenciaFinal(null),
+                  onMarcarEliminar: () => setEliminarFinal(true),
+                  onDeshacerEliminar: () => setEliminarFinal(false),
+                },
+              ] as const
+            ).map((slot) => {
+              const hayActivo =
+                Boolean(slot.nuevo) ||
+                (Boolean(slot.existente) && !slot.marcadoEliminar);
+
+              return (
+                <Grid.Col key={slot.key} span={{ base: 12, sm: 6 }}>
+                  <Paper withBorder radius="md" p="sm" h="100%">
+                    <Stack gap="xs">
+                      <Group justify="space-between" align="center" wrap="wrap">
+                        <Text size="xs" fw={700} tt="uppercase" c="dimmed">
+                          {slot.titulo}
+                        </Text>
+                        <Group gap="xs">
+                          <FileButton
+                            accept="image/*,application/pdf"
+                            disabled={submitting}
+                            onChange={slot.onSelect}
+                          >
+                            {(props) => (
+                              <Button
+                                {...props}
+                                size="xs"
+                                radius="lg"
+                                variant="light"
+                                color="indigo"
+                                disabled={submitting}
+                                leftSection={<IconUpload size={14} />}
+                              >
+                                {hayActivo ? "Reemplazar" : "Subir archivo"}
+                              </Button>
+                            )}
+                          </FileButton>
+                          {slot.nuevo ? (
+                            <Button
+                              size="xs"
+                              radius="lg"
+                              variant="light"
+                              color="gray"
+                              disabled={submitting}
+                              leftSection={<IconX size={14} />}
+                              onClick={slot.onQuitarNuevo}
+                            >
+                              Quitar
+                            </Button>
+                          ) : slot.existente && !slot.marcadoEliminar ? (
+                            <Button
+                              size="xs"
+                              radius="lg"
+                              variant="light"
+                              color="red"
+                              disabled={submitting}
+                              leftSection={<IconTrash size={14} />}
+                              onClick={slot.onMarcarEliminar}
+                            >
+                              Eliminar
+                            </Button>
+                          ) : null}
+                        </Group>
+                      </Group>
+
+                      {slot.nuevo ? (
+                        <Paper withBorder radius="sm" p="xs">
+                          <Group justify="space-between" gap="xs" wrap="nowrap">
+                            <Group
+                              gap="xs"
+                              wrap="nowrap"
+                              style={{ minWidth: 0 }}
+                            >
+                              <Badge size="xs" color="teal" variant="light">
+                                Nuevo
+                              </Badge>
+                              <Text size="xs" truncate>
+                                {slot.nuevo.name}
+                              </Text>
+                            </Group>
+                            <ActionIcon
+                              size="sm"
+                              variant="subtle"
+                              color="gray"
+                              disabled={submitting}
+                              aria-label="Quitar archivo seleccionado"
+                              onClick={slot.onQuitarNuevo}
+                            >
+                              <IconX size={14} />
+                            </ActionIcon>
+                          </Group>
+                        </Paper>
+                      ) : slot.existente && !slot.marcadoEliminar ? (
+                        <ArchivoCard archivo={slot.existente} />
+                      ) : slot.existente && slot.marcadoEliminar ? (
+                        <Group justify="space-between" align="center">
+                          <Text size="xs" c="red.4" fs="italic">
+                            Se eliminará al guardar.
+                          </Text>
+                          <Button
+                            size="xs"
+                            radius="lg"
+                            variant="subtle"
+                            color="gray"
+                            disabled={submitting}
+                            onClick={slot.onDeshacerEliminar}
+                          >
+                            Deshacer
+                          </Button>
+                        </Group>
+                      ) : (
+                        <Text size="xs" c="dimmed" fs="italic">
+                          Sin archivo adjunto.
+                        </Text>
+                      )}
+                    </Stack>
+                  </Paper>
+                </Grid.Col>
+              );
+            })}
+          </Grid>
+
+          {evidenciasExtras.length > 0 && (
+            <Paper withBorder radius="md" p="sm">
+              <Stack gap="xs">
+                <Text size="xs" fw={700} tt="uppercase" c="dimmed">
+                  Otros archivos adjuntos
+                </Text>
+                {evidenciasExtras.map((archivo, idx) => (
+                  <ArchivoCard
+                    key={archivo.path_relativo || idx}
+                    archivo={archivo}
+                  />
+                ))}
+              </Stack>
+            </Paper>
+          )}
+        </Stack>
+
+        {/* Sección 4: Auditoría */}
+        <TextInput
+          label="Motivo del Cambio (Opcional):"
+          placeholder="Indique el motivo por el cual realiza los cambios (auditoría)..."
+          value={motivo}
+          onChange={(e) => setMotivo(e.currentTarget.value)}
+          classNames={fieldClasses}
+          radius="lg"
+        />
 
         {/* Botones de acción */}
-        <Group
-          justify="flex-end"
-          gap="sm"
-          mt="xs"
-          pt="md"
-          className="border-t border-zinc-800"
-        >
+        <div className="flex justify-end gap-3 mt-2 pt-4 border-t border-zinc-800">
           <Button
             variant="subtle"
             color="gray"
             radius="lg"
-            size="xs"
             onClick={onClose}
             disabled={submitting}
             classNames={{ root: "text-zinc-400 hover:bg-zinc-800" }}
@@ -675,7 +944,6 @@ export const ModalEditarParticion = ({
           </Button>
           <Button
             radius="lg"
-            size="xs"
             loading={submitting}
             onClick={handleConfirmar}
             leftSection={<IconDeviceFloppy size={18} />}
@@ -683,8 +951,63 @@ export const ModalEditarParticion = ({
           >
             Guardar Cambios
           </Button>
-        </Group>
+        </div>
       </Stack>
+
+      {/* Sub-Modal: Registro de Nuevo Punto de Origen */}
+      <ModalEstandar
+        opened={openPuntoOrigenModal}
+        close={() => setOpenPuntoOrigenModal(false)}
+        title="Registrar Punto de Origen"
+        size="md"
+        zIndex={1200}
+        validateClose
+      >
+        {!esOtrosServicios && idProveedor && (
+          <RegistroPuntoOrigenForm
+            idProveedor={Number(idProveedor)}
+            onCancel={() => setOpenPuntoOrigenModal(false)}
+            onSuccess={handlePuntoOrigenCreado}
+          />
+        )}
+        {esOtrosServicios && idCliente && (
+          <RegistroPuntoOrigenForm
+            idCliente={Number(idCliente)}
+            onCancel={() => setOpenPuntoOrigenModal(false)}
+            onSuccess={handlePuntoOrigenCreado}
+          />
+        )}
+      </ModalEstandar>
+
+      {/* Sub-Modal: Registro Rápido de Nuevo Cliente */}
+      <ModalEstandar
+        opened={openClienteModal}
+        close={() => setOpenClienteModal(false)}
+        title="Registrar Nuevo Cliente"
+        size="lg"
+        zIndex={1200}
+        validateClose
+      >
+        <RegistroPlanta
+          onCancel={() => setOpenClienteModal(false)}
+          onSuccess={handleCreatedCliente}
+        />
+      </ModalEstandar>
+
+      {/* Sub-Modal: Registro Rápido de Nuevo Proveedor Minero */}
+      <ModalEstandar
+        opened={openProveedorModal}
+        close={() => setOpenProveedorModal(false)}
+        title="Registrar Proveedor Minero"
+        size="lg"
+        zIndex={1200}
+        validateClose
+      >
+        <RegistroProveedorMineroSimple
+          onCancel={() => setOpenProveedorModal(false)}
+          onSuccess={handleCreatedProveedor}
+        />
+      </ModalEstandar>
     </ModalEstandar>
   );
 };

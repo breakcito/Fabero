@@ -244,6 +244,21 @@ export const RecepcionMineralPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lotesPadreParticionados.length]);
 
+  const getTipoIngresoDePadre = useCallback(
+    (idLote: number): string | null => {
+      const padre = lotesPadreParticionados.find((l) => l.id === idLote);
+      if (padre?.tipo_ingreso) return padre.tipo_ingreso;
+
+      const particiones = particionesByLote[idLote] ?? [];
+      for (const p of particiones) {
+        const ru = enProcesoList.find((r) => r.id === p.id_recepcion_unidad);
+        if (ru?.tipo_ingreso) return ru.tipo_ingreso;
+      }
+      return null;
+    },
+    [lotesPadreParticionados, particionesByLote, enProcesoList],
+  );
+
   // Handler del drop: se dispara a nivel window porque el onDragOver/onDrop del
   // card-proceso-balanza no tiene acceso directo al id del lote padre que se arrastra.
   // Usamos window.addEventListener porque el drop ocurre sobre el card de la unidad,
@@ -304,6 +319,20 @@ export const RecepcionMineralPage = () => {
               "Debe definir el tipo de ingreso del vehículo antes de agregar una partición.",
             );
             setDragOverRecepcionId(null);
+            setDraggingLotePadreId(null);
+            return;
+          }
+          const tipoIngresoPadre = getTipoIngresoDePadre(idLote);
+          if (
+            unidadDestino &&
+            tipoIngresoPadre &&
+            unidadDestino.tipo_ingreso !== tipoIngresoPadre
+          ) {
+            notifyError(
+              `No se puede soltar este lote en una unidad de "${unidadDestino.tipo_ingreso}": pertenece a "${tipoIngresoPadre}".`,
+            );
+            setDragOverRecepcionId(null);
+            setDraggingLotePadreId(null);
             return;
           }
           const placaDestino =
@@ -380,6 +409,7 @@ export const RecepcionMineralPage = () => {
   }, [
     crearParticion,
     enProcesoList,
+    getTipoIngresoDePadre,
     lotesPadreParticionados,
     particionesByLote,
     notifyError,
@@ -860,10 +890,16 @@ export const RecepcionMineralPage = () => {
                         </div>
                       );
                     }
+                    const tipoIngresoPadreDragging =
+                      draggingLotePadreId !== null
+                        ? getTipoIngresoDePadre(draggingLotePadreId)
+                        : null;
                     const dragTargetEstado: "disponible" | "ocupada" | null =
                       draggingLotePadreId === null
                         ? null
                         : !ru.tipo_ingreso ||
+                            (tipoIngresoPadreDragging !== null &&
+                              ru.tipo_ingreso !== tipoIngresoPadreDragging) ||
                             (
                               particionesByLote[draggingLotePadreId] ?? []
                             ).some((p) => p.id_recepcion_unidad === ru.id)
