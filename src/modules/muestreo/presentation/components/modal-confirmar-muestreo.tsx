@@ -168,10 +168,7 @@ export const ModalConfirmarMuestreo = ({
   };
 
   const puedeConfirmar =
-    !!tipoProducto &&
-    !!tipoMineral &&
-    !!correlativo.trim() &&
-    !submitting;
+    !!tipoProducto && !!tipoMineral && !!correlativo.trim() && !submitting;
 
   const fieldClasses = {
     input:
@@ -195,7 +192,7 @@ export const ModalConfirmarMuestreo = ({
               {lote.tipo_registro === "PARTICION" ? "Partición" : "Lote"}
             </Text>
             <Group gap={6} wrap="nowrap">
-              <Text size="lg" fw={800} className="text-white font-mono">
+              <Text size="sm" fw={800} className="text-white">
                 {lote.correlativo}
               </Text>
               {lote.tipo_registro === "PARTICION" && lote.particion && (
@@ -209,7 +206,7 @@ export const ModalConfirmarMuestreo = ({
             <Text size="xs" className="text-zinc-400 uppercase tracking-wider">
               Vehículo
             </Text>
-            <Text size="sm" fw={700} className="text-white font-mono">
+            <Text size="sm" fw={700} className="text-white ">
               {lote.vehiculo_placa ?? "SIN PLACA"}
             </Text>
           </div>
@@ -277,7 +274,9 @@ export const ModalConfirmarMuestreo = ({
         <Checkbox
           label="Correlativo manual"
           checked={correlativoManual}
-          onChange={(e) => handleCambiarModoCorrelativo(e.currentTarget.checked)}
+          onChange={(e) =>
+            handleCambiarModoCorrelativo(e.currentTarget.checked)
+          }
           color="indigo"
           classNames={{ label: "text-zinc-200 text-sm font-semibold" }}
         />
@@ -318,7 +317,11 @@ export const ModalConfirmarMuestreo = ({
         {lote.particiones.length > 0 && (
           <div className="bg-zinc-900/30 border border-zinc-800/80 rounded-xl overflow-hidden">
             <div className="px-4 py-2 border-b border-zinc-800/80 flex items-center justify-between">
-              <Text size="xs" fw={700} className="text-zinc-300 uppercase tracking-wider">
+              <Text
+                size="xs"
+                fw={700}
+                className="text-zinc-300 uppercase tracking-wider"
+              >
                 Particiones
               </Text>
               <Badge size="xs" variant="light" color="indigo" radius="sm">
@@ -329,7 +332,9 @@ export const ModalConfirmarMuestreo = ({
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th className="text-zinc-400 text-xs">Letra</Table.Th>
-                  <Table.Th className="text-zinc-400 text-xs">Correlativo</Table.Th>
+                  <Table.Th className="text-zinc-400 text-xs">
+                    Correlativo
+                  </Table.Th>
                   <Table.Th className="text-zinc-400 text-xs text-right">
                     Estado
                   </Table.Th>
@@ -374,7 +379,12 @@ export const ModalConfirmarMuestreo = ({
         )}
 
         <div className="flex justify-end gap-2 mt-2 pt-3 border-t border-zinc-800">
-          <Button variant="subtle" color="gray" onClick={onCancel} disabled={submitting}>
+          <Button
+            variant="subtle"
+            color="gray"
+            onClick={onCancel}
+            disabled={submitting}
+          >
             Cancelar
           </Button>
           <Button

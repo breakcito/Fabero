@@ -239,10 +239,10 @@ export const MuestreoPage = () => {
 
               render: (r: RES_LoteMuestreo) => (
                 <Stack gap={4}>
-                  <Text size="sm" className="text-zinc-300 font-mono">
+                  <Text size="sm" className="text-zinc-300">
                     Ingreso: {formatFecha(r.created_at)}
                   </Text>
-                  <Text size="sm" className="text-zinc-300 font-mono">
+                  <Text size="sm" className="text-zinc-300">
                     Muestreo: {formatFechaCorta(r.fecha_muestreo)}
                   </Text>
                 </Stack>
