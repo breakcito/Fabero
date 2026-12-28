@@ -91,8 +91,8 @@ interface FormState {
 
 const parseDate = (value: string | null | undefined): Date | null => {
   if (!value) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
+  const d = dayjs(value);
+  return d.isValid() ? d.toDate() : null;
 };
 
 const toDateOnlyString = (d: Date | null): string | null =>
@@ -341,41 +341,85 @@ export const EdicionLoteModal = ({ opened, onClose, lote, onSaved }: Props) => {
     form.id_cliente,
   ]);
 
-  const vehiculosData = useMemo(
-    () =>
-      vehiculos
-        .filter((v) => !v.es_carreta || Number(v.es_carreta) === 0)
-        .map((v) => ({ value: String(v.id_vehiculo), label: v.placa })),
-    [vehiculos],
-  );
+  const vehiculosData = useMemo(() => {
+    const items = vehiculos
+      .filter((v) => !v.es_carreta || Number(v.es_carreta) === 0)
+      .map((v) => ({ value: String(v.id_vehiculo), label: v.placa }));
 
-  const carretasData = useMemo(
-    () =>
-      vehiculos
-        .filter((v) => Number(v.es_carreta) === 1)
-        .map((v) => ({ value: String(v.id_vehiculo), label: v.placa })),
-    [vehiculos],
-  );
+    if (
+      form.id_vehiculo &&
+      !items.some((i) => i.value === form.id_vehiculo) &&
+      detalle.vehiculo_placa
+    ) {
+      items.unshift({
+        value: form.id_vehiculo,
+        label: detalle.vehiculo_placa,
+      });
+    }
 
-  const proveedoresData = useMemo(
-    () =>
-      proveedores.map((p) => ({
-        value: String(p.id_proveedor),
-        label: p.documento
-          ? `${p.razon_social} (${p.documento})`
-          : p.razon_social,
-      })),
-    [proveedores],
-  );
+    return items;
+  }, [vehiculos, form.id_vehiculo, detalle.vehiculo_placa]);
 
-  const clientesData = useMemo(
-    () =>
-      clientes.map((c) => ({
-        value: String(c.id_cliente),
-        label: c.ruc ? `${c.razon_social} (${c.ruc})` : c.razon_social,
-      })),
-    [clientes],
-  );
+  const carretasData = useMemo(() => {
+    const items = vehiculos
+      .filter((v) => Number(v.es_carreta) === 1)
+      .map((v) => ({ value: String(v.id_vehiculo), label: v.placa }));
+
+    if (
+      form.id_vehiculo_carreta &&
+      !items.some((i) => i.value === form.id_vehiculo_carreta) &&
+      detalle.vehiculo_carreta_placa
+    ) {
+      items.unshift({
+        value: form.id_vehiculo_carreta,
+        label: detalle.vehiculo_carreta_placa,
+      });
+    }
+
+    return items;
+  }, [vehiculos, form.id_vehiculo_carreta, detalle.vehiculo_carreta_placa]);
+
+  const proveedoresData = useMemo(() => {
+    const items = proveedores.map((p) => ({
+      value: String(p.id_proveedor),
+      label: p.documento
+        ? `${p.razon_social} (${p.documento})`
+        : p.razon_social,
+    }));
+
+    if (
+      form.id_proveedor_minero &&
+      !items.some((i) => i.value === form.id_proveedor_minero) &&
+      detalle.proveedor_razon_social
+    ) {
+      items.unshift({
+        value: form.id_proveedor_minero,
+        label: detalle.proveedor_razon_social,
+      });
+    }
+
+    return items;
+  }, [proveedores, form.id_proveedor_minero, detalle.proveedor_razon_social]);
+
+  const clientesData = useMemo(() => {
+    const items = clientes.map((c) => ({
+      value: String(c.id_cliente),
+      label: c.ruc ? `${c.razon_social} (${c.ruc})` : c.razon_social,
+    }));
+
+    if (
+      form.id_cliente &&
+      !items.some((i) => i.value === form.id_cliente) &&
+      detalle.cliente_razon_social
+    ) {
+      items.unshift({
+        value: form.id_cliente,
+        label: detalle.cliente_razon_social,
+      });
+    }
+
+    return items;
+  }, [clientes, form.id_cliente, detalle.cliente_razon_social]);
 
   const puntosData = useMemo(() => {
     const items = puntosOrigen.map((pg) => {
@@ -402,23 +446,49 @@ export const EdicionLoteModal = ({ opened, onClose, lote, onSaved }: Props) => {
     return items;
   }, [puntosOrigen, form.id_punto_origen, detalle.punto_origen_direccion]);
 
-  const empresasData = useMemo(
-    () =>
-      empresasTransporte.map((e) => ({
-        value: String(e.id_empresa_transporte),
-        label: e.ruc ? `${e.razon_social} (${e.ruc})` : e.razon_social,
-      })),
-    [empresasTransporte],
-  );
+  const empresasData = useMemo(() => {
+    const items = empresasTransporte.map((e) => ({
+      value: String(e.id_empresa_transporte),
+      label: e.ruc ? `${e.razon_social} (${e.ruc})` : e.razon_social,
+    }));
 
-  const conductoresData = useMemo(
-    () =>
-      conductores.map((c) => ({
-        value: String(c.id_conductor),
-        label: `${c.nombre_completo} (${c.dni})`,
-      })),
-    [conductores],
-  );
+    if (
+      form.id_empresa_transporte &&
+      !items.some((i) => i.value === form.id_empresa_transporte) &&
+      detalle.empresa_transporte_nombre
+    ) {
+      items.unshift({
+        value: form.id_empresa_transporte,
+        label: detalle.empresa_transporte_nombre,
+      });
+    }
+
+    return items;
+  }, [
+    empresasTransporte,
+    form.id_empresa_transporte,
+    detalle.empresa_transporte_nombre,
+  ]);
+
+  const conductoresData = useMemo(() => {
+    const items = conductores.map((c) => ({
+      value: String(c.id_conductor),
+      label: `${c.nombre_completo} (${c.dni})`,
+    }));
+
+    if (
+      form.id_conductor &&
+      !items.some((i) => i.value === form.id_conductor) &&
+      detalle.conductor_nombre
+    ) {
+      items.unshift({
+        value: form.id_conductor,
+        label: detalle.conductor_nombre,
+      });
+    }
+
+    return items;
+  }, [conductores, form.id_conductor, detalle.conductor_nombre]);
 
   const handleProveedorChange = (val: string | null) => {
     setForm((prev) => ({

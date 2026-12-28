@@ -648,7 +648,7 @@ export const ValidacionDistribucionPage = () => {
               accessor: "vehiculo_placa",
               title: "Vehículo",
               textAlign: "center",
-              width: 140,
+              width: 200,
               render: (r: Row) => (
                 <Stack gap={6} align="center">
                   {r.particionado_desde_balanza ? (
@@ -663,12 +663,12 @@ export const ValidacionDistribucionPage = () => {
                       </Text>
                       {Boolean(r.tiene_particion) && (
                         <Badge
-                          size="xs"
+                          size="sm"
                           variant="light"
                           color="orange"
                           className="italic font-bold"
                         >
-                          Particionado
+                          Partición Documentaria
                         </Badge>
                       )}
                     </>
@@ -1181,6 +1181,7 @@ export const ValidacionDistribucionPage = () => {
           tipo="lote"
           idEntidad={ticketModalLote.id_lote_mineral}
           etiquetaEntidad={`lote ${ticketModalLote.lote_correlativo}`}
+          ticketIdActual={ticketModalLote.id_ticket_balanza}
           ticketCorrelativoActual={ticketModalLote.ticket_correlativo}
           ticketNumeroActual={ticketModalLote.ticket_numero_correlativo}
           onChanged={handleTicketsReordenados}

@@ -1,4 +1,4 @@
-import { Badge, ActionIcon, Tooltip, Group, Text } from "@mantine/core";
+import { Badge, ActionIcon, Tooltip, Group, Text, Stack } from "@mantine/core";
 import {
   IconBuildingBank,
   IconPencil,
@@ -51,124 +51,65 @@ export const Proveedor = ({
         {
           accessor: "razon_social",
           title: "Proveedor",
-          width: 320,
+          width: 250,
           textAlign: "left",
           render: (r: ProveedorResponse) => (
-            <div className="min-w-0 space-y-1.5">
+            <Stack gap={2}>
               {/* La razón social se muestra COMPLETA: se envuelve en varias
                   líneas en vez de recortarse. */}
-              <Text
-                size="sm"
-                fw={500}
-                className="text-zinc-100 cursor-default wrap-break-word whitespace-normal"
-                style={{ overflowWrap: "anywhere" }}
-              >
+              <Text size="sm" fw={500}>
                 {r.razon_social}
               </Text>
-              <Group gap={6} wrap="nowrap">
-                <Badge
-                  variant="light"
-                  color="indigo"
-                  size="md"
-                  radius="md"
-                  className="w-fit"
-                >
+              <Group gap={6}>
+                <Badge variant="light" color="indigo" size="sm" radius="md">
                   {r.tipo_entidad}
                 </Badge>
                 {r.ruc && (
-                  <Badge
-                    variant="light"
-                    color="teal"
-                    size="md"
-                    radius="md"
-                    className="font-mono w-fit"
-                  >
+                  <Badge variant="light" color="teal" size="sm" radius="md">
                     RUC: {r.ruc}
                   </Badge>
                 )}
                 {r.dni && (
-                  <Badge
-                    variant="light"
-                    color="teal"
-                    size="md"
-                    radius="md"
-                    className="font-mono w-fit"
-                  >
+                  <Badge variant="light" color="teal" size="sm" radius="md">
                     DNI: {r.dni}
                   </Badge>
                 )}
               </Group>
-            </div>
+            </Stack>
           ),
         },
         {
-          accessor: "cantidad_cuentas_bancarias",
-          title: "Cuentas",
-          width: 180,
-          textAlign: "center",
+          accessor: "direccion",
+          title: "Dirección",
+          textAlign: "left",
+          width: 220,
           render: (r: ProveedorResponse) => (
-            <Group gap="xs" justify="center" wrap="nowrap">
-              <Badge
-                color={r.cantidad_cuentas_bancarias > 0 ? "blue" : "gray"}
-                variant="light"
-                size="sm"
-                radius="xl"
-              >
-                {r.cantidad_cuentas_bancarias === 1
-                  ? "1 cuenta"
-                  : `${r.cantidad_cuentas_bancarias} cuentas`}
-              </Badge>
-              <Tooltip label="Gestionar Cuentas" withArrow position="left">
-                <ActionIcon
-                  variant="subtle"
-                  color="blue"
-                  radius="xl"
-                  size="sm"
-                  onClick={() => onOpenCuentas(r)}
-                >
-                  <IconBuildingBank size={16} stroke={1.5} />
-                </ActionIcon>
-              </Tooltip>
-            </Group>
+            <Tooltip
+              label={r.direccion || ""}
+              withArrow
+              disabled={!r.direccion}
+            >
+              <Text size="sm">{r.direccion || "—"}</Text>
+            </Tooltip>
           ),
         },
-
         {
-          accessor: "cantidad_contactos",
-          title: "Contactos",
-          width: 180,
+          accessor: "telefono",
+          title: "Teléfono/Correo",
           textAlign: "center",
+          width: 180,
           render: (r: ProveedorResponse) => (
-            <Group gap="xs" justify="center" wrap="nowrap">
-              <Badge
-                color={r.cantidad_contactos > 0 ? "indigo" : "gray"}
-                variant="light"
-                size="sm"
-                radius="xl"
-              >
-                {r.cantidad_contactos === 1
-                  ? "1 contacto"
-                  : `${r.cantidad_contactos} contactos`}
-              </Badge>
-              <Tooltip label="Gestionar Contactos" withArrow position="left">
-                <ActionIcon
-                  variant="subtle"
-                  color="indigo"
-                  radius="xl"
-                  size="sm"
-                  onClick={() => onOpenContactos(r)}
-                >
-                  <IconAddressBook size={16} stroke={1.5} />
-                </ActionIcon>
-              </Tooltip>
-            </Group>
+            <Stack gap={2}>
+              <Text size="sm">{r.telefono || "—"}</Text>
+              <Text size="sm">{r.correo || "—"}</Text>
+            </Stack>
           ),
         },
 
         {
           accessor: "cantidad_puntos_partida",
           title: "Puntos de Partida",
-          width: 150,
+          width: 180,
           textAlign: "center",
           render: (r: ProveedorResponse) => (
             <Group gap="xs" justify="center" wrap="nowrap">
@@ -200,50 +141,70 @@ export const Proveedor = ({
             </Group>
           ),
         },
+        {
+          accessor: "cantidad_cuentas_bancarias",
+          title: "Cuentas",
+          width: 150,
+          textAlign: "center",
+          render: (r: ProveedorResponse) => (
+            <Group gap="xs" justify="center" wrap="nowrap">
+              <Badge
+                color={r.cantidad_cuentas_bancarias > 0 ? "blue" : "gray"}
+                variant="light"
+                size="sm"
+                radius="xl"
+              >
+                {r.cantidad_cuentas_bancarias === 1
+                  ? "1 cuenta"
+                  : `${r.cantidad_cuentas_bancarias} cuentas`}
+              </Badge>
+              <Tooltip label="Gestionar Cuentas" withArrow position="left">
+                <ActionIcon
+                  variant="subtle"
+                  color="blue"
+                  radius="xl"
+                  size="sm"
+                  onClick={() => onOpenCuentas(r)}
+                >
+                  <IconBuildingBank size={16} stroke={1.5} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          ),
+        },
 
         {
-          accessor: "direccion",
-          title: "Dirección",
-          textAlign: "left",
-          width: 250,
-          render: (r: ProveedorResponse) => (
-            <Tooltip
-              label={r.direccion || ""}
-              withArrow
-              disabled={!r.direccion}
-            >
-              <Text size="sm">{r.direccion || "—"}</Text>
-            </Tooltip>
-          ),
-        },
-        {
-          accessor: "telefono",
-          title: "Teléfono",
-          textAlign: "center",
+          accessor: "cantidad_contactos",
+          title: "Contactos",
           width: 150,
-          render: (r: ProveedorResponse) => (
-            <Text size="sm" className="text-zinc-300 text-center">
-              {r.telefono || "—"}
-            </Text>
-          ),
-        },
-        {
-          accessor: "correo",
-          title: "Correo",
           textAlign: "center",
-          width: 150,
           render: (r: ProveedorResponse) => (
-            <Tooltip label={r.correo || ""} withArrow disabled={!r.correo}>
-              <Text
+            <Group gap="xs" justify="center" wrap="nowrap">
+              <Badge
+                color={r.cantidad_contactos > 0 ? "indigo" : "gray"}
+                variant="light"
                 size="sm"
-                className="text-zinc-400 text-center"
-                lineClamp={1}
+                radius="xl"
               >
-                {r.correo || "—"}
-              </Text>
-            </Tooltip>
+                {r.cantidad_contactos === 1
+                  ? "1 contacto"
+                  : `${r.cantidad_contactos} contactos`}
+              </Badge>
+              <Tooltip label="Gestionar Contactos" withArrow position="left">
+                <ActionIcon
+                  variant="subtle"
+                  color="indigo"
+                  radius="xl"
+                  size="sm"
+                  onClick={() => onOpenContactos(r)}
+                >
+                  <IconAddressBook size={16} stroke={1.5} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
           ),
         },
+
         {
           accessor: "estado",
           title: "Estado",

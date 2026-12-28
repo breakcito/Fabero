@@ -163,7 +163,7 @@ export function CuentasBancariasGenerico<
       <ModalEstandar
         opened={openAgregar}
         close={() => setOpenAgregar(false)}
-        title="Agregar Cuenta Bancaria"
+        title="Nueva Cuenta Bancaria"
         size="lg"
         validateClose
       >

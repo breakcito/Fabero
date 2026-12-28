@@ -13,7 +13,7 @@ export const PerfilPage = () => {
   if (!loading && !perfil) return null;
 
   return (
-    <div className="ml-[72px]">
+    <div className="ml-18">
       <Stack
         gap={45}
         className="animate-fade-in pt-10 mb-20 w-full max-w-xl mx-auto"

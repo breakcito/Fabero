@@ -65,6 +65,9 @@ export class EmpresasService {
       `${this.PATH}/cuentas-bancarias`,
       payload,
     );
+    if (!data.success || !data.data) {
+      throw new Error(data.message || "Error al registrar la cuenta bancaria");
+    }
     return data.data;
   };
 
@@ -76,6 +79,9 @@ export class EmpresasService {
       `${this.PATH}/cuentas-bancarias/${id}`,
       payload,
     );
+    if (!data.success || !data.data) {
+      throw new Error(data.message || "Error al actualizar la cuenta bancaria");
+    }
     return data.data;
   };
 
@@ -87,6 +93,11 @@ export class EmpresasService {
       `${this.PATH}/cuentas-bancarias/${id}/estado`,
       { estado },
     );
+    if (!data.success || !data.data) {
+      throw new Error(
+        data.message || "Error al cambiar el estado de la cuenta bancaria",
+      );
+    }
     return data.data;
   };
 

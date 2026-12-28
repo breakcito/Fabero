@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import axios from "axios";
 import { useNotify } from "../../../../hooks/useNotify";
 import type { RES_Banco } from "../../../../service/responses/banco";
 import { Moneda } from "../../../../shared/enums/_generic/moneda";
@@ -23,6 +24,20 @@ const EMPTY_PAYLOAD: PayloadState = {
   cci: "",
   es_para_detraccion: 0,
 };
+
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (axios.isAxiosError(err)) {
+    const apiMessage = (err.response?.data as { message?: unknown } | undefined)
+      ?.message;
+    if (typeof apiMessage === "string" && apiMessage.trim().length > 0) {
+      return apiMessage;
+    }
+  }
+  if (err instanceof Error && err.message.trim().length > 0) {
+    return err.message;
+  }
+  return fallback;
+}
 
 /**
  * Hook genérico para crear / editar cuentas vía el adapter del módulo.
@@ -106,6 +121,16 @@ export const useRegistroCuentaBancariaGenerico = <
       return;
     }
 
+    if (!payload.id_banco) {
+      setError("Debe seleccionar un banco");
+      return;
+    }
+
+    if (!payload.numero_cuenta.trim()) {
+      setError("El número de cuenta es obligatorio");
+      return;
+    }
+
     if (cuenta) {
       try {
         setIsSubmitting(true);
@@ -120,7 +145,12 @@ export const useRegistroCuentaBancariaGenerico = <
         onCuentaSaved(updated);
       } catch (err) {
         console.error(err);
-        notifyError("Error al actualizar la cuenta bancaria");
+        const msg = extractErrorMessage(
+          err,
+          "Error al actualizar la cuenta bancaria",
+        );
+        setError(msg);
+        notifyError(msg);
       } finally {
         setIsSubmitting(false);
       }
@@ -153,7 +183,12 @@ export const useRegistroCuentaBancariaGenerico = <
       onCuentaSaved(created);
     } catch (e) {
       console.error(e);
-      notifyError("Error al registrar la cuenta bancaria");
+      const msg = extractErrorMessage(
+        e,
+        "Error al registrar la cuenta bancaria",
+      );
+      setError(msg);
+      notifyError(msg);
     } finally {
       setIsSubmitting(false);
     }

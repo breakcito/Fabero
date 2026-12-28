@@ -10,10 +10,7 @@ import {
   Select,
   Loader,
 } from "@mantine/core";
-import {
-  PhotoIcon,
-  PencilIcon,
-} from "@heroicons/react/24/outline";
+import { PhotoIcon, PencilIcon } from "@heroicons/react/24/outline";
 
 interface RegistroEmpresaProps {
   // Identidad
@@ -87,7 +84,8 @@ export const RegistroEmpresa = ({
   const selectClasses = {
     ...inputClasses,
     dropdown: "bg-zinc-950 border-zinc-800 text-white",
-    option: "hover:bg-zinc-900 text-zinc-300 data-[selected]:bg-indigo-600 data-[selected]:text-white",
+    option:
+      "hover:bg-zinc-900 text-zinc-300 data-[selected]:bg-indigo-600 data-[selected]:text-white",
   };
 
   const logoPreview = logoFile ? URL.createObjectURL(logoFile) : null;
@@ -118,7 +116,11 @@ export const RegistroEmpresa = ({
 
                 <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center p-2 text-center">
                   <PencilIcon className="w-6 h-6 text-white mb-2 drop-shadow-md" />
-                  <Text size="11px" fw={700} className="text-white leading-tight">
+                  <Text
+                    size="11px"
+                    fw={700}
+                    className="text-white leading-tight"
+                  >
                     {logoFile ? "Cambiar imagen" : "Subir imagen"}
                   </Text>
                 </div>
@@ -144,7 +146,7 @@ export const RegistroEmpresa = ({
           />
         </Grid.Col>
 
-        <Grid.Col span={{ base: 12, sm: 4 }}>
+        <Grid.Col span={{ base: 12, sm: 8 }}>
           <TextInput
             label="Razón Social"
             placeholder="Ej. Fabero S.A.C."
@@ -155,19 +157,6 @@ export const RegistroEmpresa = ({
             classNames={inputClasses}
             value={razonSocial}
             onChange={(e) => setRazonSocial(e.currentTarget.value)}
-          />
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, sm: 4 }}>
-          <TextInput
-            label="Domicilio Fiscal"
-            placeholder="Ej. Av. Industrial 123"
-            disabled={loading}
-            radius="lg"
-            maxLength={50}
-            classNames={inputClasses}
-            value={domicilioFiscal}
-            onChange={(e) => setDomicilioFiscal(e.currentTarget.value)}
           />
         </Grid.Col>
 
@@ -186,7 +175,9 @@ export const RegistroEmpresa = ({
             }))}
             value={idDepartamento}
             onChange={setIdDepartamento}
-            rightSection={loadingDepartamentos ? <Loader size={14} /> : undefined}
+            rightSection={
+              loadingDepartamentos ? <Loader size={14} /> : undefined
+            }
           />
         </Grid.Col>
 
@@ -237,6 +228,18 @@ export const RegistroEmpresa = ({
             value={idDistrito}
             onChange={setIdDistrito}
             rightSection={loadingDistritos ? <Loader size={14} /> : undefined}
+          />
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, sm: 12 }}>
+          <TextInput
+            label="Domicilio Fiscal"
+            placeholder="Ej. Av. Industrial 123"
+            disabled={loading}
+            radius="lg"
+            maxLength={50}
+            classNames={inputClasses}
+            value={domicilioFiscal}
+            onChange={(e) => setDomicilioFiscal(e.currentTarget.value)}
           />
         </Grid.Col>
       </Grid>

@@ -103,6 +103,8 @@ export const ModalConfirmarMuestreo = ({
 
   if (!lote) return null;
 
+  const esOtrosServicios = lote.tipo_ingreso === "Otros Servicios";
+
   /**
    * Reconstruye el correlativo conservando el año, el prefijo y el ancho de
    * ceros del correlativo actual (ej. `26-FB-00005` -> `26-FB-00012`).
@@ -213,7 +215,7 @@ export const ModalConfirmarMuestreo = ({
           </div>
           <div className="text-right">
             <Text size="xs" className="text-zinc-400 uppercase tracking-wider">
-              Proveedor
+              {esOtrosServicios ? "Cliente" : "Proveedor"}
             </Text>
             <Text size="sm" fw={600} className="text-white truncate max-w-52">
               {lote.proveedor_razon_social ?? "—"}
@@ -350,7 +352,7 @@ export const ModalConfirmarMuestreo = ({
                     </Table.Td>
                     <Table.Td className="text-right">
                       <Badge
-                        size="xs"
+                        size="sm"
                         radius="sm"
                         variant="light"
                         color={p.muestreo_confirmado ? "teal" : "yellow"}
@@ -372,7 +374,7 @@ export const ModalConfirmarMuestreo = ({
         )}
 
         <div className="flex justify-end gap-2 mt-2 pt-3 border-t border-zinc-800">
-          <Button variant="subtle" color="zinc" onClick={onCancel} disabled={submitting}>
+          <Button variant="subtle" color="gray" onClick={onCancel} disabled={submitting}>
             Cancelar
           </Button>
           <Button

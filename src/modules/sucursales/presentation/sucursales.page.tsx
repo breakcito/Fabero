@@ -1,10 +1,5 @@
 import { useState } from "react";
-import {
-  Button,
-  TextInput,
-  Skeleton,
-  Text,
-} from "@mantine/core";
+import { Button, TextInput, Skeleton, Text } from "@mantine/core";
 import {
   MagnifyingGlassIcon,
   PlusIcon,
@@ -69,7 +64,8 @@ export const SucursalesPage = () => {
             radius="lg"
             size="sm"
             classNames={{
-              input: "bg-zinc-900/50 border-zinc-800 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-300 text-white placeholder:text-zinc-500",
+              input:
+                "bg-zinc-900/50 border-zinc-800 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-300 text-white placeholder:text-zinc-500",
               label: "text-zinc-400 text-xs font-semibold mb-1 ml-1",
             }}
           />
@@ -79,7 +75,7 @@ export const SucursalesPage = () => {
           onClick={openCreate}
           radius="lg"
           size="sm"
-          className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-900/20 shrink-0 px-6 font-semibold h-[38px]"
+          className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-900/20 shrink-0 px-6 font-semibold h-9.5"
         >
           Nueva Sucursal
         </Button>
@@ -91,7 +87,7 @@ export const SucursalesPage = () => {
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="bg-zinc-900/40 border border-zinc-800/60 rounded-[32px] p-6 space-y-4"
+              className="bg-zinc-900/40 border border-zinc-800/60 rounded-4xl p-6 space-y-4"
             >
               {/* Header Skeleton */}
               <div className="flex items-center justify-between">
@@ -101,7 +97,7 @@ export const SucursalesPage = () => {
                 </div>
                 <Skeleton height={18} width={60} radius="md" />
               </div>
-              
+
               {/* Content Skeleton */}
               <div className="space-y-3 pt-2">
                 <Skeleton height={12} width="85%" radius="md" />

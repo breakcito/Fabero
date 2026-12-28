@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
+  Badge,
   Button,
   Grid,
   Group,
@@ -27,7 +28,9 @@ import type { RES_Conductor } from "../../../../service/responses/conductor";
 import type { RES_EmpresaTransporte } from "../../../../service/responses/empresa-transporte";
 import type { RES_TipoVehiculo } from "../../../../service/responses/tipo-vehiculo";
 import { useUIStore } from "../../../../stores/ui.store";
+import { useParticionesLoteStore } from "../../../../stores/particiones-lote.store";
 import { useNotify } from "../../../../hooks/useNotify";
+import { formatDateTime } from "../utils/format-units";
 
 interface Props {
   opened: boolean;
@@ -39,12 +42,32 @@ interface Props {
 
 const parseDate = (value: string | null | undefined): Date | null => {
   if (!value) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
+  const d = dayjs(value);
+  return d.isValid() ? d.toDate() : null;
 };
 
 const toDateTimeString = (d: Date | null): string | null =>
   d ? dayjs(d).format("YYYY-MM-DD HH:mm:ss") : null;
+
+const letraPara = (n: number): string => {
+  let letra = "";
+  let m = n + 1;
+  while (m > 0) {
+    m -= 1;
+    letra = String.fromCharCode(65 + (m % 26)) + letra;
+    m = Math.floor(m / 26);
+  }
+  return letra;
+};
+
+const PreviewField = ({ label, value }: { label: string; value: string }) => (
+  <div className="flex items-start justify-between gap-2 text-[11px]">
+    <span className="text-zinc-500 shrink-0">{label}</span>
+    <span className="text-zinc-200 font-medium text-right truncate">
+      {value || "—"}
+    </span>
+  </div>
+);
 
 export const CrearParticionModal = ({
   opened,
@@ -59,6 +82,15 @@ export const CrearParticionModal = ({
   const esPrimeraParticion = !lote.tiene_particion;
   const heredaDelPadre = !lote.particionado_desde_balanza;
 
+  const cantidadParticiones = useParticionesLoteStore(
+    (s) => s.byLote[lote.id_lote_mineral]?.data?.length ?? 0,
+  );
+  const letraSiguiente = esPrimeraParticion
+    ? "B"
+    : cantidadParticiones > 0
+      ? letraPara(cantidadParticiones)
+      : "N";
+
   const [idVehiculo, setIdVehiculo] = useState<string | null>(null);
   const [idVehiculoCarreta, setIdVehiculoCarreta] = useState<string | null>(
     null,
@@ -69,6 +101,11 @@ export const CrearParticionModal = ({
   );
   const [idConductor, setIdConductor] = useState<string | null>(null);
   const [fechaHoraIngreso, setFechaHoraIngreso] = useState<Date | null>(null);
+  const [fechaHoraPesoInicial, setFechaHoraPesoInicial] =
+    useState<Date | null>(null);
+  const [fechaHoraPesoFinal, setFechaHoraPesoFinal] = useState<Date | null>(
+    null,
+  );
 
   const [idPuntoOrigen, setIdPuntoOrigen] = useState<string | null>(null);
   const [numeroContacto, setNumeroContacto] = useState("");
@@ -116,6 +153,8 @@ export const CrearParticionModal = ({
     setFechaHoraIngreso(
       heredaDelPadre ? parseDate(lote.fecha_hora_ingreso) : null,
     );
+    setFechaHoraPesoInicial(parseDate(lote.lote_fecha_peso_inicial));
+    setFechaHoraPesoFinal(parseDate(lote.lote_fecha_peso_final));
     setIdPuntoOrigen(
       heredaDelPadre && lote.id_punto_origen != null
         ? String(lote.id_punto_origen)
@@ -133,6 +172,8 @@ export const CrearParticionModal = ({
     lote.id_empresa_transporte,
     lote.id_conductor,
     lote.fecha_hora_ingreso,
+    lote.lote_fecha_peso_inicial,
+    lote.lote_fecha_peso_final,
     lote.id_punto_origen,
     lote.numero_contacto,
   ]);
@@ -352,10 +393,32 @@ export const CrearParticionModal = ({
       numero_contacto: numeroContacto.trim() || null,
       guia_remitente: guiaRemitente.trim().toUpperCase() || null,
       guia_transportista: guiaTransportista.trim().toUpperCase() || null,
+      fecha_hora_peso_inicial: toDateTimeString(fechaHoraPesoInicial),
+      fecha_hora_peso_final: toDateTimeString(fechaHoraPesoFinal),
     };
 
     await onConfirm(payload);
   };
+
+  const labelVehiculoForm =
+    vehiculosData.find((v) => v.value === idVehiculo)?.label ?? "—";
+  const labelCarretaForm =
+    carretasData.find((v) => v.value === idVehiculoCarreta)?.label ?? "—";
+  const labelEmpresaForm =
+    empresasData.find((e) => e.value === idEmpresaTransporte)?.label ?? "—";
+  const labelConductorForm =
+    conductoresData.find((c) => c.value === idConductor)?.label ?? "—";
+  const labelPuntoForm =
+    puntosData.find((p) => p.value === idPuntoOrigen)?.label ?? "—";
+  const guiasForm = [
+    guiaRemitente.trim().toUpperCase(),
+    guiaTransportista.trim().toUpperCase(),
+  ]
+    .filter(Boolean)
+    .join(" / ");
+  const guiasLote = [lote.guia_remitente, lote.guia_transportista]
+    .filter(Boolean)
+    .join(" / ");
 
   return (
     <ModalEstandar
@@ -384,7 +447,7 @@ export const CrearParticionModal = ({
         <Group gap="md" wrap="wrap">
           <Text size="xs" c="dimmed">
             {esOtrosServicios ? "Cliente" : "Proveedor"}:{" "}
-            <Text span fw={600} c="zinc.2">
+            <Text span fw={600} c="gray.2">
               {esOtrosServicios
                 ? (lote.cliente_razon_social ?? "—")
                 : (lote.proveedor_razon_social ?? "—")}
@@ -392,14 +455,14 @@ export const CrearParticionModal = ({
           </Text>
           <Text size="xs" c="dimmed">
             Tipo de ingreso:{" "}
-            <Text span fw={600} c="zinc.2">
+            <Text span fw={600} c="gray.2">
               {lote.tipo_ingreso ?? "Recepción de Mineral"}
             </Text>
           </Text>
         </Group>
 
-        <Text size="xs" fw={800} className="uppercase" mt={4} mb={-6}>
-          Vehículo y recepción
+        <Text size="xs" fw={800} className="uppercase" mt={4} mb={-6} c="teal">
+          PARTICIÓN {letraSiguiente}:
         </Text>
 
         <Grid gutter="xs">
@@ -490,7 +553,41 @@ export const CrearParticionModal = ({
               label="Fecha/hora ingreso (opc.)"
               placeholder="Seleccione"
               value={fechaHoraIngreso}
-              onChange={(v) => setFechaHoraIngreso(v ? new Date(v) : null)}
+              onChange={(v) => setFechaHoraIngreso(v ? dayjs(v).toDate() : null)}
+              valueFormat="DD/MM/YYYY HH:mm:ss"
+              withSeconds
+              clearable
+              size="xs"
+              radius="lg"
+              disabled={submitting}
+              popoverProps={{ withinPortal: true }}
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 6 }}>
+            <DateTimePicker
+              label="Fecha/hora peso inicial (opc.)"
+              placeholder="Seleccione"
+              value={fechaHoraPesoInicial}
+              onChange={(v) =>
+                setFechaHoraPesoInicial(v ? dayjs(v).toDate() : null)
+              }
+              valueFormat="DD/MM/YYYY HH:mm:ss"
+              withSeconds
+              clearable
+              size="xs"
+              radius="lg"
+              disabled={submitting}
+              popoverProps={{ withinPortal: true }}
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 6 }}>
+            <DateTimePicker
+              label="Fecha/hora peso final (opc.)"
+              placeholder="Seleccione"
+              value={fechaHoraPesoFinal}
+              onChange={(v) =>
+                setFechaHoraPesoFinal(v ? dayjs(v).toDate() : null)
+              }
               valueFormat="DD/MM/YYYY HH:mm:ss"
               withSeconds
               clearable
@@ -559,6 +656,96 @@ export const CrearParticionModal = ({
               radius="lg"
               disabled={submitting}
             />
+          </Grid.Col>
+        </Grid>
+
+        <Text size="xs" fw={800} className="uppercase" mt={4} mb={-6}>
+          Vista previa
+        </Text>
+
+        <Grid gutter="xs">
+          {esPrimeraParticion && (
+            <Grid.Col span={{ base: 12, sm: 6 }}>
+              <div className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-3 flex flex-col gap-1.5 h-full">
+                <Group justify="space-between" align="center" mb={2}>
+                  <Badge color="indigo" variant="light" size="sm">
+                    {lote.lote_correlativo}-A
+                  </Badge>
+                  <Text size="10px" c="dimmed" fw={600} className="uppercase">
+                    Hereda del lote
+                  </Text>
+                </Group>
+                <PreviewField
+                  label="Vehículo / Carreta"
+                  value={[lote.vehiculo_placa, lote.vehiculo_carreta_placa]
+                    .filter(Boolean)
+                    .join(" / ")}
+                />
+                <PreviewField
+                  label="Empresa"
+                  value={lote.empresa_transporte_nombre ?? "—"}
+                />
+                <PreviewField
+                  label="Conductor"
+                  value={lote.conductor_nombre ?? "—"}
+                />
+                <PreviewField
+                  label="F. ingreso"
+                  value={formatDateTime(lote.fecha_hora_ingreso)}
+                />
+                <PreviewField
+                  label="F. peso inicial"
+                  value={formatDateTime(lote.lote_fecha_peso_inicial)}
+                />
+                <PreviewField
+                  label="F. peso final"
+                  value={formatDateTime(lote.lote_fecha_peso_final)}
+                />
+                <PreviewField
+                  label="Punto origen"
+                  value={lote.punto_origen_direccion ?? "—"}
+                />
+                <PreviewField label="Guías" value={guiasLote || "—"} />
+              </div>
+            </Grid.Col>
+          )}
+
+          <Grid.Col span={{ base: 12, sm: esPrimeraParticion ? 6 : 12 }}>
+            <div className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-3 flex flex-col gap-1.5 h-full">
+              <Group justify="space-between" align="center" mb={2}>
+                <Badge color="teal" variant="light" size="sm">
+                  {lote.lote_correlativo}-{letraSiguiente}
+                </Badge>
+                <Text size="10px" c="dimmed" fw={600} className="uppercase">
+                  Ingreso ficticio
+                </Text>
+              </Group>
+              <PreviewField
+                label="Vehículo / Carreta"
+                value={[
+                  labelVehiculoForm !== "—" ? labelVehiculoForm : null,
+                  labelCarretaForm !== "—" ? labelCarretaForm : null,
+                ]
+                  .filter(Boolean)
+                  .join(" / ")}
+              />
+              <PreviewField label="Empresa" value={labelEmpresaForm} />
+              <PreviewField label="Conductor" value={labelConductorForm} />
+              <PreviewField
+                label="F. ingreso"
+                value={formatDateTime(toDateTimeString(fechaHoraIngreso))}
+              />
+              <PreviewField
+                label="F. peso inicial"
+                value={formatDateTime(toDateTimeString(fechaHoraPesoInicial))}
+              />
+              <PreviewField
+                label="F. peso final"
+                value={formatDateTime(toDateTimeString(fechaHoraPesoFinal))}
+              />
+              <PreviewField label="Punto origen" value={labelPuntoForm} />
+              <PreviewField label="Guías" value={guiasForm || "—"} />
+            </div>
           </Grid.Col>
         </Grid>
 

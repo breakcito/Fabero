@@ -82,7 +82,7 @@ export function RegistroCuenta<T extends CuentaBancariaItem, TEntity>({
   );
 
   return (
-    <div className="bg-zinc-900/50 p-5 rounded-xl border border-zinc-800">
+    <div >
       {error && (
         <Alert
           icon={<IconExclamationCircle size={16} />}
@@ -144,7 +144,7 @@ export function RegistroCuenta<T extends CuentaBancariaItem, TEntity>({
             />
           </Grid.Col>
 
-          <Grid.Col span={{ base: 12, md: 4 }}>
+          <Grid.Col span={{ base: 12, md: 6 }}>
             <TextInput
               label="Número de Cuenta"
               radius="xl"
@@ -166,7 +166,7 @@ export function RegistroCuenta<T extends CuentaBancariaItem, TEntity>({
             />
           </Grid.Col>
 
-          <Grid.Col span={{ base: 12, md: 8 }}>
+          <Grid.Col span={{ base: 12, md: 6 }}>
             <TextInput
               label="Código de Cuenta Interbancario (CCI)"
               radius="xl"

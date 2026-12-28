@@ -1,27 +1,26 @@
+import { useMemo } from "react";
 import {
   ActionIcon,
+  Badge,
   Button,
   Group,
   TextInput,
   Tooltip,
   Avatar,
   Text,
-  Stack,
-  Skeleton,
   Loader,
   FileButton,
   SegmentedControl,
 } from "@mantine/core";
+import { type DataTableColumn } from "mantine-datatable";
 import {
   PlusIcon,
   MagnifyingGlassIcon,
   UserIcon,
   KeyIcon,
   PencilSquareIcon,
-  Squares2X2Icon,
   CameraIcon,
   ArrowPathIcon,
-  BuildingStorefrontIcon,
   TagIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
@@ -29,6 +28,7 @@ import { useTitlePage } from "../../../hooks/useTitlePage";
 import { useAuthUser } from "../../../hooks/useAuthUser";
 import { useCuentas, type VistaCuentas } from "../hooks/useCuentas";
 import { useEstructuraPermisos } from "../hooks/useEstructuraPermisos";
+import { DataTableEstandar } from "../../../presentation/utils/datatable-estandar";
 import { ModalEstandar } from "../../../presentation/utils/modal-estandar";
 import { mostrarConfirmacion } from "../../../presentation/utils/modal-confirmacion";
 import { RegistroCuenta } from "./registro-cuenta";
@@ -37,7 +37,7 @@ import type { RES_Cuenta } from "../service/cuentas.responses";
 import { useSearchParams } from "react-router";
 
 export const CuentasPage = () => {
-  useTitlePage("Usuarios y Cuentas");
+  useTitlePage("Cuentas");
   const { usuario } = useAuthUser();
 
   const [searchParams] = useSearchParams();
@@ -124,6 +124,281 @@ export const CuentasPage = () => {
     });
   };
 
+  const columns = useMemo<DataTableColumn<RES_Cuenta>[]>(
+    () => [
+      {
+        accessor: "index",
+        title: "#",
+        width: 50,
+        textAlign: "center",
+      },
+      {
+        accessor: "identidad",
+        title: esCliente ? "Cliente" : "Trabajador",
+
+        render: (cuenta) => {
+          const cliente = cuenta.tipo === "Cliente";
+          if (cliente) {
+            return (
+              <Text size="xs" fw={700} className="text-white truncate">
+                {cuenta.nombre_cliente ?? "Cliente"}
+              </Text>
+            );
+          }
+
+          const nombreCompleto = [
+            cuenta.apellido_empleado,
+            cuenta.nombre_empleado,
+          ]
+            .filter(Boolean)
+            .join(", ");
+
+          return (
+            <Group gap="sm" wrap="nowrap">
+              <div className="relative group/avatar shrink-0">
+                <FileButton
+                  onChange={(file) =>
+                    file && handleUpdatePhoto(cuenta.id_empleado ?? 0, file)
+                  }
+                  accept="image/png,image/jpeg,image/jpg"
+                  disabled={updatingPhoto === cuenta.id_empleado}
+                >
+                  {(props) => (
+                    <div
+                      {...props}
+                      className={`relative cursor-pointer rounded-full transition-transform active:scale-95 ${
+                        updatingPhoto === cuenta.id_empleado
+                          ? "pointer-events-none"
+                          : ""
+                      }`}
+                    >
+                      <Avatar
+                        src={cuenta.path_foto}
+                        size={36}
+                        radius="xl"
+                        className="border border-zinc-800 group-hover/avatar:border-indigo-500/50 transition-all"
+                        imageProps={{ style: { objectFit: "cover" } }}
+                      >
+                        <UserIcon className="w-4 h-4 text-zinc-500" />
+                      </Avatar>
+                      <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 group-hover/avatar:opacity-100 transition-opacity">
+                        {updatingPhoto === cuenta.id_empleado ? (
+                          <Loader size={12} color="indigo" />
+                        ) : (
+                          <CameraIcon className="w-4 h-4 text-white" />
+                        )}
+                      </div>
+                      {updatingPhoto === cuenta.id_empleado && (
+                        <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60 z-10">
+                          <Loader size={12} color="indigo" />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </FileButton>
+              </div>
+              <Text size="xs" fw={700} className="text-white truncate">
+                {nombreCompleto || "—"}
+              </Text>
+            </Group>
+          );
+        },
+      },
+      {
+        accessor: esCliente ? "ruc_cliente" : "codigo",
+        title: esCliente ? "RUC" : "Código",
+
+        render: (cuenta) => {
+          const valor = esCliente ? cuenta.ruc_cliente : cuenta.codigo;
+          return valor ? (
+            <Text size="xs" fw={600} className="font-mono text-zinc-300">
+              {valor}
+            </Text>
+          ) : (
+            <Text size="xs" c="dimmed">
+              —
+            </Text>
+          );
+        },
+      },
+      {
+        accessor: "username",
+        title: "Usuario",
+
+        render: (cuenta) => {
+          const cliente = cuenta.tipo === "Cliente";
+          return (
+            <Group gap={6} wrap="nowrap">
+              {cliente ? (
+                <TagIcon className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+              ) : (
+                <UserIcon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              )}
+              <Text size="xs" fw={600} className="text-white">
+                {cuenta.username}
+              </Text>
+            </Group>
+          );
+        },
+      },
+      // {
+      //   accessor: "nombre_rol",
+      //   title: "Rol",
+      //   width: 220,
+      //   render: (cuenta) => (
+      //     <Badge
+      //       variant="light"
+      //       size="sm"
+      //       color={esCliente ? "teal" : "indigo"}
+      //     >
+      //       {cuenta.nombre_rol}
+      //     </Badge>
+      //   ),
+      // },
+      {
+        accessor: "password_plano",
+        title: "Contraseña",
+        render: (cuenta) => {
+          const cliente = cuenta.tipo === "Cliente";
+          return (
+            <Group gap={6} wrap="nowrap">
+              <KeyIcon className="w-3.5 h-3.5 text-yellow-400 shrink-0" />
+              <Text
+                size="xs"
+                fw={600}
+                className={
+                  cliente ? "text-yellow-300 truncate" : "text-zinc-300 italic"
+                }
+              >
+                {cliente ? (cuenta.password_plano ?? "••••••••") : "••••••••"}
+              </Text>
+              <Tooltip
+                label="Resetear clave a 123456"
+                position="top"
+                withArrow
+                radius="md"
+              >
+                <ActionIcon
+                  variant="subtle"
+                  size="md"
+                  color="gray"
+                  loading={reseteandoClave === cuenta.id_usuario}
+                  disabled={reseteandoClave === cuenta.id_usuario}
+                  onClick={() => handleResetearClave(cuenta)}
+                  className="hover:bg-zinc-800 shrink-0"
+                >
+                  <ArrowPathIcon className="w-4 h-4" />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          );
+        },
+      },
+      {
+        accessor: "estado",
+        title: "Estado",
+        textAlign: "center",
+        render: (cuenta) => {
+          const color =
+            cuenta.estado === "Activo"
+              ? "green"
+              : cuenta.estado === "Eliminado"
+                ? "red"
+                : "yellow";
+          return (
+            <Badge variant="light" size="sm" radius="xl" color={color}>
+              {cuenta.estado}
+            </Badge>
+          );
+        },
+      },
+      {
+        accessor: "acciones",
+        title: "Acciones",
+        textAlign: "center",
+        width: 110,
+        render: (cuenta) => {
+          const isActive = cuenta.estado === "Activo";
+          const esMiCuenta = cuenta.id_usuario === usuario?.id_usuario;
+
+          return (
+            <Group gap={6} justify="center" wrap="nowrap">
+              <Tooltip
+                label="Editar Cuenta"
+                position="top"
+                withArrow
+                radius="md"
+              >
+                <ActionIcon
+                  variant="subtle"
+                  size="md"
+                  color="gray"
+                  onClick={() => handleOpenEdit(cuenta)}
+                  disabled={!isActive}
+                  className="hover:bg-zinc-800 shrink-0"
+                >
+                  <PencilSquareIcon className="w-4 h-4" />
+                </ActionIcon>
+              </Tooltip>
+
+              {isActive ? (
+                <Tooltip
+                  label={
+                    esMiCuenta
+                      ? "No puede eliminar su propia cuenta"
+                      : "Eliminar cuenta"
+                  }
+                  position="top"
+                  withArrow
+                  radius="md"
+                >
+                  <ActionIcon
+                    variant="subtle"
+                    size="md"
+                    color="red"
+                    loading={eliminando === cuenta.id_usuario}
+                    disabled={esMiCuenta || eliminando === cuenta.id_usuario}
+                    onClick={() => confirmarEliminar(cuenta)}
+                    className="hover:bg-red-500/10 shrink-0"
+                  >
+                    <TrashIcon className="w-4 h-4" />
+                  </ActionIcon>
+                </Tooltip>
+              ) : (
+                <Tooltip
+                  label="Reactivar cuenta"
+                  position="top"
+                  withArrow
+                  radius="md"
+                >
+                  <ActionIcon
+                    variant="subtle"
+                    size="md"
+                    color="green"
+                    loading={eliminando === cuenta.id_usuario}
+                    disabled={eliminando === cuenta.id_usuario}
+                    onClick={() => confirmarReactivar(cuenta)}
+                    className="hover:bg-green-500/10 shrink-0"
+                  >
+                    <ArrowPathIcon className="w-4 h-4" />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+            </Group>
+          );
+        },
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      esCliente,
+      updatingPhoto,
+      reseteandoClave,
+      eliminando,
+      usuario?.id_usuario,
+    ],
+  );
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -184,291 +459,18 @@ export const CuentasPage = () => {
         </Button>
       </div>
 
-      {/* Grid de Cards */}
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div
-              key={i}
-              className="flex flex-col bg-zinc-900/40 border border-zinc-800/60 rounded-3xl p-5 gap-4"
-            >
-              <div className="flex items-center gap-4">
-                <Skeleton height={56} width={56} circle />
-                <div className="space-y-2 flex-1">
-                  <Skeleton height={14} width="80%" radius="sm" />
-                  <Skeleton height={16} width="40%" radius="sm" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-zinc-950/40 rounded-2xl p-3 border border-zinc-800/40 space-y-2">
-                  <Skeleton height={8} width="40%" radius="xs" />
-                  <Skeleton height={12} width="100%" radius="xs" />
-                </div>
-                <div className="bg-zinc-950/40 rounded-2xl p-3 border border-zinc-800/40 space-y-2">
-                  <Skeleton height={8} width="40%" radius="xs" />
-                  <Skeleton height={12} width="100%" radius="xs" />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : cuentasVisibles.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 bg-zinc-900/20 rounded-2xl border border-dashed border-zinc-800">
-          <Squares2X2Icon className="w-10 h-10 text-zinc-700 mb-3" />
-          <p className="text-zinc-500 text-sm font-medium">
-            No se encontraron cuentas registradas
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5">
-          {cuentasVisibles.map((cuenta) => {
-            const isActive = cuenta.estado === "Activo";
-            const cliente = cuenta.tipo === "Cliente";
-            const esMiCuenta = cuenta.id_usuario === usuario?.id_usuario;
-
-            return (
-              <div
-                key={cuenta.id_usuario}
-                className={`group flex flex-col bg-zinc-900/40 border border-zinc-800/60 rounded-3xl p-5 gap-4 hover:border-indigo-500/30 hover:bg-zinc-900/60 transition-all duration-300 relative overflow-hidden ${
-                  isActive ? "" : "opacity-50"
-                }`}
-              >
-                {/* Decorative Gradient */}
-                <div className="absolute -top-10 -right-10 w-24 h-24 bg-indigo-500/5 blur-3xl group-hover:bg-indigo-500/10 transition-colors" />
-
-                {/* Row 2: Identidad */}
-                <div className="flex items-center gap-4">
-                  {cliente ? (
-                    <div className="w-14 h-14 rounded-2xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center shrink-0">
-                      <BuildingStorefrontIcon className="w-6 h-6 text-teal-400" />
-                    </div>
-                  ) : (
-                    <div className="relative group/avatar">
-                      <FileButton
-                        onChange={(file) =>
-                          file &&
-                          handleUpdatePhoto(cuenta.id_empleado ?? 0, file)
-                        }
-                        accept="image/png,image/jpeg,image/jpg"
-                        disabled={updatingPhoto === cuenta.id_empleado}
-                      >
-                        {(props) => (
-                          <div
-                            {...props}
-                            className={`relative cursor-pointer rounded-full transition-transform active:scale-95 ${updatingPhoto === cuenta.id_empleado ? "pointer-events-none" : ""}`}
-                          >
-                            <Avatar
-                              src={cuenta.path_foto}
-                              size={56}
-                              radius="xl"
-                              className="border-2 border-zinc-800 group-hover/avatar:border-indigo-500/50 transition-all shadow-xl"
-                              imageProps={{ style: { objectFit: "cover" } }}
-                            >
-                              <UserIcon className="w-6 h-6 text-zinc-700" />
-                            </Avatar>
-
-                            <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 group-hover/avatar:opacity-100 transition-opacity">
-                              {updatingPhoto === cuenta.id_empleado ? (
-                                <Loader size="xs" color="indigo" />
-                              ) : (
-                                <CameraIcon className="w-5 h-5 text-white" />
-                              )}
-                            </div>
-
-                            {updatingPhoto === cuenta.id_empleado && (
-                              <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60 z-10">
-                                <Loader size="xs" color="indigo" />
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </FileButton>
-                    </div>
-                  )}
-
-                  <Stack gap={2} className="min-w-0">
-                    <Text
-                      size="sm"
-                      fw={800}
-                      className="text-white line-clamp-1 group-hover:text-indigo-200 transition-colors"
-                    >
-                      {cliente
-                        ? (cuenta.nombre_cliente ?? "Cliente")
-                        : [cuenta.apellido_empleado, cuenta.nombre_empleado]
-                            .filter(Boolean)
-                            .join(", ")}
-                    </Text>
-                    <Group gap={8}>
-                      <Tooltip
-                        label="Editar Cuenta"
-                        position="top"
-                        withArrow
-                        radius="md"
-                      >
-                        <ActionIcon
-                          variant="subtle"
-                          size="xs"
-                          color="zinc"
-                          onClick={() => handleOpenEdit(cuenta)}
-                          disabled={!isActive}
-                          className="hover:bg-zinc-800 shrink-0"
-                        >
-                          <PencilSquareIcon className="w-3.5 h-3.5" />
-                        </ActionIcon>
-                      </Tooltip>
-
-                      {isActive ? (
-                        <Tooltip
-                          label={
-                            esMiCuenta
-                              ? "No puede eliminar su propia cuenta"
-                              : "Eliminar cuenta"
-                          }
-                          position="top"
-                          withArrow
-                          radius="md"
-                        >
-                          <ActionIcon
-                            variant="subtle"
-                            size="xs"
-                            color="red"
-                            loading={eliminando === cuenta.id_usuario}
-                            disabled={
-                              esMiCuenta || eliminando === cuenta.id_usuario
-                            }
-                            onClick={() => confirmarEliminar(cuenta)}
-                            className="hover:bg-red-500/10 shrink-0"
-                          >
-                            <TrashIcon className="w-3.5 h-3.5" />
-                          </ActionIcon>
-                        </Tooltip>
-                      ) : (
-                        <Tooltip
-                          label="Reactivar cuenta"
-                          position="top"
-                          withArrow
-                          radius="md"
-                        >
-                          <ActionIcon
-                            variant="subtle"
-                            size="xs"
-                            color="green"
-                            loading={eliminando === cuenta.id_usuario}
-                            disabled={eliminando === cuenta.id_usuario}
-                            onClick={() => confirmarReactivar(cuenta)}
-                            className="hover:bg-green-500/10 shrink-0"
-                          >
-                            <ArrowPathIcon className="w-3.5 h-3.5" />
-                          </ActionIcon>
-                        </Tooltip>
-                      )}
-                    </Group>
-                  </Stack>
-                </div>
-
-                {/* Row 2.5: Datos de Acceso */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-zinc-950/40 rounded-2xl p-3 border border-zinc-800/40">
-                    <Text
-                      size="10px"
-                      fw={800}
-                      c="dimmed"
-                      className="uppercase tracking-widest mb-2.5 italic"
-                    >
-                      Usuario
-                    </Text>
-                    <div className="flex items-center justify-between gap-2">
-                      <Group gap="xs" className="min-w-0">
-                        {cliente ? (
-                          <TagIcon className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-                        ) : (
-                          <UserIcon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                        )}
-                        <Text
-                          size="xs"
-                          fw={700}
-                          className="text-white truncate"
-                        >
-                          {cuenta.username}
-                        </Text>
-                      </Group>
-                    </div>
-                  </div>
-
-                  <div className="bg-zinc-950/40 rounded-2xl p-3 border border-zinc-800/40">
-                    <Text
-                      size="10px"
-                      fw={800}
-                      c="dimmed"
-                      className="uppercase tracking-widest mb-2.5 italic"
-                    >
-                      Contraseña
-                    </Text>
-                    <Group gap="xs" justify="space-between" wrap="nowrap">
-                      <Group gap="xs" className="min-w-0">
-                        <KeyIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <Text
-                          size="xs"
-                          fw={700}
-                          className={
-                            cliente
-                              ? "text-amber-300 truncate"
-                              : "text-zinc-200 italic"
-                          }
-                        >
-                          {cliente
-                            ? (cuenta.password_plano ?? "••••••••")
-                            : "••••••••"}
-                        </Text>
-                      </Group>
-                      <Tooltip
-                        label="Resetear clave a 123456"
-                        position="top"
-                        withArrow
-                        radius="md"
-                      >
-                        <ActionIcon
-                          variant="subtle"
-                          size="xs"
-                          color="zinc"
-                          loading={reseteandoClave === cuenta.id_usuario}
-                          disabled={reseteandoClave === cuenta.id_usuario}
-                          onClick={() => handleResetearClave(cuenta)}
-                          className="hover:bg-zinc-800 shrink-0"
-                        >
-                          <ArrowPathIcon className="w-3.5 h-3.5" />
-                        </ActionIcon>
-                      </Tooltip>
-                    </Group>
-                  </div>
-                </div>
-
-                {/* Código del trabajador / RUC del cliente */}
-                {cliente
-                  ? cuenta.ruc_cliente && (
-                      <div className="flex items-center gap-2 text-[11px] text-zinc-400">
-                        <TagIcon className="w-3 h-3" />
-                        <span className="uppercase tracking-wider">RUC</span>
-                        <span className="font-bold text-zinc-300">
-                          {cuenta.ruc_cliente}
-                        </span>
-                      </div>
-                    )
-                  : cuenta.codigo && (
-                      <div className="flex items-center gap-2 text-[11px] text-zinc-400">
-                        <TagIcon className="w-3 h-3" />
-                        <span className="uppercase tracking-wider">Código</span>
-                        <span className="font-bold text-zinc-300">
-                          {cuenta.codigo}
-                        </span>
-                      </div>
-                    )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {/* Tabla de Cuentas */}
+      <DataTableEstandar
+        idAccessor="id_usuario"
+        columns={columns}
+        records={cuentasVisibles}
+        loading={loading}
+        initialPageSize={25}
+        noRecordsText="No se encontraron cuentas registradas"
+        rowClassName={(record: RES_Cuenta) =>
+          record.estado === "Activo" ? "" : "opacity-55"
+        }
+      />
 
       {/* Modales */}
       <ModalEstandar

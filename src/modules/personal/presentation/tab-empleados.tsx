@@ -52,7 +52,7 @@ export const TabEmpleados = ({ controller, onEditar }: TabEmpleadosProps) => {
     },
     {
       accessor: "empleado",
-      title: "Empleado",
+      title: "Nombres",
       width: 300,
       render: (r) => {
         const isUpdatingFoto = r.id_empleado === idActualizandoFoto;

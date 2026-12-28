@@ -156,9 +156,24 @@ export const CambiarCorrelativoTicketModal = ({
     return `${prefijo}-${numeroValido}`;
   }, [fecha, numeroValido]);
 
+  const sinCambios =
+    nuevoCorrelativoPreview !== null &&
+    nuevoCorrelativoPreview === ticketCorrelativoActual.trim();
+
+  const usosExternos = useMemo(() => {
+    if (!disponibilidad?.en_uso) return [];
+    return disponibilidad.usos.filter(
+      (u) => ticketIdActual == null || u.id_ticket_balanza !== ticketIdActual,
+    );
+  }, [disponibilidad, ticketIdActual]);
+
   useEffect(() => {
     if (!opened || resultado) return;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || numeroValido === null) {
+    if (
+      sinCambios ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(fecha) ||
+      numeroValido === null
+    ) {
       setDisponibilidad(null);
       setVerificando(false);
       return;
@@ -187,7 +202,7 @@ export const CambiarCorrelativoTicketModal = ({
       cancelado = true;
       clearTimeout(timer);
     };
-  }, [opened, resultado, fecha, numeroValido, ticketIdActual]);
+  }, [opened, resultado, sinCambios, fecha, numeroValido, ticketIdActual]);
 
   const handleSubmit = async () => {
     setFieldError(null);
@@ -256,15 +271,13 @@ export const CambiarCorrelativoTicketModal = ({
     <ModalEstandar
       opened={opened}
       close={onClose}
-      title={`Cambiar ticket de balanza (${etiquetaEntidad})`}
+      title={`Cambiar ticket (${etiquetaEntidad})`}
       size="md"
       validateClose={!resultado}
     >
       <Stack gap="sm">
-        <Group justify="space-between" align="center">
-          <Text size="xs" c="dimmed">
-            Ticket actual:
-          </Text>
+        <Group align="center" gap={3}>
+          <Text size="xs">Ticket actual:</Text>
           <Badge variant="light" color="lime" size="md">
             {ticketCorrelativoActual}
           </Badge>
@@ -319,16 +332,14 @@ export const CambiarCorrelativoTicketModal = ({
 
             <Group justify="space-between" align="center" wrap="wrap" gap="xs">
               <Group gap="xs" align="center">
-                <Text size="xs" c="dimmed">
-                  Nuevo código:
-                </Text>
-                <Badge variant="filled" color="indigo" size="sm">
+                <Text size="xs">Nuevo código:</Text>
+                <Badge variant="filled" color="indigo" size="md">
                   {nuevoCorrelativoPreview ?? "—"}
                 </Badge>
                 {verificando && <Loader size={12} />}
               </Group>
 
-              {disponibilidad &&
+              {/* {disponibilidad &&
                 disponibilidad.siguiente_disponible !== numeroValido && (
                   <Button
                     variant="subtle"
@@ -339,9 +350,9 @@ export const CambiarCorrelativoTicketModal = ({
                     }
                     disabled={submitting}
                   >
-                    Usar siguiente libre ({disponibilidad.siguiente_disponible})
+                    Usar código nuevo: {disponibilidad.siguiente_disponible}
                   </Button>
-                )}
+                )} */}
             </Group>
 
             {fieldError && (
@@ -350,28 +361,32 @@ export const CambiarCorrelativoTicketModal = ({
               </Text>
             )}
 
-            {disponibilidad?.en_uso && (
-              <Alert
-                color="yellow"
-                variant="light"
-                icon={<IconAlertTriangle size={16} />}
-                title={`El código ${disponibilidad.correlativo} ya está en uso`}
-              >
-                <Stack gap={4}>
-                  <List size="xs" spacing={2}>
-                    {disponibilidad.usos.map((u, idx) => (
-                      <List.Item key={`${u.id_ticket_balanza}-${idx}`}>
-                        {u.tipo} <b>{u.codigo}</b>
-                      </List.Item>
-                    ))}
-                  </List>
-                  <Text size="xs" c="dimmed">
-                    Puedes continuar si necesitas asignar este mismo código
-                    (advertencia no bloqueante).
-                  </Text>
-                </Stack>
-              </Alert>
-            )}
+            {!sinCambios && usosExternos.length > 0 && (
+                <Alert
+                  color="yellow"
+                  variant="light"
+                  icon={<IconAlertTriangle size={16} />}
+                  title={`Ese código ya está en uso en:  `}
+                >
+                  <Stack gap={4}>
+                    <div>
+                      <List className="absolute top-9">
+                        {usosExternos.map((u, idx) => (
+                          <List.Item key={`${u.id_ticket_balanza}-${idx}`}>
+                            <Badge size="sm" variant="filled" c={""}>
+                              {u.tipo} <b>{u.codigo}</b>
+                            </Badge>
+                          </List.Item>
+                        ))}
+                      </List>
+                    </div>
+                    <Text size="xs" mt={12}>
+                      Puedes continuar si necesitas asignar este mismo código
+                      (advertencia no bloqueante).
+                    </Text>
+                  </Stack>
+                </Alert>
+              )}
 
             <Textarea
               label="Motivo (opcional)"

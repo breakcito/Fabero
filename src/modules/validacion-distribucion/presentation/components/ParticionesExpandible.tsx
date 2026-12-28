@@ -465,7 +465,7 @@ export const ParticionesExpandible = ({ lote, onTicketReordenado }: Props) => {
                           <Text size="xs" c="dimmed" component="span">
                             GR:
                           </Text>
-                          <Badge size="xs" variant="light" color="blue">
+                          <Badge size="sm" variant="light" color="blue">
                             {p.guia_remitente || "—"}
                           </Badge>
                         </Group>
@@ -473,7 +473,7 @@ export const ParticionesExpandible = ({ lote, onTicketReordenado }: Props) => {
                           <Text size="xs" c="dimmed" component="span">
                             GT:
                           </Text>
-                          <Badge size="xs" variant="light" color="violet">
+                          <Badge size="sm" variant="light" color="violet">
                             {p.guia_transportista || "—"}
                           </Badge>
                         </Group>

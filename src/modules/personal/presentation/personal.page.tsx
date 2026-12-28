@@ -89,7 +89,7 @@ export const PersonalPage = () => {
           onClick={openRegEmp}
           radius="lg"
           size="sm"
-          className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20 shrink-0 h-[38px] px-8 mb-1px"
+          className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-900/20 shrink-0 h-9.5 px-8 mb-1px"
         >
           Nuevo Empleado
         </Button>

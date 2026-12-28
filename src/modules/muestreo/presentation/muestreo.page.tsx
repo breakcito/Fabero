@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { Text, Group, Badge, Button } from "@mantine/core";
+import { Text, Group, Badge, Button, Stack } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
 import { useTitlePage } from "../../../hooks/useTitlePage";
 import { DataTableEstandar } from "../../../presentation/utils/datatable-estandar";
@@ -120,69 +120,94 @@ export const MuestreoPage = () => {
               textAlign: "center",
               width: 50,
             },
-            {
-              accessor: "correlativo",
-              title: "Correlativo",
-              width: 180,
-              textAlign: "center",
-              render: (r: RES_LoteMuestreo) => (
-                <Text size="sm" fw={800} className="text-white font-mono">
-                  {r.correlativo}
-                </Text>
-              ),
-            },
+
             {
               accessor: "vehiculo_placa",
               title: "Vehículo",
-              width: 140,
+              width: 130,
               textAlign: "center",
               render: (r: RES_LoteMuestreo) =>
-                r.vehiculo_placa ? (
-                  <div className="inline-flex items-center justify-center bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 px-2.5 py-0.5 rounded-md font-bold text-xs tracking-wider uppercase font-mono">
+                !r.tiene_particion ? (
+                  <Badge size="md" fz={"xs"}>
                     {r.vehiculo_placa}
-                  </div>
+                  </Badge>
                 ) : (
-                  <Text size="xs" className="text-zinc-500 italic">
-                    (sin placa)
-                  </Text>
+                  <Badge size="sm" color="orange" fw={800} className="italic">
+                    PARTICIONADO
+                  </Badge>
                 ),
             },
             {
               accessor: "proveedor_razon_social",
-              title: "Proveedor",
-              width: 220,
-              textAlign: "center",
+              title: "Emisor",
+              width: 250,
+
               render: (r: RES_LoteMuestreo) => (
-                <Text
-                  size="sm"
-                  className="text-zinc-200"
-                  truncate
-                  title={r.proveedor_razon_social ?? ""}
-                >
-                  {r.proveedor_razon_social ?? "—"}
-                </Text>
+                <Text size="sm">{r.proveedor_razon_social ?? "—"}</Text>
               ),
             },
             {
               accessor: "punto_origen_direccion",
               title: "Punto de Origen",
               width: 200,
+
+              render: (r: RES_LoteMuestreo) => (
+                <Text size="sm">{r.punto_origen_direccion ?? "—"}</Text>
+              ),
+            },
+            {
+              accessor: "correlativo",
+              title: "Carga",
+              width: 120,
               textAlign: "center",
               render: (r: RES_LoteMuestreo) => (
-                <Text
-                  size="sm"
-                  className="text-zinc-300"
-                  truncate
-                  title={r.punto_origen_direccion ?? ""}
-                >
-                  {r.punto_origen_direccion ?? "—"}
+                <Text size="sm" fw={800} c={"white"}>
+                  {r.correlativo}
+                </Text>
+              ),
+            },
+            {
+              accessor: "tipo_producto",
+              title: "Características",
+              width: 150,
+              render: (r: RES_LoteMuestreo) => (
+                <Stack gap={4}>
+                  {r.tipo_producto ? (
+                    <Badge size="sm" radius="sm" variant="light" color="indigo">
+                      {r.tipo_producto}
+                    </Badge>
+                  ) : (
+                    <Text size="sm" c="dimmed">
+                      —
+                    </Text>
+                  )}
+                  {r.tipo_mineral ? (
+                    <Badge size="sm" radius="sm" variant="light" color="cyan">
+                      {r.tipo_mineral}
+                    </Badge>
+                  ) : (
+                    <Text size="sm" c="dimmed">
+                      —
+                    </Text>
+                  )}
+                </Stack>
+              ),
+            },
+            {
+              accessor: "peso_neto",
+              title: "Peso Neto (Kg)",
+              width: 150,
+              textAlign: "center",
+              render: (r: RES_LoteMuestreo) => (
+                <Text size="sm" fw={700} className="text-white font-mono">
+                  {formatPeso(r.peso_neto)}
                 </Text>
               ),
             },
             {
               accessor: "particiones",
               title: "Particiones",
-              width: 170,
+              width: 150,
               textAlign: "center",
               render: (r: RES_LoteMuestreo) =>
                 r.total_particiones > 0 ? (
@@ -206,39 +231,24 @@ export const MuestreoPage = () => {
                   </Text>
                 ),
             },
-            {
-              accessor: "peso_neto",
-              title: "Peso Neto (Kg)",
-              width: 140,
-              textAlign: "center",
-              render: (r: RES_LoteMuestreo) => (
-                <Text size="sm" fw={700} className="text-white font-mono">
-                  {formatPeso(r.peso_neto)}
-                </Text>
-              ),
-            },
+
             {
               accessor: "created_at",
-              title: "Fecha Lote",
-              width: 160,
-              textAlign: "center",
+              title: "Fechas",
+              width: 270,
+
               render: (r: RES_LoteMuestreo) => (
-                <Text size="sm" className="text-zinc-300 font-mono">
-                  {formatFecha(r.created_at)}
-                </Text>
+                <Stack gap={4}>
+                  <Text size="sm" className="text-zinc-300 font-mono">
+                    Ingreso: {formatFecha(r.created_at)}
+                  </Text>
+                  <Text size="sm" className="text-zinc-300 font-mono">
+                    Muestreo: {formatFechaCorta(r.fecha_muestreo)}
+                  </Text>
+                </Stack>
               ),
             },
-            {
-              accessor: "fecha_muestreo",
-              title: "Fecha Muestreo",
-              width: 140,
-              textAlign: "center",
-              render: (r: RES_LoteMuestreo) => (
-                <Text size="sm" className="text-zinc-300 font-mono">
-                  {formatFechaCorta(r.fecha_muestreo)}
-                </Text>
-              ),
-            },
+
             {
               accessor: "estado",
               title: "Estado",

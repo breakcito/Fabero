@@ -1,9 +1,4 @@
-import {
-  Button,
-  TextInput,
-  Skeleton,
-  Text,
-} from "@mantine/core";
+import { Button, TextInput, Skeleton, Text } from "@mantine/core";
 import {
   MagnifyingGlassIcon,
   PlusIcon,
@@ -38,7 +33,9 @@ export const EmpresasPage = () => {
     actualizarCantidadCuentasEmpresa,
   } = useEmpresas();
 
-  const [editingEmpresa, setEditingEmpresa] = useState<RES_Empresa | null>(null);
+  const [editingEmpresa, setEditingEmpresa] = useState<RES_Empresa | null>(
+    null,
+  );
 
   const registro = useRegistroEmpresa({
     onSuccess: (nueva) => {
@@ -230,16 +227,13 @@ export const EmpresasPage = () => {
         close={() => setSelectedEmpresaCuentas(null)}
         title={
           selectedEmpresaCuentas
-            ? `Cuentas Bancarias: ${selectedEmpresaCuentas.razon_social}`
+            ? `Cuentas: ${selectedEmpresaCuentas.razon_social}`
             : ""
         }
         size="xl"
       >
         {selectedEmpresaCuentas && (
-          <CuentasBancariasGenerico<
-            CuentaBancariaEmpresaResponse,
-            RES_Empresa
-          >
+          <CuentasBancariasGenerico<CuentaBancariaEmpresaResponse, RES_Empresa>
             entity={selectedEmpresaCuentas}
             adapter={empresaCuentasAdapter}
             onCuentasCountChange={(count) =>
