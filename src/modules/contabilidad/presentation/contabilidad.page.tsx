@@ -359,20 +359,21 @@ export default function ContabilidadPage() {
     payload: REQ_RegistrarNotaComprobante,
   ): Promise<boolean> => {
     if (!comprobanteNota) return false;
-    const ok = await registrarNota(comprobanteNota.id, payload);
-    if (ok) {
-      await cargarComprobantesCompra(false);
+    const actualizado = await registrarNota(comprobanteNota.id, payload);
+    if (actualizado) {
+      actualizarComprobanteEnLista(actualizado);
+      return true;
     }
-    return ok;
+    return false;
   };
 
   const handleConfirmarAnularNota = async (motivo: string) => {
     if (!notaAAnular) return;
-    const ok = await anularNota(notaAAnular.id, { motivo });
-    if (ok) {
+    const actualizado = await anularNota(notaAAnular.id, { motivo });
+    if (actualizado) {
       setNotaAAnular(null);
       setNotaIdAnulando(null);
-      await cargarComprobantesCompra(false);
+      actualizarComprobanteEnLista(actualizado);
     }
   };
 
@@ -386,9 +387,11 @@ export default function ContabilidadPage() {
       if (res.success && res.data) setComprobanteHistorial(res.data);
     } else {
       await anularPagoCompra(idPago, comprobanteHistorial.id, { motivo, evidencias_anulacion: evidenciasAnulacion });
-      await cargarComprobantesCompra(false);
       const res = await ContabilidadCompraService.obtenerComprobante(comprobanteHistorial.id);
-      if (res.success && res.data) setComprobanteHistorial(res.data);
+      if (res.success && res.data) {
+        actualizarComprobanteEnLista(res.data);
+        setComprobanteHistorial(res.data);
+      }
     }
   };
 
@@ -426,15 +429,18 @@ export default function ContabilidadPage() {
         if (!res.success) return null;
 
         const actualizado = await ContabilidadCompraService.obtenerComprobante(comprobantePago.id);
-        await cargarComprobantesCompra(false);
-        if (comprobanteHistorial) {
-          const r2 = await ContabilidadCompraService.obtenerComprobante(comprobanteHistorial.id);
-          if (r2.success && r2.data) setComprobanteHistorial(r2.data);
-        }
         if (actualizado.success && actualizado.data) {
+          actualizarComprobanteEnLista(actualizado.data);
+          if (comprobanteHistorial?.id === actualizado.data.id) {
+            setComprobanteHistorial(actualizado.data);
+          }
           setComprobantePago(actualizado.data);
           void imprimirDocumentoCompra(actualizado.data, "oc");
           return actualizado.data;
+        }
+        if (comprobanteHistorial) {
+          const r2 = await ContabilidadCompraService.obtenerComprobante(comprobanteHistorial.id);
+          if (r2.success && r2.data) setComprobanteHistorial(r2.data);
         }
       }
       return null;

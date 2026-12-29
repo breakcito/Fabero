@@ -67,9 +67,13 @@ export const useComprobantesCompra = () => {
     setSubmitting(true);
     try {
       const res = await ContabilidadCompraService.crearComprobante(payload);
-      if (res.success) {
+      if (res.success && res.data) {
         notifySuccess("Comprobante creado correctamente");
-        await cargarComprobantes(false);
+        setComprobantes((prev) =>
+          prev.some((item) => item.id === res.data.id)
+            ? prev.map((item) => (item.id === res.data.id ? res.data : item))
+            : [res.data, ...prev],
+        );
         return true;
       }
       notifyError(res.message || "Error al crear el comprobante");

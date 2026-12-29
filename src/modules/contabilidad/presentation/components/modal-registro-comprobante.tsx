@@ -45,14 +45,6 @@ const toDateString = (value: unknown): string => {
   return d.format("YYYY-MM-DD");
 };
 
-/**
- * Formatea un importe en moneda operativa (USD) con separador de miles.
- */
-const formatMoneda = (valor: number): string =>
-  Number(valor || 0).toLocaleString("es-PE", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 
 interface ModalRegistroComprobanteProps {
   opened: boolean;
@@ -365,7 +357,7 @@ export const ModalRegistroComprobante = ({
       <ModalEstandar
         opened={opened}
         close={handleClose}
-        title="Generar Comprobante"
+        title="Registrar Comprobante"
         size="xl"
         validateClose
       >
@@ -438,7 +430,7 @@ export const ModalRegistroComprobante = ({
                 }
                 data={valorizaciones.map((v) => ({
                   value: String(v.id),
-                  label: `${v.correlativo?.trim() || v.numero_correlativo} — Total a pagar $ ${formatMoneda(v.total_dolares)}`,
+                  label: `${v.correlativo?.trim() || v.numero_correlativo}`,
                 }))}
                 value={idValorizacion}
                 onChange={setIdValorizacion}
@@ -495,12 +487,6 @@ export const ModalRegistroComprobante = ({
             />
           </Group>
 
-          <Text fz={11} c="dimmed">
-            {tipoCambio
-              ? `Autocompletado con el tipo de cambio registrado (TC ${tipoCambio.id}). Puedes ajustarlo para este comprobante.`
-              : "No hay tipo de cambio registrado para la fecha: ingresa el valor que se aplicará a este comprobante."}
-          </Text>
-
           {/* Método de Pago y Condición de Pago */}
           <Grid gutter="sm">
             <Grid.Col span={{ base: 12, sm: 6 }}>
@@ -538,9 +524,6 @@ export const ModalRegistroComprobante = ({
           {condicionPago === "credito" && (
             <Grid
               gutter="sm"
-              p="xs"
-              bg="#18181b"
-              className="rounded-lg border border-zinc-800"
             >
               <Grid.Col span={{ base: 12, sm: 4 }}>
                 <NumberInput

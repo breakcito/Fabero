@@ -4,6 +4,7 @@ import type {
   REQ_AnularNotaComprobante,
   REQ_RegistrarNotaComprobante,
 } from "../service/contabilidad-compra.requests";
+import type { RES_ComprobanteCompra } from "../service/contabilidad-compra.responses";
 import { useNotify } from "../../../hooks/useNotify";
 
 /**
@@ -27,7 +28,7 @@ export const useNotasComprobante = () => {
     async (
       idComprobante: number,
       payload: REQ_RegistrarNotaComprobante,
-    ): Promise<boolean> => {
+    ): Promise<RES_ComprobanteCompra | null> => {
       setRegistrandoPorId((prev) => ({ ...prev, [idComprobante]: true }));
       try {
         const res = await ContabilidadCompraService.registrarNota(
@@ -36,14 +37,14 @@ export const useNotasComprobante = () => {
         );
         if (res.success) {
           notifySuccess(res.message || "Nota registrada correctamente");
-          return true;
+          return res.data?.comprobante ?? null;
         }
         notifyError(res.message || "Error al registrar la nota");
-        return false;
+        return null;
       } catch (err) {
         console.error("Error al registrar la nota:", err);
         notifyError("Ocurrió un error al registrar la nota.");
-        return false;
+        return null;
       } finally {
         setRegistrandoPorId((prev) => ({ ...prev, [idComprobante]: false }));
       }
@@ -55,20 +56,20 @@ export const useNotasComprobante = () => {
     async (
       idNota: number,
       payload: REQ_AnularNotaComprobante,
-    ): Promise<boolean> => {
+    ): Promise<RES_ComprobanteCompra | null> => {
       setAnulandoPorId((prev) => ({ ...prev, [idNota]: true }));
       try {
         const res = await ContabilidadCompraService.anularNota(idNota, payload);
         if (res.success) {
           notifySuccess(res.message || "Nota anulada correctamente");
-          return true;
+          return res.data?.comprobante ?? null;
         }
         notifyError(res.message || "Error al anular la nota");
-        return false;
+        return null;
       } catch (err) {
         console.error("Error al anular la nota:", err);
         notifyError("Ocurrió un error al anular la nota.");
-        return false;
+        return null;
       } finally {
         setAnulandoPorId((prev) => ({ ...prev, [idNota]: false }));
       }

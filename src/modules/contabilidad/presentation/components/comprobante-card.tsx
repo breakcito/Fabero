@@ -1,4 +1,16 @@
-import { Group, Text, Badge, Tooltip, ActionIcon, Progress, Stack, Paper, Box, Accordion, Button } from "@mantine/core";
+import {
+  Group,
+  Text,
+  Badge,
+  Tooltip,
+  ActionIcon,
+  Progress,
+  Stack,
+  Paper,
+  Box,
+  Accordion,
+  Button,
+} from "@mantine/core";
 import {
   IconCheck,
   IconCircleDashed,
@@ -22,7 +34,10 @@ import {
   TipoNotaComprobante,
   TIPO_NOTA_COLOR,
 } from "../../../../shared/enums/contabilidad-compra/tipo-nota-comprobante";
-import type { RES_AprobacionComprobante, RES_ComprobanteNota } from "../../service/contabilidad-compra.responses";
+import type {
+  RES_AprobacionComprobante,
+  RES_ComprobanteNota,
+} from "../../service/contabilidad-compra.responses";
 import type { RES_ComprobanteCompra } from "../../service/contabilidad-compra.responses";
 import type { RES_ComprobanteVenta } from "../../service/contabilidad-venta.responses";
 import type { IArchivo } from "../../../../shared/interfaces/archivo";
@@ -56,15 +71,35 @@ const COLOR_BY_TIPO: Record<TipoAprobacionComprobante, string> = {
 const badgeEstado = (estado: string) => {
   switch (estado) {
     case "En Espera":
-      return <Badge color="gray" variant="light" size="sm">{estado}</Badge>;
+      return (
+        <Badge color="gray" variant="light" size="sm">
+          {estado}
+        </Badge>
+      );
     case "En Proceso":
-      return <Badge color="indigo" variant="filled" size="sm">{estado}</Badge>;
+      return (
+        <Badge color="indigo" variant="filled" size="sm">
+          {estado}
+        </Badge>
+      );
     case "Pagado":
-      return <Badge color="teal" variant="filled" size="sm">{estado}</Badge>;
+      return (
+        <Badge color="teal" variant="filled" size="sm">
+          {estado}
+        </Badge>
+      );
     case "Anulado":
-      return <Badge color="red" variant="light" size="sm">{estado}</Badge>;
+      return (
+        <Badge color="red" variant="light" size="sm">
+          {estado}
+        </Badge>
+      );
     default:
-      return <Badge color="gray" variant="light" size="sm">{estado}</Badge>;
+      return (
+        <Badge color="gray" variant="light" size="sm">
+          {estado}
+        </Badge>
+      );
   }
 };
 
@@ -72,13 +107,29 @@ const badgeTipoPago = (tipoPago?: string | null) => {
   if (!tipoPago) return null;
   switch (tipoPago) {
     case "Anticipo":
-      return <Badge color="violet" variant="light" size="sm">Anticipo</Badge>;
+      return (
+        <Badge color="violet" variant="light" size="sm">
+          Anticipo
+        </Badge>
+      );
     case "Mixto":
-      return <Badge color="orange" variant="light" size="sm">Mixto</Badge>;
+      return (
+        <Badge color="orange" variant="light" size="sm">
+          Mixto
+        </Badge>
+      );
     case "Transferencia":
-      return <Badge color="cyan" variant="light" size="sm">Transferencia</Badge>;
+      return (
+        <Badge color="cyan" variant="light" size="sm">
+          Transferencia
+        </Badge>
+      );
     default:
-      return <Badge color="gray" variant="light" size="sm">{tipoPago}</Badge>;
+      return (
+        <Badge color="gray" variant="light" size="sm">
+          {tipoPago}
+        </Badge>
+      );
   }
 };
 
@@ -95,10 +146,17 @@ const formatFecha = (iso: string): string => {
   }
 };
 
-const findAprob = (aprobaciones: RES_AprobacionComprobante[], tipo: TipoAprobacionComprobante) =>
+const findAprob = (
+  aprobaciones: RES_AprobacionComprobante[],
+  tipo: TipoAprobacionComprobante,
+) =>
   aprobaciones.find((a) => {
     if (a.tipo === tipo) return true;
-    if (tipo === TipoAprobacionComprobante.Gerencia && (a.tipo as unknown as string) === "Documentaria") return true;
+    if (
+      tipo === TipoAprobacionComprobante.Gerencia &&
+      (a.tipo as unknown as string) === "Documentaria"
+    )
+      return true;
     return false;
   }) ?? null;
 
@@ -133,7 +191,11 @@ const MiniAprobacionChip = ({
         style={{ cursor: aprobado ? "default" : "pointer" }}
         onClick={() => !aprobado && !aprobandoTipo && onAprobar(tipo)}
       >
-        {aprobado ? <IconCircleCheck size={18} /> : <IconCircleDashed size={18} />}
+        {aprobado ? (
+          <IconCircleCheck size={18} />
+        ) : (
+          <IconCircleDashed size={18} />
+        )}
       </ActionIcon>
     </Tooltip>
   );
@@ -186,18 +248,28 @@ export const ComprobanteCard = ({
 }: ComprobanteCardProps) => {
   const { imprimirDocumento, loadingDoc } = useDocumentosCompraPdf();
   const isCompra = "aprobaciones" in comprobante;
-  const isAnulado = comprobante.estado === EstadoComprobanteCompra.Anulado || comprobante.estado === "Anulado";
-  const numEvidencias = Array.isArray(comprobante.evidencias) ? comprobante.evidencias.length : 0;
-  const numCambiosLog = isCompra && Array.isArray((comprobante as RES_ComprobanteCompra).cambios_log)
-    ? ((comprobante as RES_ComprobanteCompra).cambios_log?.length ?? 0)
+  const isAnulado =
+    comprobante.estado === EstadoComprobanteCompra.Anulado ||
+    comprobante.estado === "Anulado";
+  const numEvidencias = Array.isArray(comprobante.evidencias)
+    ? comprobante.evidencias.length
     : 0;
+  const numCambiosLog =
+    isCompra &&
+    Array.isArray((comprobante as RES_ComprobanteCompra).cambios_log)
+      ? ((comprobante as RES_ComprobanteCompra).cambios_log?.length ?? 0)
+      : 0;
 
   // Notas de crédito / débito (solo comprobantes de compra)
-  const notas = isCompra ? (comprobante as RES_ComprobanteCompra).notas ?? [] : [];
+  const notas = isCompra
+    ? ((comprobante as RES_ComprobanteCompra).notas ?? [])
+    : [];
   const notasVigentes = notas.filter((n) => !n.es_anulado);
   const notasDirimencia = notasVigentes.filter(esNotaMonetaria);
   const tieneNotas = notasDirimencia.length > 0;
-  const deltaNeto = isCompra ? (comprobante as RES_ComprobanteCompra).delta_neto ?? 0 : 0;
+  const deltaNeto = isCompra
+    ? ((comprobante as RES_ComprobanteCompra).delta_neto ?? 0)
+    : 0;
 
   // Un comprobante no puede tener notas monetarias (dirimencia) de crédito y de débito vigentes a la vez.
   const tieneNotaCredito = notasDirimencia.some(
@@ -210,39 +282,46 @@ export const ComprobanteCard = ({
   // Monto real del comprobante vs. monto pagable (con notas rige el ajustado)
   const montoNetoReal = comprobante.monto_neto;
   const montoNetoPagar = isCompra
-    ? (comprobante as RES_ComprobanteCompra).monto_neto_efectivo ?? montoNetoReal
+    ? ((comprobante as RES_ComprobanteCompra).monto_neto_efectivo ??
+      montoNetoReal)
     : montoNetoReal;
   const detraccionSolesReal = comprobante.monto_detraccion_soles;
   const detraccionSolesPagar = isCompra
-    ? (comprobante as RES_ComprobanteCompra).monto_detraccion_soles_efectivo ?? detraccionSolesReal
+    ? ((comprobante as RES_ComprobanteCompra).monto_detraccion_soles_efectivo ??
+      detraccionSolesReal)
     : detraccionSolesReal;
 
   // Saldo a favor: lo ya pagado que supera el neto ajustado (tras notas de crédito)
-  const saldoAFavor =
-    isCompra ? ((comprobante as RES_ComprobanteCompra).saldo_a_favor_neto ?? 0) : 0;
+  const saldoAFavor = isCompra
+    ? ((comprobante as RES_ComprobanteCompra).saldo_a_favor_neto ?? 0)
+    : 0;
   const saldoAFavorDetraccion = isCompra
     ? ((comprobante as RES_ComprobanteCompra).saldo_a_favor_detraccion ?? 0)
     : 0;
 
-  const saldoPendienteNeto = Math.max(montoNetoPagar - comprobante.avance_pago_neto, 0);
+  const saldoPendienteNeto = Math.max(
+    montoNetoPagar - comprobante.avance_pago_neto,
+    0,
+  );
   const saldoPendienteDetraccion = Math.max(
     detraccionSolesPagar - comprobante.avance_pago_detraccion,
     0,
   );
 
-  const pctPagadoNeto =
-    !isAnulado
-      ? montoNetoPagar > 0
-        ? Math.min(100, (comprobante.avance_pago_neto / montoNetoPagar) * 100)
-        : 100
-      : 0;
+  const pctPagadoNeto = !isAnulado
+    ? montoNetoPagar > 0
+      ? Math.min(100, (comprobante.avance_pago_neto / montoNetoPagar) * 100)
+      : 100
+    : 0;
 
-  const pctPagadoDetraccion =
-    !isAnulado
-      ? detraccionSolesPagar > 0
-        ? Math.min(100, (comprobante.avance_pago_detraccion / detraccionSolesPagar) * 100)
-        : 100
-      : 0;
+  const pctPagadoDetraccion = !isAnulado
+    ? detraccionSolesPagar > 0
+      ? Math.min(
+          100,
+          (comprobante.avance_pago_detraccion / detraccionSolesPagar) * 100,
+        )
+      : 100
+    : 0;
 
   // El anticipo NO se suma al pagado de los comprobantes de COMPRA: el backend ya lo
   // resta del valor de venta al calcular el total
@@ -279,27 +358,28 @@ export const ComprobanteCard = ({
     (detraccionSolesPagar <= 0.001 || saldoPendienteDetraccion <= 0.01);
 
   const isNetoSaldado =
-    !isAnulado &&
-    (montoNetoPagar <= 0.001 || saldoPendienteNeto <= 0.01);
+    !isAnulado && (montoNetoPagar <= 0.001 || saldoPendienteNeto <= 0.01);
 
   const isTotalSaldado =
     !isAnulado &&
-    (pctPagadoTotal >= 99.99 || (totalDolares - totalPagadoUsd) <= 0.01);
+    (pctPagadoTotal >= 99.99 || totalDolares - totalPagadoUsd <= 0.01);
 
   const todasAprobadas = isCompra
-    ? (comprobante as RES_ComprobanteCompra).aprobaciones.every((a) => a.esta_aprobado)
+    ? (comprobante as RES_ComprobanteCompra).aprobaciones.every(
+        (a) => a.esta_aprobado,
+      )
     : true;
 
   const renderBadgeEstadoPago = (isSaldado: boolean) => {
     if (isAnulado) {
       return (
-        <Badge variant="light" color="red" size="xs">
+        <Badge variant="light" color="red" size="sm">
           Anulado
         </Badge>
       );
     }
     return (
-      <Badge variant="light" color={isSaldado ? "teal" : "gray"} size="xs">
+      <Badge variant="light" color={isSaldado ? "teal" : "gray"} size="sm">
         {isSaldado ? "Saldado" : "Pendiente"}
       </Badge>
     );
@@ -315,7 +395,7 @@ export const ComprobanteCard = ({
       <Group justify="space-between" align="flex-start" mb="sm">
         <Stack gap={2}>
           <Group gap={6} wrap="wrap" align="center">
-            <Text fw={800} c="cyan.4" fz="md" className="font-mono">
+            <Text fw={800} c="cyan.4" fz="sm" className="font-mono">
               {comprobante.codigo_completo}
             </Text>
             {badgeEstado(comprobante.estado)}
@@ -348,8 +428,11 @@ export const ComprobanteCard = ({
               badgeTipoPago((comprobante as RES_ComprobanteVenta).tipo_pago)}
             {isCompra && !isAnulado && (
               <Group gap={4} ml={4} wrap="nowrap">
-
-                <Tooltip label="Nota de Ingreso al Almacén" withArrow position="top">
+                <Tooltip
+                  label="Nota de Ingreso al Almacén"
+                  withArrow
+                  position="top"
+                >
                   <Button
                     size="compact-xs"
                     variant="light"
@@ -359,7 +442,10 @@ export const ComprobanteCard = ({
                     loading={loadingDoc[`${comprobante.id}-nia`]}
                     disabled={loadingDoc[`${comprobante.id}-nia`]}
                     onClick={() =>
-                      imprimirDocumento(comprobante as RES_ComprobanteCompra, "nia")
+                      imprimirDocumento(
+                        comprobante as RES_ComprobanteCompra,
+                        "nia",
+                      )
                     }
                   >
                     NIA
@@ -376,7 +462,10 @@ export const ComprobanteCard = ({
                     loading={loadingDoc[`${comprobante.id}-oc`]}
                     disabled={loadingDoc[`${comprobante.id}-oc`]}
                     onClick={() =>
-                      imprimirDocumento(comprobante as RES_ComprobanteCompra, "oc")
+                      imprimirDocumento(
+                        comprobante as RES_ComprobanteCompra,
+                        "oc",
+                      )
                     }
                   >
                     OC
@@ -402,7 +491,9 @@ export const ComprobanteCard = ({
                           color={TIPO_NOTA_COLOR[TipoNotaComprobante.Credito]}
                           radius="md"
                           leftSection={<IconFileMinus size={12} />}
-                          onClick={() => onEmitirNota(TipoNotaComprobante.Credito)}
+                          onClick={() =>
+                            onEmitirNota(TipoNotaComprobante.Credito)
+                          }
                         >
                           NC
                         </Button>
@@ -428,7 +519,9 @@ export const ComprobanteCard = ({
                             radius="md"
                             leftSection={<IconFilePlus size={12} />}
                             disabled={tieneNotaCredito}
-                            onClick={() => onEmitirNota(TipoNotaComprobante.Debito)}
+                            onClick={() =>
+                              onEmitirNota(TipoNotaComprobante.Debito)
+                            }
                           >
                             ND
                           </Button>
@@ -442,22 +535,40 @@ export const ComprobanteCard = ({
           </Group>
           <Group gap={4}>
             <IconCalendar size={13} className="text-zinc-300" />
-            <Text fz={11} c="white">{formatFecha(comprobante.fecha_emision)}</Text>
+            <Text size="xs" c="white">
+              {formatFecha(comprobante.fecha_emision)}
+            </Text>
             {isCompra ? (
               <>
-                <Text fz={11} c="white">·</Text>
-                <Text fz={11} c="white">{(comprobante as RES_ComprobanteCompra).valorizacion_correlativo}</Text>
-                <Text fz={11} c="white">·</Text>
-                <Text fz={11} fw={700} c="white">{(comprobante as RES_ComprobanteCompra).proveedor_nombre}</Text>
-                <Text fz={11} c="white">({(comprobante as RES_ComprobanteCompra).concesion_nombre ?? "—"})</Text>
+                <Text size="xs" c="white">
+                  ·
+                </Text>
+                <Text size="xs" fw={700} c="white">
+                  {(comprobante as RES_ComprobanteCompra).proveedor_nombre}
+                </Text>
+                <Text size="xs" c="white">
+                  (
+                  {(comprobante as RES_ComprobanteCompra).concesion_nombre ??
+                    "—"}
+                  )
+                </Text>
               </>
             ) : (
               <>
-                <Text fz={11} c="white">·</Text>
-                <Badge color="indigo" variant="light" size="xs">Planta</Badge>
-                <Text fz={11} fw={700} c="white">{(comprobante as RES_ComprobanteVenta).planta_nombre}</Text>
-                <Text fz={11} c="white">
-                  ({(comprobante as RES_ComprobanteVenta).empresa_nombre ?? "Fabero"})
+                <Text size="xs" c="white">
+                  ·
+                </Text>
+                <Badge color="indigo" variant="light" size="xs">
+                  Planta
+                </Badge>
+                <Text size="xs" fw={700} c="white">
+                  {(comprobante as RES_ComprobanteVenta).planta_nombre}
+                </Text>
+                <Text size="xs" c="white">
+                  (
+                  {(comprobante as RES_ComprobanteVenta).empresa_nombre ??
+                    "Fabero"}
+                  )
                 </Text>
               </>
             )}
@@ -465,7 +576,13 @@ export const ComprobanteCard = ({
         </Stack>
         <Group gap={6}>
           {isCompra && onVerHistorialCambios && (
-            <Tooltip label={numCambiosLog > 0 ? `Historial de cambios (${numCambiosLog})` : "Historial de cambios"}>
+            <Tooltip
+              label={
+                numCambiosLog > 0
+                  ? `Historial de cambios (${numCambiosLog})`
+                  : "Historial de cambios"
+              }
+            >
               <ActionIcon
                 size="lg"
                 variant="light"
@@ -490,7 +607,13 @@ export const ComprobanteCard = ({
               </ActionIcon>
             </Tooltip>
           )}
-          <Tooltip label={numEvidencias > 0 ? `Ver Evidencias (${numEvidencias})` : "Ver Evidencias (0)"}>
+          <Tooltip
+            label={
+              numEvidencias > 0
+                ? `Ver Evidencias (${numEvidencias})`
+                : "Ver Evidencias (0)"
+            }
+          >
             <ActionIcon
               size="lg"
               variant="light"
@@ -501,7 +624,13 @@ export const ComprobanteCard = ({
               <IconPaperclip size={18} />
             </ActionIcon>
           </Tooltip>
-          <Tooltip label={isAnulado ? "Ver Historial de Pagos (Anulado)" : "Ver / Registrar Pagos"}>
+          <Tooltip
+            label={
+              isAnulado
+                ? "Ver Historial de Pagos (Anulado)"
+                : "Ver / Registrar Pagos"
+            }
+          >
             <ActionIcon
               size="lg"
               variant={isAnulado ? "light" : "filled"}
@@ -531,86 +660,156 @@ export const ComprobanteCard = ({
       </Group>
 
       <Group grow align="stretch" mb="sm">
-        <div className={`bg-zinc-900/50 border ${isAnulado ? "border-red-900/30" : "border-indigo-500/30"} rounded-lg p-3`}>
+        <div
+          className={`bg-zinc-900/50 border ${isAnulado ? "border-red-900/30" : "border-indigo-500/30"} rounded-lg p-3`}
+        >
           <Group justify="space-between">
-            <Text fz={11} tt="uppercase" c={isAnulado ? "red.4" : "indigo.4"} fw={700}>Total</Text>
+            <Text
+              size="xs"
+              tt="uppercase"
+              c={isAnulado ? "red.4" : "indigo.4"}
+              fw={700}
+            >
+              Total
+            </Text>
             {renderBadgeEstadoPago(isTotalSaldado)}
           </Group>
-          <Text fz="lg" fw={800} c="white" className="font-mono">$ {totalDolares.toFixed(2)}</Text>
+          <Text fz="lg" fw={800} c="white" className="font-mono">
+            $ {totalDolares.toFixed(2)}
+          </Text>
           {isCompra ? (
-            <Text fz={11} c="white">
-              V. Venta: $ {(comprobante as RES_ComprobanteCompra).valor_venta.toFixed(2)} · IGV: $ {(comprobante as RES_ComprobanteCompra).monto_igv.toFixed(2)}
+            <Text size="xs" c="white">
+              V. Venta: ${" "}
+              {(comprobante as RES_ComprobanteCompra).valor_venta.toFixed(2)} ·
+              IGV: ${" "}
+              {(comprobante as RES_ComprobanteCompra).monto_igv.toFixed(2)}
             </Text>
           ) : (
-            <Text fz={11} c="white">
-              Equiv: S/ {(comprobante as RES_ComprobanteVenta).total_soles.toFixed(2)} · IGV: S/ {(comprobante as RES_ComprobanteVenta).monto_igv_soles.toFixed(2)}
+            <Text size="xs" c="white">
+              Equiv: S/{" "}
+              {(comprobante as RES_ComprobanteVenta).total_soles.toFixed(2)} ·
+              IGV: S/{" "}
+              {(comprobante as RES_ComprobanteVenta).monto_igv_soles.toFixed(2)}
             </Text>
           )}
-          <Text fz={11} c="white">TC: {comprobante.tipo_cambio_venta.toFixed(3)}</Text>
-          <Progress value={pctPagadoTotal} color={isAnulado ? "red" : "indigo"} size="xs" mt={6} />
-          <Text fz={11} c="white" mt={4} fw={500}>
+
+          <Progress
+            value={pctPagadoTotal}
+            color={isAnulado ? "red" : "indigo"}
+            size="xs"
+            mt={6}
+          />
+          <Text size="xs" c="white" mt={4} fw={500}>
             Pagado: $ {totalPagadoUsd.toFixed(2)} / $ {totalDolares.toFixed(2)}
           </Text>
         </div>
-
-        <div className={`bg-zinc-900/50 border ${isAnulado ? "border-red-900/30" : "border-teal-500/30"} rounded-lg p-3`}>
+        <div
+          className={`bg-zinc-900/50 border ${isAnulado ? "border-red-900/30" : "border-yellow-500/30"} rounded-lg p-3`}
+        >
           <Group justify="space-between">
-            <Text fz={11} tt="uppercase" c={isAnulado ? "red.4" : "teal.4"} fw={700}>Saldo Neto</Text>
-            {renderBadgeEstadoPago(isNetoSaldado)}
-          </Group>
-          <Text fz="lg" fw={800} c="white" className="font-mono">$ {montoNetoPagar.toFixed(2)}</Text>
-          {tieneNotas && (
-            <Text fz={10} c="zinc.4" fw={600}>
-              Comprobante: $ {montoNetoReal.toFixed(2)}
+            <Text
+              size="xs"
+              tt="uppercase"
+              c={isAnulado ? "red.4" : "yellow.4"}
+              fw={700}
+            >
+              Detracción
             </Text>
-          )}
-          <Text fz={11} c="white">Equiv: S/ {(montoNetoPagar * comprobante.tipo_cambio_venta).toFixed(2)}</Text>
-          <Text fz={11} c="white">TC: {comprobante.tipo_cambio_venta.toFixed(3)}</Text>
-          {saldoAFavor > 0 && (
-            <Text fz={10} c="yellow.4" fw={700} mt={2}>
-              Saldo a favor: $ {saldoAFavor.toFixed(2)}
-            </Text>
-          )}
-          <Progress value={pctPagadoNeto} color={isAnulado ? "red" : "teal"} size="xs" mt={6} />
-          <Text fz={11} c="white" mt={4} fw={500}>
-            Pagado: $ {(isAnulado ? 0 : comprobante.avance_pago_neto).toFixed(2)} / $ {montoNetoPagar.toFixed(2)}
-          </Text>
-        </div>
-
-        <div className={`bg-zinc-900/50 border ${isAnulado ? "border-red-900/30" : "border-yellow-500/30"} rounded-lg p-3`}>
-          <Group justify="space-between">
-            <Text fz={11} tt="uppercase" c={isAnulado ? "red.4" : "yellow.4"} fw={700}>Detracción (S/)</Text>
             {renderBadgeEstadoPago(isDetraccionSaldado)}
           </Group>
-          <Text fz="lg" fw={800} c="white" className="font-mono">S/ {detraccionSolesPagar.toFixed(2)}</Text>
-          <Text fz={11} c="white">Equiv: $ {comprobante.monto_detraccion.toFixed(2)}</Text>
-          <Text fz={11} c="white">TC: {comprobante.tipo_cambio_venta.toFixed(3)} · {(comprobante.porcentaje_detraccion * 100).toFixed(0)}%</Text>
+          <Text fz="lg" fw={800} c="white" className="font-mono">
+            S/ {detraccionSolesPagar.toFixed(2)}
+          </Text>
+          <Text size="xs" c="white">
+            Equiv: $ {comprobante.monto_detraccion.toFixed(2)}
+          </Text>
+          <Text size="xs" c="white">
+            TC: {comprobante.tipo_cambio_venta.toFixed(3)} ·{" "}
+            {(comprobante.porcentaje_detraccion * 100).toFixed(0)}%
+          </Text>
           {saldoAFavorDetraccion > 0 && (
-            <Text fz={10} c="yellow.4" fw={700} mt={2}>
+            <Text size="xs" c="yellow.4" fw={700} mt={2}>
               Saldo a favor: S/ {saldoAFavorDetraccion.toFixed(2)}
             </Text>
           )}
-          <Progress value={pctPagadoDetraccion} color={isAnulado ? "red" : "yellow"} size="xs" mt={6} />
-          <Text fz={11} c="white" mt={4} fw={500}>
-            Pagado: S/ {(isAnulado ? 0 : comprobante.avance_pago_detraccion).toFixed(2)} / S/ {detraccionSolesPagar.toFixed(2)}
+          <Progress
+            value={pctPagadoDetraccion}
+            color={isAnulado ? "red" : "yellow"}
+            size="xs"
+            mt={6}
+          />
+          <Text size="xs" c="white" mt={4} fw={500}>
+            Pagado: S/{" "}
+            {(isAnulado ? 0 : comprobante.avance_pago_detraccion).toFixed(2)} /
+            S/ {detraccionSolesPagar.toFixed(2)}
+          </Text>
+        </div>
+        <div
+          className={`bg-zinc-900/50 border ${isAnulado ? "border-red-900/30" : "border-teal-500/30"} rounded-lg p-3`}
+        >
+          <Group justify="space-between">
+            <Text
+              size="xs"
+              tt="uppercase"
+              c={isAnulado ? "red.4" : "teal.4"}
+              fw={700}
+            >
+              Saldo Neto
+            </Text>
+            {renderBadgeEstadoPago(isNetoSaldado)}
+          </Group>
+          <Text fz="lg" fw={800} c="white" className="font-mono">
+            $ {montoNetoPagar.toFixed(2)}
+          </Text>
+          {tieneNotas && (
+            <Text size="xs" c="zinc.4" fw={600}>
+              Comprobante: $ {montoNetoReal.toFixed(2)}
+            </Text>
+          )}
+
+          <Text size="xs" c="white">
+            TC: {comprobante.tipo_cambio_venta.toFixed(3)}
+          </Text>
+          {saldoAFavor > 0 && (
+            <Text size="xs" c="yellow.4" fw={700} mt={2}>
+              Saldo a favor: $ {saldoAFavor.toFixed(2)}
+            </Text>
+          )}
+          <Progress
+            value={pctPagadoNeto}
+            color={isAnulado ? "red" : "teal"}
+            size="xs"
+            mt={6}
+          />
+          <Text size="xs" c="white" mt={4} fw={500}>
+            Pagado: ${" "}
+            {(isAnulado ? 0 : comprobante.avance_pago_neto).toFixed(2)} / ${" "}
+            {montoNetoPagar.toFixed(2)}
           </Text>
         </div>
       </Group>
 
-      <Accordion variant="separated" mt="sm" transitionDuration={200} radius="md">
+      <Accordion
+        variant="separated"
+        mt="sm"
+        transitionDuration={200}
+        radius="md"
+      >
         <Accordion.Item value="lotes">
           <Accordion.Control className="bg-zinc-900/40! border! border-zinc-800! hover:bg-zinc-900/60!">
             <Group justify="space-between" w="100%">
               <Group gap={6}>
                 <IconReceipt size={14} className="text-amber-400" />
                 <Text fz="xs" fw={700} c="amber.4">
-                  Lotes Valorizados ({comprobante.lotes_valorizados?.length ?? 0})
+                  Lotes Valorizados (
+                  {comprobante.lotes_valorizados?.length ?? 0})
                 </Text>
               </Group>
             </Group>
           </Accordion.Control>
           <Accordion.Panel className="bg-zinc-900/40! border-zinc-800!">
-            {comprobante.lotes_valorizados && comprobante.lotes_valorizados.length > 0 ? (
+            {comprobante.lotes_valorizados &&
+            comprobante.lotes_valorizados.length > 0 ? (
               <Stack gap={6}>
                 {comprobante.lotes_valorizados.map((l) => (
                   <Group
@@ -624,7 +823,11 @@ export const ComprobanteCard = ({
                     }`}
                   >
                     <Group gap={6}>
-                      <Badge color={l.elemento_quimico === "Oro" ? "yellow" : "gray"} variant="filled" size="xs">
+                      <Badge
+                        color={l.elemento_quimico === "Oro" ? "yellow" : "gray"}
+                        variant="filled"
+                        size="xs"
+                      >
                         {l.elemento_quimico}
                       </Badge>
                       <Text fz="xs" fw={700} className="font-mono">
@@ -637,11 +840,15 @@ export const ComprobanteCard = ({
                       )}
                     </Group>
                     <Group gap={4}>
-                      <Text fz={9} c="dimmed" tt="uppercase" fw={700}>Subtotal</Text>
+                      <Text fz={9} c="dimmed" tt="uppercase" fw={700}>
+                        Subtotal
+                      </Text>
                       <Text
                         fz="xs"
                         fw={800}
-                        c={Number(l.subtotal || 0) === 0 ? "dimmed" : "emerald.4"}
+                        c={
+                          Number(l.subtotal || 0) === 0 ? "dimmed" : "emerald.4"
+                        }
                         className="font-mono"
                       >
                         $ {l.subtotal.toFixed(2)}
@@ -649,54 +856,121 @@ export const ComprobanteCard = ({
                     </Group>
                   </Group>
                 ))}
-                {!isAnulado && (
-                  isCompra ? (
+                {!isAnulado &&
+                  (isCompra ? (
                     <Box className="border-t border-zinc-800 pt-2 mt-1">
                       <Stack gap={4}>
                         <Group justify="space-between">
-                          <Text fz={10} c="zinc.5" tt="uppercase" fw={600}>
+                          <Text size="xs" c="zinc.5" tt="uppercase" fw={600}>
                             Subtotal Lotes
                           </Text>
-                          <Text fz={11} fw={600} c="zinc.3" className="font-mono">
-                            $ {(comprobante as RES_ComprobanteCompra).subtotal_sin_descuento.toFixed(2)}
+                          <Text
+                            size="xs"
+                            fw={600}
+                            c="zinc.3"
+                            className="font-mono"
+                          >
+                            ${" "}
+                            {(
+                              comprobante as RES_ComprobanteCompra
+                            ).subtotal_sin_descuento.toFixed(2)}
                           </Text>
                         </Group>
-                        {((comprobante as RES_ComprobanteCompra).descuento ?? 0) > 0 && (
+                        {((comprobante as RES_ComprobanteCompra).descuento ??
+                          0) > 0 && (
                           <Group justify="space-between">
-                            <Text fz={10} c="amber.4">(–) Descuento</Text>
-                            <Text fz={11} fw={600} c="amber.4" className="font-mono">
-                              –$ {(comprobante as RES_ComprobanteCompra).descuento.toFixed(2)}
+                            <Text size="xs" c="amber.4">
+                              (–) Descuento
+                            </Text>
+                            <Text
+                              size="xs"
+                              fw={600}
+                              c="amber.4"
+                              className="font-mono"
+                            >
+                              –${" "}
+                              {(
+                                comprobante as RES_ComprobanteCompra
+                              ).descuento.toFixed(2)}
                             </Text>
                           </Group>
                         )}
-                        {((comprobante as RES_ComprobanteCompra).monto_pagado_anticipos ?? 0) > 0 && (
+                        {((comprobante as RES_ComprobanteCompra)
+                          .monto_pagado_anticipos ?? 0) > 0 && (
                           <Group justify="space-between">
-                            <Text fz={10} c="indigo.4">(–) Anticipos</Text>
-                            <Text fz={11} fw={600} c="indigo.4" className="font-mono">
-                              –$ {(comprobante as RES_ComprobanteCompra).monto_pagado_anticipos.toFixed(2)}
+                            <Text size="xs" c="indigo.4">
+                              Anticipos
+                            </Text>
+                            <Text
+                              size="xs"
+                              fw={600}
+                              c="indigo.4"
+                              className="font-mono"
+                            >
+                              –${" "}
+                              {(
+                                comprobante as RES_ComprobanteCompra
+                              ).monto_pagado_anticipos.toFixed(2)}
                             </Text>
                           </Group>
                         )}
                         <Group justify="space-between">
-                          <Text fz={10} c="cyan.4" tt="uppercase" fw={600}>Valor Venta</Text>
-                          <Text fz={11} fw={600} c="cyan.4" className="font-mono">
-                            $ {(comprobante as RES_ComprobanteCompra).valor_venta.toFixed(2)}
+                          <Text c="cyan.4" tt="uppercase" size="xs">
+                            Valor Venta
+                          </Text>
+                          <Text
+                            size="xs"
+                            fw={600}
+                            c="cyan.4"
+                            className="font-mono"
+                          >
+                            ${" "}
+                            {(
+                              comprobante as RES_ComprobanteCompra
+                            ).valor_venta.toFixed(2)}
                           </Text>
                         </Group>
                         <Group justify="space-between">
-                          <Text fz={10} c="zinc.4">
-                            (+) IGV ({(Number((comprobante as RES_ComprobanteCompra).porcentaje_igv || 0.18) <= 1 ? Number((comprobante as RES_ComprobanteCompra).porcentaje_igv || 0.18) * 100 : Number((comprobante as RES_ComprobanteCompra).porcentaje_igv || 18)).toFixed(0)}%)
+                          <Text size="xs" c="zinc.4">
+                            IGV (
+                            {(Number(
+                              (comprobante as RES_ComprobanteCompra)
+                                .porcentaje_igv || 0.18,
+                            ) <= 1
+                              ? Number(
+                                  (comprobante as RES_ComprobanteCompra)
+                                    .porcentaje_igv || 0.18,
+                                ) * 100
+                              : Number(
+                                  (comprobante as RES_ComprobanteCompra)
+                                    .porcentaje_igv || 18,
+                                )
+                            ).toFixed(0)}
+                            %)
                           </Text>
-                          <Text fz={11} fw={600} c="zinc.3" className="font-mono">
-                            +$ {(comprobante as RES_ComprobanteCompra).monto_igv.toFixed(2)}
+                          <Text
+                            size="xs"
+                            fw={600}
+                            c="zinc.3"
+                            className="font-mono"
+                          >
+                            +${" "}
+                            {(
+                              comprobante as RES_ComprobanteCompra
+                            ).monto_igv.toFixed(2)}
                           </Text>
                         </Group>
                         <Box className="border-t border-zinc-800 pt-2 mt-1">
                           <Group justify="space-between">
-                            <Text fz={10} c="emerald.4" fw={700} tt="uppercase">
+                            <Text size="xs" c="emerald.4" fw={700} tt="uppercase">
                               Total
                             </Text>
-                            <Text fz={12} fw={800} c="emerald.4" className="font-mono">
+                            <Text
+                              size="xs"
+                              fw={800}
+                              c="emerald.4"
+                              className="font-mono"
+                            >
                               $ {totalDolares.toFixed(2)}
                             </Text>
                           </Group>
@@ -704,25 +978,58 @@ export const ComprobanteCard = ({
                       </Stack>
                     </Box>
                   ) : (
-                    ((comprobante as RES_ComprobanteVenta).descuento ?? 0) > 0 && (
+                    ((comprobante as RES_ComprobanteVenta).descuento ?? 0) >
+                      0 && (
                       <Box className="border-t border-zinc-800 pt-2 mt-1">
                         <Stack gap={4}>
                           <Group justify="space-between">
-                            <Text fz={10} c="zinc.5" tt="uppercase" fw={600}>Subtotal Lotes</Text>
-                            <Text fz={11} fw={600} c="zinc.3" className="font-mono">
-                              $ {comprobante.total_dolares_antes_descuento.toFixed(2)}
+                            <Text size="xs" c="zinc.5" tt="uppercase" fw={600}>
+                              Subtotal Lotes
+                            </Text>
+                            <Text
+                              size="xs"
+                              fw={600}
+                              c="zinc.3"
+                              className="font-mono"
+                            >
+                              ${" "}
+                              {comprobante.total_dolares_antes_descuento.toFixed(
+                                2,
+                              )}
                             </Text>
                           </Group>
                           <Group justify="space-between">
-                            <Text fz={10} c="amber.4">(–) Descuento</Text>
-                            <Text fz={11} fw={600} c="amber.4" className="font-mono">
-                              –$ {(comprobante as RES_ComprobanteVenta).descuento.toFixed(2)}
+                            <Text size="xs" c="amber.4">
+                              (–) Descuento
+                            </Text>
+                            <Text
+                              size="xs"
+                              fw={600}
+                              c="amber.4"
+                              className="font-mono"
+                            >
+                              –${" "}
+                              {(
+                                comprobante as RES_ComprobanteVenta
+                              ).descuento.toFixed(2)}
                             </Text>
                           </Group>
                           <Box className="border-t border-zinc-800 pt-2 mt-1">
                             <Group justify="space-between">
-                              <Text fz={10} c="emerald.4" fw={700} tt="uppercase">Total</Text>
-                              <Text fz={12} fw={800} c="emerald.4" className="font-mono">
+                              <Text
+                                size="xs"
+                                c="emerald.4"
+                                fw={700}
+                                tt="uppercase"
+                              >
+                                Total
+                              </Text>
+                              <Text
+                                size="xs"
+                                fw={800}
+                                c="emerald.4"
+                                className="font-mono"
+                              >
                                 $ {comprobante.total_dolares.toFixed(2)}
                               </Text>
                             </Group>
@@ -730,8 +1037,7 @@ export const ComprobanteCard = ({
                         </Stack>
                       </Box>
                     )
-                  )
-                )}
+                  ))}
               </Stack>
             ) : (
               <Text fz="xs" c="dimmed" fs="italic" ta="center" py="sm">
@@ -789,16 +1095,21 @@ export const ComprobanteCard = ({
                         </Badge>
                         <Stack gap={0}>
                           <Group gap={6}>
-                            <Text fz={11} fw={700} className="font-mono">
+                            <Text size="xs" fw={700} className="font-mono">
                               {n.codigo_nota ?? "—"}
                             </Text>
                             {n.es_anulado && (
-                              <Badge variant="light" color="red" size="xs" fw={700}>
+                              <Badge
+                                variant="light"
+                                color="red"
+                                size="xs"
+                                fw={700}
+                              >
                                 Anulada
                               </Badge>
                             )}
                           </Group>
-                          <Text fz={10} c="zinc.4">
+                          <Text size="xs" c="zinc.4">
                             {n.motivo_descripcion ?? n.motivo ?? "—"} ·{" "}
                             {formatFecha(n.fecha_emision)}
                           </Text>
@@ -817,7 +1128,7 @@ export const ComprobanteCard = ({
                                   className="text-indigo-400 shrink-0"
                                 />
                                 <Text
-                                  fz={10}
+                                  size="xs"
                                   c="indigo.3"
                                   className="truncate"
                                   maw={150}
@@ -852,22 +1163,26 @@ export const ComprobanteCard = ({
                             </Text>
                           );
                         })()}
-                        {n.documentos && n.documentos.length > 0 && onVerDocumentosNota && (
-                          <Tooltip
-                            label={`${n.documentos.length} documento(s) adjunto(s)`}
-                            withArrow
-                          >
-                            <ActionIcon
-                              size="md"
-                              variant="light"
-                              color="indigo"
-                              radius="md"
-                              onClick={() => onVerDocumentosNota(n.documentos ?? [])}
+                        {n.documentos &&
+                          n.documentos.length > 0 &&
+                          onVerDocumentosNota && (
+                            <Tooltip
+                              label={`${n.documentos.length} documento(s) adjunto(s)`}
+                              withArrow
                             >
-                              <IconPaperclip size={16} />
-                            </ActionIcon>
-                          </Tooltip>
-                        )}
+                              <ActionIcon
+                                size="md"
+                                variant="light"
+                                color="indigo"
+                                radius="md"
+                                onClick={() =>
+                                  onVerDocumentosNota(n.documentos ?? [])
+                                }
+                              >
+                                <IconPaperclip size={16} />
+                              </ActionIcon>
+                            </Tooltip>
+                          )}
                         {onAnularNota && !n.es_anulado && !isAnulado && (
                           <Tooltip label="Anular esta nota">
                             <ActionIcon
@@ -888,13 +1203,19 @@ export const ComprobanteCard = ({
                   ))}
                   <Box className="border-t border-zinc-800 pt-2 mt-1">
                     <Group justify="space-between">
-                      <Text fz={10} c="zinc.5" tt="uppercase" fw={600}>
+                      <Text size="xs" c="zinc.5" tt="uppercase" fw={600}>
                         Efecto total en el neto
                       </Text>
                       <Text
-                        fz={11}
+                        size="xs"
                         fw={700}
-                        c={deltaNeto < 0 ? "teal.4" : deltaNeto > 0 ? "orange.4" : "zinc.3"}
+                        c={
+                          deltaNeto < 0
+                            ? "teal.4"
+                            : deltaNeto > 0
+                              ? "orange.4"
+                              : "zinc.3"
+                        }
                         className="font-mono"
                       >
                         {deltaNeto < 0 ? "−" : deltaNeto > 0 ? "+" : ""}$
@@ -902,10 +1223,10 @@ export const ComprobanteCard = ({
                       </Text>
                     </Group>
                     <Group justify="space-between">
-                      <Text fz={10} c="zinc.5" tt="uppercase" fw={600}>
+                      <Text size="xs" c="zinc.5" tt="uppercase" fw={600}>
                         Neto a pagar (ajustado)
                       </Text>
-                      <Text fz={11} fw={700} c="white" className="font-mono">
+                      <Text size="xs" fw={700} c="white" className="font-mono">
                         $ {montoNetoPagar.toFixed(2)}
                       </Text>
                     </Group>
@@ -920,7 +1241,9 @@ export const ComprobanteCard = ({
       {isCompra && onAprobar && (
         <Group justify="space-between" align="center" mt="md">
           <Group gap="xs">
-            <Text fz={10} tt="uppercase" fw={700} c="dimmed">Aprobaciones:</Text>
+            <Text size="xs" tt="uppercase" fw={700} c="dimmed">
+              Aprobaciones:
+            </Text>
             <MiniAprobacionChip
               tipo={TipoAprobacionComprobante.Comercial}
               aprobaciones={(comprobante as RES_ComprobanteCompra).aprobaciones}
@@ -940,7 +1263,7 @@ export const ComprobanteCard = ({
               onAprobar={onAprobar}
             />
           </Group>
-          <Text fz={10} c="dimmed">
+          <Text size="xs" c="dimmed">
             Reg: {comprobante.empleado_registro_nombre ?? "—"}
           </Text>
         </Group>
@@ -952,22 +1275,24 @@ export const ComprobanteCard = ({
             <Badge variant="outline" color="cyan" size="xs">
               Contabilidad Venta
             </Badge>
-            {onMarcarPagado && !isAnulado && comprobante.estado !== "Pagado" && (
-              <Button
-                size="compact-xs"
-                variant="light"
-                color="teal"
-                radius="lg"
-                leftSection={<IconCheck size={12} />}
-                loading={marcandoPagado}
-                disabled={marcandoPagado}
-                onClick={onMarcarPagado}
-              >
-                Marcar Pagado
-              </Button>
-            )}
+            {onMarcarPagado &&
+              !isAnulado &&
+              comprobante.estado !== "Pagado" && (
+                <Button
+                  size="compact-xs"
+                  variant="light"
+                  color="teal"
+                  radius="lg"
+                  leftSection={<IconCheck size={12} />}
+                  loading={marcandoPagado}
+                  disabled={marcandoPagado}
+                  onClick={onMarcarPagado}
+                >
+                  Marcar Pagado
+                </Button>
+              )}
           </Group>
-          <Text fz={10} c="dimmed">
+          <Text size="xs" c="dimmed">
             Reg: {comprobante.empleado_registro_nombre ?? "—"}
           </Text>
         </Group>
@@ -977,7 +1302,9 @@ export const ComprobanteCard = ({
         <Group justify="flex-end" mt="sm">
           <Group gap={6} className="text-teal-400">
             <IconCheck size={14} />
-            <Text fz={11} fw={700}>Aprobado — pagos habilitados</Text>
+            <Text size="xs" fw={700}>
+              Aprobado — pagos habilitados
+            </Text>
           </Group>
         </Group>
       )}
