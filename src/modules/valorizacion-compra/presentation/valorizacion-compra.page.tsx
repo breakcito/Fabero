@@ -150,6 +150,7 @@ export const ValorizacionCompraPage = () => {
     togglingIds,
     clonandoIds,
     cargarValorizaciones,
+    upsertValorizacionLocal,
     handleNuevo,
     handleEditar,
     handleClonar,
@@ -406,11 +407,19 @@ export const ValorizacionCompraPage = () => {
         setSolicitandoOcId(r.id);
         try {
           const res = await ValorizacionCompraService.solicitarOc(r.id);
-          notifySuccess(
-            res.message ||
-              "Solicitud de Orden de Compra registrada exitosamente",
-          );
-          await cargarValorizaciones();
+          if (res.success) {
+            if (res.data) {
+              upsertValorizacionLocal(res.data);
+            }
+            notifySuccess(
+              res.message ||
+                "Solicitud de Orden de Compra registrada exitosamente",
+            );
+          } else {
+            notifyError(
+              res.message || "Error al solicitar Orden de Compra",
+            );
+          }
         } catch (err) {
           notifyError(
             err instanceof Error
@@ -670,14 +679,14 @@ export const ValorizacionCompraPage = () => {
         opened={modalFormOpened}
         onClose={() => setModalFormOpened(false)}
         valorizacionEditar={valorizacionEditar}
-        onSuccess={(idGuardado?: number) => {
-          void cargarValorizaciones();
-          if (idGuardado) {
-            setSelectedVersionId(idGuardado);
+        onSuccess={(valorizacionGuardada?: RES_ValorizacionCompra) => {
+          if (valorizacionGuardada) {
+            upsertValorizacionLocal(valorizacionGuardada);
+            setSelectedVersionId(valorizacionGuardada.id);
             if (!valorizacionEditar) {
-              setSelectedGrupoUuid(null);
+              setSelectedGrupoUuid(valorizacionGuardada.uuid_grupo || null);
             }
-            void printTicketLiquidacion(idGuardado);
+            void printTicketLiquidacion(valorizacionGuardada);
           }
         }}
       />

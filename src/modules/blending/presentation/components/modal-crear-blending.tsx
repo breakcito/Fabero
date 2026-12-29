@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Group,
   Stack,
@@ -20,7 +20,6 @@ import {
   IconSparkles,
   IconX,
   IconCheck,
-  IconLayersIntersect,
 } from "@tabler/icons-react";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { DateTimePicker } from "@mantine/dates";
@@ -54,15 +53,11 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
   const {
     disponibles,
     proveedores,
-    empresas,
     idProveedorSeleccionado,
     setIdProveedorSeleccionado,
     idEmpresaSeleccionada,
-    setIdEmpresaSeleccionada,
-    seleccionarEmpresaFabero,
     loadingDisponibles,
     loadingProveedores,
-    loadingEmpresas,
     refetchDisponibles,
     limpiarDisponibles,
   } = useBlendingDisponibles();
@@ -96,17 +91,6 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
     close();
   });
 
-  useEffect(() => {
-    if (opened && !idEmpresaSeleccionada && empresas.length > 0) {
-      seleccionarEmpresaFabero();
-    }
-  }, [
-    opened,
-    idEmpresaSeleccionada,
-    empresas.length,
-    seleccionarEmpresaFabero,
-  ]);
-
   const fieldClasses = {
     input:
       "bg-zinc-900/50 border-zinc-800 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-300 text-white placeholder:text-zinc-500 transition-all",
@@ -124,14 +108,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
       <ModalEstandar
         opened={opened}
         close={handleCloseModal}
-        title={
-          <Group gap="xs">
-            <IconLayersIntersect size={22} className="text-emerald-400" />
-            <Text fw={700} fz="lg" c="white">
-              Crear Nuevo Blending
-            </Text>
-          </Group>
-        }
+        title="Nuevo Blending"
         rightSection={
           <Group gap="xs" align="center">
             <Box w={160}>
@@ -145,35 +122,6 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                 classNames={fieldClasses}
               />
             </Box>
-            <Select
-              placeholder={
-                loadingEmpresas ? "Cargando..." : "Seleccionar Empresa"
-              }
-              disabled={loadingEmpresas || seleccionados.length > 0}
-              rightSection={loadingEmpresas ? <Loader size={14} /> : undefined}
-              allowDeselect={false}
-              searchable
-              comboboxProps={{ withinPortal: true }}
-              data={empresas.map((e) => ({
-                value: String(e.id_empresa),
-                label: e.razon_social,
-              }))}
-              value={
-                idEmpresaSeleccionada ? String(idEmpresaSeleccionada) : null
-              }
-              onChange={(val) =>
-                setIdEmpresaSeleccionada(val ? Number(val) : null)
-              }
-              size="xs"
-              radius="lg"
-              w={200}
-              classNames={fieldClasses}
-              description={
-                seleccionados.length > 0
-                  ? "Fija mientras haya lotes seleccionados. Vacíe la lista para cambiar."
-                  : undefined
-              }
-            />
             <Select
               placeholder={
                 loadingProveedores
@@ -228,9 +176,6 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
           />
           {/* Sección Lotes Disponibles */}
           <Stack gap="xs">
-            <Text fw={700} fz="sm" c="zinc.2">
-              Lotes Disponibles:
-            </Text>
             <Paper className="bg-zinc-900/60 border border-zinc-800 rounded-xl overflow-hidden">
               <Table
                 striped
@@ -240,16 +185,13 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
               >
                 <Table.Thead className="bg-zinc-900/90 text-zinc-300">
                   <Table.Tr>
-                    <Table.Th className="text-left">Empresa</Table.Th>
                     <Table.Th className="text-left">Proveedor</Table.Th>
                     <Table.Th className="text-center">Código</Table.Th>
-                    <Table.Th className="text-right">
-                      TMH (Peso Húmedo)
-                    </Table.Th>
-                    <Table.Th className="text-right">H2O (Humedad)</Table.Th>
-                    <Table.Th className="text-right">TMS (Peso Seco)</Table.Th>
-                    <Table.Th className="text-right">Ley Au</Table.Th>
-                    <Table.Th className="text-right">Ley Ag</Table.Th>
+                    <Table.Th className="text-right">TMH</Table.Th>
+                    <Table.Th className="text-right">H2O</Table.Th>
+                    <Table.Th className="text-right">TMS</Table.Th>
+                    <Table.Th className="text-right">Au oz/t</Table.Th>
+                    <Table.Th className="text-right">Ag oz/t</Table.Th>
                     <Table.Th className="text-right">Recup. %</Table.Th>
                     <Table.Th className="text-center" w={60}>
                       Acción
@@ -260,7 +202,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                   {loadingDisponibles ? (
                     <Table.Tr>
                       <Table.Td
-                        colSpan={10}
+                        colSpan={9}
                         className="text-center py-6 text-zinc-400"
                       >
                         <Group justify="center" gap="xs">
@@ -272,7 +214,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                   ) : disponibles.length === 0 ? (
                     <Table.Tr>
                       <Table.Td
-                        colSpan={10}
+                        colSpan={9}
                         className="text-center py-6 text-zinc-500"
                       >
                         No hay lotes ni blendings disponibles con stock actual.
@@ -290,9 +232,6 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                         <Table.Tr
                           key={`${item.tipo_origen}-${item.codigo}-${idx}`}
                         >
-                          <Table.Td className="font-medium text-zinc-300">
-                            {item.empresa_nombre || "-"}
-                          </Table.Td>
                           <Table.Td className="font-medium text-zinc-200">
                             {item.tipo_origen === "blending"
                               ? "Blending"
@@ -357,7 +296,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                     <Table.Th className="text-left">Proveedor</Table.Th>
                     <Table.Th className="text-center">Código</Table.Th>
                     <Table.Th className="text-right">TMH (Disponible)</Table.Th>
-                    <Table.Th className="text-right">H2O (Humedad)</Table.Th>
+                    <Table.Th className="text-right">H2O</Table.Th>
                     <Table.Th className="text-right">TMS (Disponible)</Table.Th>
                     <Table.Th className="text-right">Ley Au</Table.Th>
                     <Table.Th className="text-right">Ley Ag</Table.Th>
@@ -446,7 +385,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
             </Paper>
           </Stack>
 
-          {/* PROMEDIOS FÍSICOS Y LEYES DE MEZCLA */}
+          {/* LEYES DE MEZCLA */}
           <Paper className="bg-zinc-900/80 border border-zinc-800 p-4 rounded-xl">
             <Stack gap="xs">
               <Group justify="space-between" align="center">
@@ -456,7 +395,7 @@ export const ModalCrearBlending: React.FC<ModalCrearBlendingProps> = ({
                   c="zinc.4"
                   className="uppercase tracking-wider"
                 >
-                  PROMEDIOS FÍSICOS Y LEYES DE MEZCLA
+                  LEYES DE MEZCLA
                 </Text>
                 <Button
                   color="amber"

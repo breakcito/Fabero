@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { ValorizacionCompraService } from "../service/valorizacion-compra.service";
 import { useNotify } from "../../../hooks/useNotify";
+import { EstadoValorizacionCompra } from "../../../shared/enums/valorizacion-compra/estado-valorizacion-compra";
 import type { RES_ValorizacionCompra } from "../service/valorizacion-compra.responses";
 import type {
   REQ_AnularValorizacion,
@@ -58,6 +59,20 @@ export const useValorizacionesCompra = () => {
     void cargarValorizaciones();
   }, [cargarValorizaciones]);
 
+  const upsertValorizacionLocal = useCallback((item: RES_ValorizacionCompra) => {
+    setValorizaciones((prev) => {
+      const existe = prev.some((v) => v.id === item.id);
+      if (existe) {
+        return prev.map((v) => (v.id === item.id ? item : v));
+      }
+      return [item, ...prev].sort((a, b) => b.id - a.id);
+    });
+  }, []);
+
+  const eliminarValorizacionLocal = useCallback((id: number) => {
+    setValorizaciones((prev) => prev.filter((v) => v.id !== id));
+  }, []);
+
   const handleNuevo = () => {
     setValorizacionEditar(null);
     setModalFormOpened(true);
@@ -76,8 +91,8 @@ export const useValorizacionesCompra = () => {
     try {
       const res = await ValorizacionCompraService.clonarValorizacion(id);
       if (res.success && res.data) {
+        upsertValorizacionLocal(res.data);
         notifySuccess(res.message || "Nueva versión clonada correctamente");
-        await cargarValorizaciones();
         return res.data;
       }
       notifyError(res.message || "No se pudo clonar la propuesta");
@@ -98,8 +113,33 @@ export const useValorizacionesCompra = () => {
     try {
       const res = await ValorizacionCompraService.aprobarValorizacion(id, payload);
       if (res.success) {
+        if (res.data) {
+          const aprobada = res.data;
+          setValorizaciones((prev) => {
+            const existe = prev.some((v) => v.id === aprobada.id);
+            const actualizadas = prev.map((v) => {
+              if (v.id === aprobada.id) {
+                return aprobada;
+              }
+              if (
+                aprobada.uuid_grupo &&
+                v.uuid_grupo === aprobada.uuid_grupo &&
+                v.id !== aprobada.id &&
+                v.estado === EstadoValorizacionCompra.Propuesta
+              ) {
+                return {
+                  ...v,
+                  estado: EstadoValorizacionCompra.Desestimada,
+                };
+              }
+              return v;
+            });
+            return existe
+              ? actualizadas
+              : [aprobada, ...actualizadas].sort((a, b) => b.id - a.id);
+          });
+        }
         notifySuccess("Propuesta aprobada correctamente");
-        await cargarValorizaciones();
         return true;
       }
       notifyError(res.message || "Error al aprobar la valorización");
@@ -126,6 +166,11 @@ export const useValorizacionesCompra = () => {
     try {
       const res = await ValorizacionCompraService.anularValorizacion(id, payload);
       if (res.success) {
+        if (payload.tipo_eliminacion === "fisica") {
+          eliminarValorizacionLocal(id);
+        } else if (res.data) {
+          upsertValorizacionLocal(res.data);
+        }
         notifySuccess(
           payload.tipo_eliminacion === "fisica"
             ? "Valorización eliminada físicamente correctamente"
@@ -133,7 +178,6 @@ export const useValorizacionesCompra = () => {
         );
         setModalAnularOpened(false);
         setValorizacionAnular(null);
-        await cargarValorizaciones();
       } else {
         notifyError(res.message || "Error al procesar la anulación");
       }
@@ -158,6 +202,7 @@ export const useValorizacionesCompra = () => {
     togglingIds,
     clonandoIds,
     cargarValorizaciones,
+    upsertValorizacionLocal,
     handleNuevo,
     handleEditar,
     handleClonar,

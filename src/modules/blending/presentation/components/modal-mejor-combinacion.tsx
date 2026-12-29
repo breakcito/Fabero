@@ -131,40 +131,13 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
     <ModalEstandar
       opened={opened}
       close={handleClose}
-      title={
-        <Group gap="xs">
-          <IconSparkles size={18} className="text-amber-400" />
-          <Text fw={700} fz="sm" c="white">
-            Optimización de Mezcla (Mejor Combinación)
-          </Text>
-        </Group>
-      }
+      title="Optimización de Mezcla"
       size="lg"
       validateClose={resultado !== null}
       closeConfirmationTitle="¿Descartar simulación?"
       closeConfirmationMessage="Tienes una combinación calculada sin aplicar. ¿Deseas cerrar?"
     >
       <Stack gap="md" p="xs">
-        <Paper className="bg-zinc-900/70 border border-zinc-800 p-3 rounded-xl">
-          <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-            <Text fz="xs" c="zinc.3">
-              Evaluando{" "}
-              <Text span fw={700} c="white">
-                {candidatos.length}
-              </Text>{" "}
-              lote(s) seleccionados
-            </Text>
-            <Group gap="sm">
-              <Badge color="blue" variant="light" size="xs">
-                TMH disp: {formatNumber(resumenCandidatos.totalTmh, 2)} kg
-              </Badge>
-              <Badge color="emerald" variant="light" size="xs">
-                TMS disp: {formatNumber(resumenCandidatos.totalTms, 2)} kg
-              </Badge>
-            </Group>
-          </Group>
-        </Paper>
-
         {candidatos.length === 0 ? (
           <Alert
             color="yellow"
@@ -177,15 +150,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
           </Alert>
         ) : (
           <>
-            <Text
-              fz="xs"
-              c="zinc.5"
-              fw={700}
-              className="uppercase tracking-wider"
-            >
-              Leyes mínimas y recuperación
-            </Text>
-
             <Group grow align="end" wrap="nowrap">
               <NumberInput
                 label="Ley Mín. Oro (oz/tc)"
@@ -221,15 +185,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
               />
             </Group>
 
-            <Text
-              fz="xs"
-              c="zinc.5"
-              fw={700}
-              className="uppercase tracking-wider"
-            >
-              Pesos y metales objetivo
-            </Text>
-
             <Group grow align="end" wrap="nowrap">
               <NumberInput
                 label="Peso Máximo (TMH kg)"
@@ -243,7 +198,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
               />
               <NumberInput
                 label="Cap Máx. por Lote (%)"
-                description="Tope por lote sobre TMH"
                 placeholder="100"
                 value={capMaxPorLote}
                 onChange={setCapMaxPorLote}
@@ -259,7 +213,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
             <Group grow align="end" wrap="nowrap">
               <NumberInput
                 label="Oro Objetivo (oz)"
-                description="Opcional: ajusta pesos para acercarse a este monto"
                 placeholder="Ej. 12.50"
                 value={oroObjetivoOz}
                 onChange={setOroObjetivoOz}
@@ -270,7 +223,6 @@ export const ModalMejorCombinacion: React.FC<ModalMejorCombinacionProps> = ({
               />
               <NumberInput
                 label="Plata Objetivo (oz)"
-                description="Opcional: ajusta pesos para acercarse a este monto"
                 placeholder="Ej. 45.00"
                 value={plataObjetivoOz}
                 onChange={setPlataObjetivoOz}

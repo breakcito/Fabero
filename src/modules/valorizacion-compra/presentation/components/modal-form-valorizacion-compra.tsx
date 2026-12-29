@@ -52,7 +52,7 @@ interface Props {
   opened: boolean;
   onClose: () => void;
   valorizacionEditar?: RES_ValorizacionCompra | null;
-  onSuccess: (idGuardado?: number) => void;
+  onSuccess: (valorizacionGuardada?: RES_ValorizacionCompra) => void;
 }
 
 const fieldClasses = {
@@ -134,8 +134,8 @@ export const ModalFormValorizacionCompra = ({
   } = useFormValorizacionCompra({
     opened,
     valorizacionEditar,
-    onSuccess: (idGuardado?: number) => {
-      onSuccess(idGuardado);
+    onSuccess: (valorizacionGuardada?: RES_ValorizacionCompra) => {
+      onSuccess(valorizacionGuardada);
       onClose();
     },
   });

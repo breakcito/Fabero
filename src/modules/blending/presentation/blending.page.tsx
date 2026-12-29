@@ -360,7 +360,7 @@ export const BlendingPage = () => {
           expanded: { recordIds: expandedRowIds },
           onExpandedChange: () => {},
           content: ({ record }: { record: BlendingResponse }) => (
-            <Box className="p-3 bg-zinc-900/90 border-t border-b border-zinc-800 space-y-2">
+            <Box className="p-3  space-y-2 mb-8">
               {(record.observacion || record.notas) && (
                 <Group gap="lg" wrap="wrap">
                   {record.observacion && (
@@ -376,8 +376,8 @@ export const BlendingPage = () => {
                 </Group>
               )}
 
-              <Text fw={700} fz="xs" c="emerald.4" className="uppercase tracking-wider">
-                Lotes y Mezclas Combinados en este Blending ({record.detalles?.length || 0}):
+              <Text fw={700} fz="xs" c="emerald.4" className="uppercase tracking-wider" mb={2}>
+                Cargas Combinadas en este Blending ({record.detalles?.length || 0}):
               </Text>
               <Paper className="bg-zinc-950/60 border border-zinc-800 rounded-lg overflow-hidden">
                 <Table striped>

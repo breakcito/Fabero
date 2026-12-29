@@ -163,7 +163,7 @@ export const PanelGruposVersiones = ({
               <Group justify="space-between" wrap="nowrap" gap="xs">
                 <Text
                   fw={800}
-                  fz="sm"
+                  fz="xs"
                   c={isGrupoSelected ? "cyan.3" : "cyan.4"}
                 >
                   {grupo.correlativo}

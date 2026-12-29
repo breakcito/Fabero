@@ -1263,7 +1263,7 @@ export const ComprobanteCard = ({
               onAprobar={onAprobar}
             />
           </Group>
-          <Text size="xs" c="dimmed">
+          <Text size="xs" >
             Reg: {comprobante.empleado_registro_nombre ?? "—"}
           </Text>
         </Group>

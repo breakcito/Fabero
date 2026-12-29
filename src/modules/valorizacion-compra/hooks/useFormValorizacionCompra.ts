@@ -47,7 +47,7 @@ interface AnticipoDisponibleItem {
 interface Props {
   opened?: boolean;
   valorizacionEditar?: RES_ValorizacionCompra | null;
-  onSuccess: (idGuardado?: number) => void;
+  onSuccess: (valorizacionGuardada?: RES_ValorizacionCompra) => void;
 }
 
 const nowIsoDateTime = (): string => {
@@ -199,6 +199,7 @@ export const useFormValorizacionCompra = ({
   const [modalAnticiposOpened, setModalAnticiposOpened] = useState(false);
 
   const prevIdProveedorRef = useRef<number | null>(null);
+  const submittingRef = useRef<boolean>(false);
 
   const handleProveedorChange = (newId: number | null) => {
     if (newId === idProveedor) return;
@@ -567,17 +568,21 @@ export const useFormValorizacionCompra = ({
   };
 
   const handleSubmit = async (motivoCustom?: string): Promise<boolean> => {
+    if (submittingRef.current) {
+      return false;
+    }
     if (!validarFormulario()) {
       return false;
     }
 
+    submittingRef.current = true;
     setLoadingSubmit(true);
 
     try {
-      let idGuardado: number | undefined;
+      let valorizacionGuardada: RES_ValorizacionCompra | undefined;
 
       if (valorizacionEditar) {
-        await ValorizacionCompraService.editarValorizacion(valorizacionEditar.id, {
+        const res = await ValorizacionCompraService.editarValorizacion(valorizacionEditar.id, {
           id_contacto_proveedor: idContactoProveedor,
           id_concesion: idConcesion!,
           id_cuenta_bancaria: idCuentaBancaria,
@@ -593,7 +598,11 @@ export const useFormValorizacionCompra = ({
             motivoCustom && motivoCustom.trim() ? motivoCustom.trim() : undefined,
           fecha_hora_valorizacion: fechaHoraValorizacion,
         });
-        idGuardado = valorizacionEditar.id;
+        if (!res.success) {
+          notifyError(res.message || "Error al actualizar la valorización");
+          return false;
+        }
+        valorizacionGuardada = res.data ?? undefined;
         notifySuccess("Propuesta de valorización actualizada correctamente");
       } else {
         const res = await ValorizacionCompraService.crearValorizacion({
@@ -610,17 +619,22 @@ export const useFormValorizacionCompra = ({
           evidencias,
           fecha_hora_valorizacion: fechaHoraValorizacion,
         });
-        idGuardado = res.data?.id;
+        if (!res.success) {
+          notifyError(res.message || "Error al crear la valorización");
+          return false;
+        }
+        valorizacionGuardada = res.data ?? undefined;
         notifySuccess("Propuesta de valorización creada correctamente");
       }
 
-      setLoadingSubmit(false);
-      onSuccess(idGuardado);
+      onSuccess(valorizacionGuardada);
       return true;
     } catch (err) {
       notifyError(extraerMensajeError(err, "Error al guardar la valorización"));
-      setLoadingSubmit(false);
       return false;
+    } finally {
+      submittingRef.current = false;
+      setLoadingSubmit(false);
     }
   };
 
