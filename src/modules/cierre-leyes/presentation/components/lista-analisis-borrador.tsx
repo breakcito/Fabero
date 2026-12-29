@@ -38,7 +38,7 @@ export const ListaAnalisisBorrador = ({
         </div>
 
         <Button
-          size="compact-xs"
+          size="xs"
           radius="lg"
           variant="light"
           color="cyan"
@@ -55,9 +55,7 @@ export const ListaAnalisisBorrador = ({
           <p className="text-xs text-zinc-400 font-medium">
             No se han añadido análisis todavía.
           </p>
-          <p className="text-[11px] text-zinc-500">
-            Usa el botón <strong className="text-cyan-400">Añadir Análisis</strong> para agregar uno o varios ensayos antes de guardar.
-          </p>
+ 
         </div>
       ) : (
         <div className="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
@@ -107,7 +105,7 @@ export const ListaAnalisisBorrador = ({
                     </Badge>
                   </div>
 
-                  <div className="flex items-center gap-3 text-[11px] text-zinc-400">
+                  <div className="flex items-center gap-3 text-xs text-zinc-400">
                     <span>
                       Asumido por: <strong className="text-zinc-300">{item.asumido_por}</strong>
                     </span>
@@ -126,7 +124,7 @@ export const ListaAnalisisBorrador = ({
                       {leyes.map((l) => (
                         <span
                           key={l.etiqueta}
-                          className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-800/80 border border-zinc-700 text-zinc-300"
+                          className="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-800/80 border border-zinc-700 text-zinc-300"
                         >
                           {l.etiqueta}:{" "}
                           <strong className="text-white">

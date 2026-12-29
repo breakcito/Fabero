@@ -52,14 +52,42 @@ export const useCierreLeyes = () => {
   const [muestrasAsociadasPorGrupo, setMuestrasAsociadasPorGrupo] = useState<Record<number, MuestraAsociadaResponse[]>>({});
 
   const lotesRef = useRef(lotes);
+  const muestrasRef = useRef(muestras);
+  const lastFiltrosRef = useRef<FiltrosLotesSugeridos | undefined>(undefined);
   useEffect(() => {
     lotesRef.current = lotes;
   }, [lotes]);
+  useEffect(() => {
+    muestrasRef.current = muestras;
+  }, [muestras]);
+
+  const upsertLoteLocal = useCallback((lote: LoteCierreResponse | null | undefined) => {
+    if (!lote) return;
+    setLotes((prev) =>
+      prev.some((l) => l.id === lote.id)
+        ? prev.map((l) => (l.id === lote.id ? lote : l))
+        : [lote, ...prev].sort((a, b) => b.id - a.id),
+    );
+    setLotesSugeridos((prev) => prev.filter((l) => l.id !== lote.id));
+  }, []);
+
+  const upsertMuestraLocal = useCallback((muestra: MuestraExternaResponse | null | undefined) => {
+    if (!muestra) return;
+    setMuestras((prev) =>
+      prev.some((m) => m.id === muestra.id)
+        ? prev.map((m) => (m.id === muestra.id ? muestra : m))
+        : [muestra, ...prev].sort((a, b) => b.id - a.id),
+    );
+  }, []);
 
   const cargarLotes = useCallback(async (filtros?: FiltrosLotesSugeridos) => {
+    if (filtros !== undefined) {
+      lastFiltrosRef.current = filtros;
+    }
+    const filtrosAplicar = filtros !== undefined ? filtros : lastFiltrosRef.current;
     setLoading(true);
     try {
-      const data = await CierreLeyesService.getLotesCierre(filtros);
+      const data = await CierreLeyesService.getLotesCierre(filtrosAplicar);
       setLotes(data ?? []);
     } catch (err: unknown) {
       console.error(err);
@@ -123,9 +151,9 @@ export const useCierreLeyes = () => {
   const crearGrupo = useCallback(async (payload: CrearGrupoPayload): Promise<boolean> => {
     setCreandoGrupo(true);
     try {
-      await CierreLeyesService.crearGrupo(payload);
+      const res = await CierreLeyesService.crearGrupo(payload);
+      upsertLoteLocal(res?.lote);
       notifySuccess("Grupo de análisis creado correctamente");
-      await Promise.all([cargarLotes(), cargarLotesSugeridos()]);
       return true;
     } catch (err: unknown) {
       console.error(err);
@@ -134,15 +162,15 @@ export const useCierreLeyes = () => {
     } finally {
       setCreandoGrupo(false);
     }
-  }, [cargarLotes, cargarLotesSugeridos, notifySuccess, notifyError]);
+  }, [upsertLoteLocal, notifySuccess, notifyError]);
 
   const agregarAnalisisGrupo = useCallback(async (idGrupo: number, payload: AgregarAnalisisGrupoPayload): Promise<boolean> => {
     setAgregandoAnalisis((prev) => ({ ...prev, [idGrupo]: true }));
     try {
-      await CierreLeyesService.agregarAnalisisGrupo(idGrupo, payload);
+      const res = await CierreLeyesService.agregarAnalisisGrupo(idGrupo, payload);
+      upsertLoteLocal(res?.lote);
       const count = payload.analisis?.length ?? 1;
       notifySuccess(count > 1 ? `${count} análisis agregados al grupo` : "Análisis agregado correctamente al grupo");
-      await cargarLotes();
       return true;
     } catch (err: unknown) {
       console.error(err);
@@ -151,16 +179,16 @@ export const useCierreLeyes = () => {
     } finally {
       setAgregandoAnalisis((prev) => ({ ...prev, [idGrupo]: false }));
     }
-  }, [cargarLotes, notifySuccess, notifyError]);
+  }, [upsertLoteLocal, notifySuccess, notifyError]);
 
   const agregarAnalisisMuestraExterna = useCallback(
     async (idMuestraExterna: number, payload: AgregarAnalisisGrupoPayload): Promise<boolean> => {
       setAgregandoAnalisis((prev) => ({ ...prev, [idMuestraExterna]: true }));
       try {
-        await CierreLeyesService.agregarAnalisisMuestraExterna(idMuestraExterna, payload);
+        const res = await CierreLeyesService.agregarAnalisisMuestraExterna(idMuestraExterna, payload);
+        upsertMuestraLocal(res?.muestra);
         const count = payload.analisis?.length ?? 1;
         notifySuccess(count > 1 ? `${count} análisis agregados a la muestra` : "Análisis agregado correctamente a la muestra");
-        await cargarMuestras();
         return true;
       } catch (err: unknown) {
         console.error(err);
@@ -170,12 +198,15 @@ export const useCierreLeyes = () => {
         setAgregandoAnalisis((prev) => ({ ...prev, [idMuestraExterna]: false }));
       }
     },
-    [cargarMuestras, notifySuccess, notifyError]
+    [upsertMuestraLocal, notifySuccess, notifyError]
   );
 
   const guardarValoresAnalisis = useCallback(
     async (idAnalisis: number, payload: GuardarValoresAnalisisPayload): Promise<boolean> => {
       setGuardandoValorPorAnalisis((prev) => ({ ...prev, [idAnalisis]: true }));
+
+      const prevLotesSnapshot = lotesRef.current;
+      const prevMuestrasSnapshot = muestrasRef.current;
 
       setMuestras((prevMuestras) =>
         prevMuestras.map((muestra) => {
@@ -226,28 +257,29 @@ export const useCierreLeyes = () => {
       );
 
       try {
-        await CierreLeyesService.guardarValoresAnalisis(idAnalisis, payload);
-        void Promise.all([cargarLotes(), cargarMuestras()]);
+        const res = await CierreLeyesService.guardarValoresAnalisis(idAnalisis, payload);
+        upsertLoteLocal(res?.lote);
+        upsertMuestraLocal(res?.muestra);
         return true;
       } catch (err: unknown) {
         console.error(err);
         notifyError("Error al guardar valores de ley");
-        void Promise.all([cargarLotes(), cargarMuestras()]);
+        setLotes(prevLotesSnapshot);
+        setMuestras(prevMuestrasSnapshot);
         return false;
       } finally {
         setGuardandoValorPorAnalisis((prev) => ({ ...prev, [idAnalisis]: false }));
       }
     },
-    [cargarLotes, cargarMuestras, notifyError]
+    [upsertLoteLocal, upsertMuestraLocal, notifyError]
   );
 
   const guardarLeyesCierreGrupo = useCallback(async (idGrupo: number, payload: GuardarLeyesCierreGrupoPayload): Promise<boolean> => {
     setGuardandoCierrePorGrupo((prev) => ({ ...prev, [idGrupo]: true }));
 
     try {
-      await CierreLeyesService.guardarLeyesCierreGrupo(idGrupo, payload);
-      notifySuccess("Leyes de cierre guardadas correctamente");
-      await cargarLotes();
+      const res = await CierreLeyesService.guardarLeyesCierreGrupo(idGrupo, payload);
+      upsertLoteLocal(res?.lote);
       return true;
     } catch (err: unknown) {
       console.error(err);
@@ -256,44 +288,18 @@ export const useCierreLeyes = () => {
     } finally {
       setGuardandoCierrePorGrupo((prev) => ({ ...prev, [idGrupo]: false }));
     }
-  }, [cargarLotes, notifySuccess, notifyError]);
+  }, [upsertLoteLocal, notifyError]);
 
   const subirDocumentos = useCallback(
     async (idAnalisis: number, archivos: File[]): Promise<IArchivoDoc[] | null> => {
       setSubiendoDocsPorAnalisis((prev) => ({ ...prev, [idAnalisis]: true }));
       try {
-        const docsActualizados = await CierreLeyesService.subirDocumentosAnalisis(idAnalisis, archivos);
+        const res = await CierreLeyesService.subirDocumentosAnalisis(idAnalisis, archivos);
+        upsertLoteLocal(res?.lote);
+        upsertMuestraLocal(res?.muestra);
         notifySuccess("Documento adjuntado correctamente");
 
-        setLotes((prevLotes) =>
-          prevLotes.map((lote) => {
-            const updateGrupo = (g: GrupoAnalisisLoteResponse): GrupoAnalisisLoteResponse => ({
-              ...g,
-              analisis: g.analisis.map((an: AnalisisMineralResponse) =>
-                an.id === idAnalisis ? { ...an, documentos: docsActualizados } : an
-              ),
-            });
-
-            return {
-              ...lote,
-              grupo_analisis: lote.grupo_analisis ? updateGrupo(lote.grupo_analisis) : null,
-              grupos_analisis: lote.grupos_analisis ? lote.grupos_analisis.map(updateGrupo) : undefined,
-            };
-          })
-        );
-
-        setMuestras((prevMuestras) =>
-          prevMuestras.map((muestra) => ({
-            ...muestra,
-            analisis: muestra.analisis.map((an: AnalisisMineralResponse) =>
-              an.id === idAnalisis ? { ...an, documentos: docsActualizados } : an
-            ),
-          }))
-        );
-
-        void Promise.all([cargarLotes(), cargarMuestras()]);
-
-        return docsActualizados;
+        return res?.documentos ?? [];
       } catch (err: unknown) {
         console.error(err);
         notifyError("Error al subir documentos");
@@ -302,15 +308,16 @@ export const useCierreLeyes = () => {
         setSubiendoDocsPorAnalisis((prev) => ({ ...prev, [idAnalisis]: false }));
       }
     },
-    [cargarLotes, cargarMuestras, notifySuccess, notifyError]
+    [upsertLoteLocal, upsertMuestraLocal, notifySuccess, notifyError]
   );
 
   const eliminarAnalisis = useCallback(async (idAnalisis: number): Promise<boolean> => {
     setEliminandoAnalisis((prev) => ({ ...prev, [idAnalisis]: true }));
     try {
-      await CierreLeyesService.eliminarAnalisis(idAnalisis);
+      const res = await CierreLeyesService.eliminarAnalisis(idAnalisis);
+      upsertLoteLocal(res?.lote);
+      upsertMuestraLocal(res?.muestra);
       notifySuccess("Análisis eliminado");
-      await Promise.all([cargarLotes(), cargarMuestras()]);
       return true;
     } catch (err: unknown) {
       console.error(err);
@@ -319,14 +326,17 @@ export const useCierreLeyes = () => {
     } finally {
       setEliminandoAnalisis((prev) => ({ ...prev, [idAnalisis]: false }));
     }
-  }, [cargarLotes, cargarMuestras, notifySuccess, notifyError]);
+  }, [upsertLoteLocal, upsertMuestraLocal, notifySuccess, notifyError]);
 
   const eliminarMuestraExterna = useCallback(async (idMuestraExterna: number): Promise<boolean> => {
     setEliminandoMuestraExterna((prev) => ({ ...prev, [idMuestraExterna]: true }));
     try {
-      await CierreLeyesService.eliminarMuestraExterna(idMuestraExterna);
+      const res = await CierreLeyesService.eliminarMuestraExterna(idMuestraExterna);
+      setMuestras((prev) =>
+        prev.filter((m) => m.id !== idMuestraExterna && m.id_muestra_externa !== idMuestraExterna),
+      );
+      (res?.lotes ?? []).forEach((lote) => upsertLoteLocal(lote));
       notifySuccess("Muestra externa eliminada");
-      await Promise.all([cargarLotes(), cargarMuestras()]);
       return true;
     } catch (err: unknown) {
       console.error(err);
@@ -342,14 +352,14 @@ export const useCierreLeyes = () => {
     } finally {
       setEliminandoMuestraExterna((prev) => ({ ...prev, [idMuestraExterna]: false }));
     }
-  }, [cargarLotes, cargarMuestras, notifySuccess, notifyError]);
+  }, [upsertLoteLocal, notifySuccess, notifyError]);
 
   const confirmarLote = useCallback(async (idLote: number, conValorComercial: boolean): Promise<boolean> => {
     setConfirmandoLote((prev) => ({ ...prev, [idLote]: true }));
     try {
-      await CierreLeyesService.confirmarLote(idLote, conValorComercial);
+      const res = await CierreLeyesService.confirmarLote(idLote, conValorComercial);
+      upsertLoteLocal(res?.lote);
       notifySuccess("Lote cerrado correctamente");
-      await cargarLotes();
       return true;
     } catch (err: unknown) {
       console.error(err);
@@ -358,7 +368,7 @@ export const useCierreLeyes = () => {
     } finally {
       setConfirmandoLote((prev) => ({ ...prev, [idLote]: false }));
     }
-  }, [cargarLotes, notifySuccess, notifyError]);
+  }, [upsertLoteLocal, notifySuccess, notifyError]);
 
   const actualizarFechaMuestreo = useCallback(async (idLote: number, fechaMuestreo: string | null): Promise<boolean> => {
     setActualizandoFechaMuestreo((prev) => ({ ...prev, [idLote]: true }));
@@ -396,9 +406,9 @@ export const useCierreLeyes = () => {
   const iniciarMuestraExterna = useCallback(async (payload: IniciarMuestraPayload): Promise<boolean> => {
     setIniciandoMuestra(true);
     try {
-      await CierreLeyesService.iniciarMuestraExterna(payload);
+      const res = await CierreLeyesService.iniciarMuestraExterna(payload);
+      upsertMuestraLocal(res?.muestra);
       notifySuccess("Muestra externa creada");
-      await cargarMuestras();
       return true;
     } catch (err: unknown) {
       console.error(err);
@@ -407,14 +417,18 @@ export const useCierreLeyes = () => {
     } finally {
       setIniciandoMuestra(false);
     }
-  }, [cargarMuestras, notifySuccess, notifyError]);
+  }, [upsertMuestraLocal, notifySuccess, notifyError]);
 
   const asociarMuestraAGrupo = useCallback(async (idMuestraExterna: number, idGrupo: number): Promise<boolean> => {
     setAsociandoMuestra((prev) => ({ ...prev, [idMuestraExterna]: true }));
     try {
-      await CierreLeyesService.asociarMuestraAGrupo(idMuestraExterna, idGrupo);
+      const res = await CierreLeyesService.asociarMuestraAGrupo(idMuestraExterna, idGrupo);
+      upsertLoteLocal(res?.lote);
+      const idsAsociados = new Set(res?.ids_muestras_asociadas ?? [idMuestraExterna]);
+      setMuestras((prev) =>
+        prev.filter((m) => !idsAsociados.has(m.id) && !idsAsociados.has(m.id_muestra_externa)),
+      );
       notifySuccess("Muestra asociada al grupo correctamente");
-      await Promise.all([cargarLotes(), cargarMuestras()]);
       return true;
     } catch (err: unknown) {
       console.error(err);
@@ -427,14 +441,18 @@ export const useCierreLeyes = () => {
     } finally {
       setAsociandoMuestra((prev) => ({ ...prev, [idMuestraExterna]: false }));
     }
-  }, [cargarLotes, cargarMuestras, notifySuccess, notifyError]);
+  }, [upsertLoteLocal, notifySuccess, notifyError]);
 
   const asociarMuestrasMultiplesAGrupo = useCallback(async (idsMuestraExterna: number[], idGrupo: number) => {
     try {
       idsMuestraExterna.forEach((id) => setAsociandoMuestra((prev) => ({ ...prev, [id]: true })));
-      await CierreLeyesService.asociarMuestrasMultiplesAGrupo(idsMuestraExterna, idGrupo);
+      const res = await CierreLeyesService.asociarMuestrasMultiplesAGrupo(idsMuestraExterna, idGrupo);
+      upsertLoteLocal(res?.lote);
+      const idsAsociados = new Set(res?.ids_muestras_asociadas ?? idsMuestraExterna);
+      setMuestras((prev) =>
+        prev.filter((m) => !idsAsociados.has(m.id) && !idsAsociados.has(m.id_muestra_externa)),
+      );
       notifySuccess(`${idsMuestraExterna.length} muestras asociadas al grupo correctamente`);
-      await Promise.all([cargarLotes(), cargarMuestras()]);
       return true;
     } catch (err: unknown) {
       console.error(err);
@@ -447,7 +465,7 @@ export const useCierreLeyes = () => {
     } finally {
       idsMuestraExterna.forEach((id) => setAsociandoMuestra((prev) => ({ ...prev, [id]: false })));
     }
-  }, [cargarLotes, cargarMuestras, notifySuccess, notifyError]);
+  }, [upsertLoteLocal, notifySuccess, notifyError]);
 
   const cargarMuestrasAsociadas = useCallback(async (idGrupo: number): Promise<MuestraAsociadaResponse[]> => {
     try {

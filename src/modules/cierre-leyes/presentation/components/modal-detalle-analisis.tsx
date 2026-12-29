@@ -96,7 +96,7 @@ export const ModalDetalleAnalisis = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <div className="p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80">
                 <span className="text-[10px] text-zinc-500 uppercase font-semibold block">
-                  RC / Código Cliente
+                  RC / Código
                 </span>
                 <span className="text-white font-bold text-xs">
                   {analisis.muestra_correlativo ||

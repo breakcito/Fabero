@@ -32,7 +32,7 @@ const fieldClasses = {
   input:
     "bg-zinc-900/70 border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-white placeholder:text-zinc-500 transition-all h-7.5 text-xs",
   label:
-    "text-zinc-400 mb-0.5 font-medium text-[10px] ml-0.5 flex items-center gap-1",
+    "text-zinc-400 mb-0.5 font-medium text-xs ml-0.5 flex items-center gap-1",
 };
 
 export const IndicadorTipoCambio = () => {
@@ -183,14 +183,14 @@ export const IndicadorTipoCambio = () => {
 
               {registradoHoy && tipoCambioHoy ? (
                 <div className="flex items-center gap-1.5 font-mono">
-                  <span className="text-[11px] font-bold text-zinc-300">
+                  <span className="text-xs font-bold text-zinc-300">
                     TC
                   </span>
-                  <span className="text-teal-400 font-semibold text-[11px]">
+                  <span className="text-teal-400 font-semibold text-xs">
                     {tipoCambioHoy.valor_compra.toFixed(3)}
                   </span>
-                  <span className="text-zinc-600 text-[10px]">/</span>
-                  <span className="text-indigo-400 font-semibold text-[11px]">
+                  <span className="text-zinc-600 text-xs">/</span>
+                  <span className="text-indigo-400 font-semibold text-xs">
                     {tipoCambioHoy.valor_venta.toFixed(3)}
                   </span>
                   <span
@@ -199,7 +199,7 @@ export const IndicadorTipoCambio = () => {
                   />
                 </div>
               ) : (
-                <div className="flex items-center gap-1 text-amber-400 text-[11px]">
+                <div className="flex items-center gap-1 text-amber-400 text-xs">
                   <IconAlertTriangle size={12} className="text-amber-400" />
                   <span className="font-semibold">TC Pendiente</span>
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
@@ -258,7 +258,7 @@ export const IndicadorTipoCambio = () => {
             {registradoHoy && tipoCambioHoy ? (
               <div className="p-2.5 rounded-lg bg-zinc-900/70 border border-zinc-800/80">
                 <div className="flex items-center justify-between mb-1.5">
-                  <Text fz="9px" fw={700} c="dimmed" tt="uppercase">
+                  <Text fz="11px" fw={700} c="dimmed" tt="uppercase">
                     Cotización de Hoy
                   </Text>
                   <Badge color="emerald" variant="light" size="xs" radius="sm">
@@ -268,7 +268,7 @@ export const IndicadorTipoCambio = () => {
 
                 <div className="grid grid-cols-2 gap-1.5">
                   <div className="p-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center">
-                    <Text fz="9px" c="dimmed" fw={600} tt="uppercase">
+                    <Text fz="11px" c="dimmed" fw={600} tt="uppercase">
                       Compra
                     </Text>
                     <Text fz="sm" fw={800} c="teal.4" className="font-mono">
@@ -276,7 +276,7 @@ export const IndicadorTipoCambio = () => {
                     </Text>
                   </div>
                   <div className="p-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center">
-                    <Text fz="9px" c="dimmed" fw={600} tt="uppercase">
+                    <Text fz="11px" c="dimmed" fw={600} tt="uppercase">
                       Venta
                     </Text>
                     <Text fz="sm" fw={800} c="indigo.4" className="font-mono">
@@ -287,7 +287,7 @@ export const IndicadorTipoCambio = () => {
 
                 {tipoCambioHoy.empleado_registro_nombre && (
                   <Text
-                    fz="9px"
+                    fz="11px"
                     c="dimmed"
                     mt={3}
                     className="text-right truncate"
@@ -304,11 +304,11 @@ export const IndicadorTipoCambio = () => {
                     Pendiente de registro hoy
                   </Text>
                 </Group>
-                <Text fz="10px" c="dimmed">
+                <Text fz="xs" c="dimmed">
                   Aún no se ha registrado el TC para la fecha actual.
                 </Text>
                 {ultimoHistorico && (
-                  <Text fz="9px" c="zinc.4" className="font-mono pt-1">
+                  <Text fz="11px" c="zinc.4" className="font-mono pt-1">
                     Último ({ultimoHistorico.fecha}): C{" "}
                     {ultimoHistorico.valor_compra.toFixed(3)} / V{" "}
                     {ultimoHistorico.valor_venta.toFixed(3)}
@@ -322,7 +322,7 @@ export const IndicadorTipoCambio = () => {
               href="https://e-consulta.sunat.gob.pe/cl-at-ittipcam/tcS01Alias"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-between px-2 py-1 rounded border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 text-amber-300 text-[10px] transition-colors"
+              className="flex items-center justify-between px-2 py-1 rounded border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 text-amber-300 text-xs transition-colors"
             >
               <div className="flex items-center gap-1">
                 <IconExternalLink size={11} />
@@ -339,7 +339,7 @@ export const IndicadorTipoCambio = () => {
                 radius="md"
                 size="xs"
                 onClick={() => setMostrarForm(true)}
-                className="w-full h-7 text-[11px]"
+                className="w-full h-7 text-xs"
               >
                 Registrar Tipo de Cambio
               </Button>
@@ -389,7 +389,7 @@ export const IndicadorTipoCambio = () => {
                     radius="md"
                     onClick={() => setMostrarForm(false)}
                     disabled={submitting}
-                    className="h-6 text-[10px] px-2"
+                    className="h-6 text-xs px-2"
                   >
                     Cancelar
                   </Button>
@@ -400,7 +400,7 @@ export const IndicadorTipoCambio = () => {
                     onClick={handleCrear}
                     loading={submitting}
                     leftSection={<IconCheck size={11} />}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white h-6 text-[10px] px-2.5"
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white h-6 text-xs px-2.5"
                   >
                     Guardar
                   </Button>

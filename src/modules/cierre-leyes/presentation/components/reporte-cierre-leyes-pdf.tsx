@@ -105,7 +105,9 @@ export interface ReporteCierreLeyesPdfProps {
   lotes: LoteCierreResponse[];
 }
 
-export const ReporteCierreLeyesPdf = ({ lotes }: ReporteCierreLeyesPdfProps) => {
+export const ReporteCierreLeyesPdf = ({
+  lotes,
+}: ReporteCierreLeyesPdfProps) => {
   // Definición de columnas y anchos proporcionales (deben sumar ~100%).
   const cols: { key: string; flex: number; label: string; alt: boolean }[] = [
     { key: "item", flex: 4, label: "Item", alt: false },
@@ -128,26 +130,37 @@ export const ReporteCierreLeyesPdf = ({ lotes }: ReporteCierreLeyesPdfProps) => 
       colKey === "item"
         ? numInt(idx + 1)
         : colKey === "codigo"
-        ? lote?.correlativo ?? ""
-        : colKey === "grupo"
-        ? lote?.grupo_analisis?.nombre ?? ""
-        : colKey === "fecha"
-        ? formatFecha(lote?.created_at)
-        : colKey === "tmh"
-        ? num(lote?.peso_neto, 3)
-        : colKey === "h2o"
-        ? num(lote?.grupo_analisis?.ley_humedad_cierre, 2)
-        : colKey === "au"
-        ? num(lote?.grupo_analisis?.ley_oro_cierre, 3)
-        : colKey === "auGr"
-        ? num((lote?.grupo_analisis?.ley_oro_cierre ?? 0) * OZT_TO_GRAMS, 3)
-        : colKey === "ag"
-        ? num(lote?.grupo_analisis?.ley_plata_cierre, 3)
-        : colKey === "agGr"
-        ? num((lote?.grupo_analisis?.ley_plata_cierre ?? 0) * OZT_TO_GRAMS, 3)
-        : colKey === "recAu"
-        ? num(lote?.grupo_analisis?.ley_recuperacion_cierre, 2)
-        : "";
+          ? (lote?.correlativo ?? "")
+          : colKey === "grupo"
+            ? (lote?.grupo_analisis?.nombre ?? "")
+            : colKey === "fecha"
+              ? formatFecha(lote?.created_at)
+              : colKey === "tmh"
+                ? num(lote?.peso_neto !== null ? lote?.peso_neto / 1000 : 0, 3)
+                : colKey === "h2o"
+                  ? num(lote?.grupo_analisis?.ley_humedad_cierre, 2)
+                  : colKey === "au"
+                    ? num(lote?.grupo_analisis?.ley_oro_cierre, 3)
+                    : colKey === "auGr"
+                      ? num(
+                          (lote?.grupo_analisis?.ley_oro_cierre ?? 0) *
+                            OZT_TO_GRAMS,
+                          3,
+                        )
+                      : colKey === "ag"
+                        ? num(lote?.grupo_analisis?.ley_plata_cierre, 3)
+                        : colKey === "agGr"
+                          ? num(
+                              (lote?.grupo_analisis?.ley_plata_cierre ?? 0) *
+                                OZT_TO_GRAMS,
+                              3,
+                            )
+                          : colKey === "recAu"
+                            ? num(
+                                lote?.grupo_analisis?.ley_recuperacion_cierre,
+                                2,
+                              )
+                            : "";
     return <Text style={baseStyle}>{text}</Text>;
   };
 
@@ -175,7 +188,10 @@ export const ReporteCierreLeyesPdf = ({ lotes }: ReporteCierreLeyesPdfProps) => 
             const lote = lotes[rowIdx];
             const isAlt = cols.some((c) => c.alt);
             return (
-              <View key={rowIdx} style={isAlt ? styles.dataRowAlt : styles.dataRow}>
+              <View
+                key={rowIdx}
+                style={isAlt ? styles.dataRowAlt : styles.dataRow}
+              >
                 {cols.map((c) => (
                   <Text
                     key={c.key}

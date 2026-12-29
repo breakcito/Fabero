@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Stack, Button, Text } from "@mantine/core";
-import { IconFileDescription } from "@tabler/icons-react";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { ArchivoCard } from "../../../../presentation/utils/archivo/archivo-card";
 import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
@@ -12,7 +11,10 @@ interface ModalDocumentosAnalisisProps {
   onClose: () => void;
   idAnalisis: number;
   documentos: IArchivoDoc[];
-  onSubirDocumentos: (idAnalisis: number, archivos: File[]) => Promise<IArchivoDoc[] | boolean | null>;
+  onSubirDocumentos: (
+    idAnalisis: number,
+    archivos: File[],
+  ) => Promise<IArchivoDoc[] | boolean | null>;
   loading?: boolean;
 }
 
@@ -61,12 +63,7 @@ export const ModalDocumentosAnalisis = ({
     <ModalEstandar
       opened={opened}
       close={onClose}
-      title={
-        <div className="flex items-center gap-2">
-          <IconFileDescription size={18} className="text-indigo-400" />
-          <span className="font-semibold text-sm">Documentos del Análisis #{idAnalisis}</span>
-        </div>
-      }
+      title="Documentos del Análisis"
       size="md"
       validateClose
     >
@@ -78,16 +75,14 @@ export const ModalDocumentosAnalisis = ({
           {listaDocs.length === 0 ? (
             <div className="p-4 rounded-xl border border-dashed border-zinc-800 bg-zinc-950/40 text-center">
               <Text fz="xs" c="dimmed">
-                No hay documentos adjuntos aún. Sube un documento para habilitar la edición de leyes.
+                No hay documentos adjuntos aún. Sube un documento para habilitar
+                la edición de leyes.
               </Text>
             </div>
           ) : (
             <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
               {listaDocs.map((doc, idx) => (
-                <ArchivoCard
-                  key={doc.path_relativo || idx}
-                  archivo={doc}
-                />
+                <ArchivoCard key={doc.path_relativo || idx} archivo={doc} />
               ))}
             </div>
           )}

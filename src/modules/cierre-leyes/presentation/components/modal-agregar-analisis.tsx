@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Button, Stack, Group } from "@mantine/core";
-import { IconTestPipe } from "@tabler/icons-react";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { TipoOrigen } from "../../../../shared/enums/_generic/tipo-origen";
 import { useNotify } from "../../../../hooks/useNotify";
@@ -49,13 +48,14 @@ export const ModalAgregarAnalisis = ({
   const [modalItemAbierto, setModalItemAbierto] = useState(false);
   const [itemEditar, setItemEditar] = useState<AnalisisDraftItem | null>(null);
 
-  const { cargarLaboratorios } = ctrl;
+  const { cargarLaboratorios, laboratorios } = ctrl;
+  const tieneLaboratorios = laboratorios.length > 0;
 
   useEffect(() => {
-    if (opened) {
+    if (opened && !tieneLaboratorios) {
       void cargarLaboratorios();
     }
-  }, [opened, cargarLaboratorios]);
+  }, [opened, tieneLaboratorios, cargarLaboratorios]);
 
   const guardando = Boolean(ctrl.agregandoAnalisis[idGrupo]);
 
@@ -135,7 +135,10 @@ export const ModalAgregarAnalisis = ({
   };
 
   const siguienteNumeroEnsayo =
-    analisisItems.reduce((max, it) => Math.max(max, it.numero_ensayo), maxEnsayoExistente) + 1;
+    analisisItems.reduce(
+      (max, it) => Math.max(max, it.numero_ensayo),
+      maxEnsayoExistente,
+    ) + 1;
 
   return (
     <>
@@ -143,15 +146,8 @@ export const ModalAgregarAnalisis = ({
         opened={opened}
         close={handleCerrar}
         validateClose={analisisItems.length > 0}
-        title={
-          <div className="flex items-center gap-2">
-            <IconTestPipe size={18} className="text-cyan-400" />
-            <span className="font-semibold text-sm">
-              Añadir Análisis
-            </span>
-          </div>
-        }
-        size="md"
+        title="Añadir Análisis"
+        size="lg"
       >
         <Stack gap="sm">
           <div
@@ -161,8 +157,10 @@ export const ModalAgregarAnalisis = ({
                 : "bg-indigo-950/30 border-indigo-800/50 text-indigo-200"
             }`}
           >
-            <span className="text-zinc-400">
-              {esMuestra ? "Muestra externa destino:" : "Grupo de análisis destino:"}
+            <span className="text-zinc-300">
+              {esMuestra
+                ? "Muestra externa:"
+                : "Grupo de análisis:"}
             </span>
             <strong className="font-bold text-white">
               {nombreGrupo || `#${idGrupo}`}

@@ -1,16 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
-import {
-  Stack,
-  Text,
-  Loader,
-  Group,
-  ThemeIcon,
-  Tooltip,
-} from "@mantine/core";
+import { Stack, Text, Loader, Group, ThemeIcon, Tooltip } from "@mantine/core";
 import {
   IconHistory,
   IconUser,
-  IconCalendar,
   IconArrowsExchange,
   IconMessage2,
 } from "@tabler/icons-react";
@@ -41,7 +33,10 @@ const formatearFechaHora = (iso: string): string => {
   }
 };
 
-const esCampoBooleano = (campoBd?: string | null, campo?: string | null): boolean => {
+const esCampoBooleano = (
+  campoBd?: string | null,
+  campo?: string | null,
+): boolean => {
   const normBd = (campoBd || "").toLowerCase();
   const normCampo = (campo || "").toLowerCase();
   return (
@@ -57,7 +52,11 @@ const esCampoBooleano = (campoBd?: string | null, campo?: string | null): boolea
   );
 };
 
-const formatearValor = (valor: unknown, campoBd?: string | null, campo?: string | null): string => {
+const formatearValor = (
+  valor: unknown,
+  campoBd?: string | null,
+  campo?: string | null,
+): string => {
   if (valor === null || valor === undefined) {
     return "—";
   }
@@ -73,11 +72,14 @@ const formatearValor = (valor: unknown, campoBd?: string | null, campo?: string 
   }
   if (typeof valor === "number") {
     if (Number.isInteger(valor)) return String(valor);
-    const esLey = campoBd && (campoBd.includes("ley") || campoBd.includes("humedad"));
+    const esLey =
+      campoBd && (campoBd.includes("ley") || campoBd.includes("humedad"));
     return valor.toFixed(esLey ? 3 : 2);
   }
   if (Array.isArray(valor)) {
-    return valor.length === 0 ? "— (vacío)" : `(${valor.length}) ${valor.join(", ")}`;
+    return valor.length === 0
+      ? "— (vacío)"
+      : `(${valor.length}) ${valor.join(", ")}`;
   }
   if (typeof valor === "object") {
     return JSON.stringify(valor);
@@ -119,7 +121,11 @@ const camposLegiblesGlobales: Record<string, string> = {
   total_subtotal: "Total Valorización",
 };
 
-const etiquetaCampo = (campo: string | null, campoBd: string | null, customLabels?: Record<string, string>): string => {
+const etiquetaCampo = (
+  campo: string | null,
+  campoBd: string | null,
+  customLabels?: Record<string, string>,
+): string => {
   if (campo) return campo;
   if (campoBd) {
     if (customLabels && customLabels[campoBd]) return customLabels[campoBd];
@@ -135,7 +141,10 @@ const extraerBasename = (filePath: string): string => {
   return parts[parts.length - 1] || filePath;
 };
 
-const renderValoresEvidencias = (valor: unknown, type: "anterior" | "nuevo") => {
+const renderValoresEvidencias = (
+  valor: unknown,
+  type: "anterior" | "nuevo",
+) => {
   const str = String(valor || "");
   if (str === "—" || str.startsWith("— (")) {
     return (
@@ -151,7 +160,10 @@ const renderValoresEvidencias = (valor: unknown, type: "anterior" | "nuevo") => 
     );
   }
 
-  const files = str.split(",").map((f) => extraerBasename(f.trim())).filter(Boolean);
+  const files = str
+    .split(",")
+    .map((f) => extraerBasename(f.trim()))
+    .filter(Boolean);
 
   return (
     <div className="flex flex-col gap-1 w-full">
@@ -172,7 +184,10 @@ const renderValoresEvidencias = (valor: unknown, type: "anterior" | "nuevo") => 
   );
 };
 
-export const CambiosLogViewer = ({ cambios, camposLegiblesCustom }: CambiosLogViewerProps) => {
+export const CambiosLogViewer = ({
+  cambios,
+  camposLegiblesCustom,
+}: CambiosLogViewerProps) => {
   const [empleadosMap, setEmpleadosMap] = useState<Record<number, string>>({});
   const [loadingEmpleados, setLoadingEmpleados] = useState(false);
 
@@ -181,7 +196,7 @@ export const CambiosLogViewer = ({ cambios, camposLegiblesCustom }: CambiosLogVi
 
     // Obtener los IDs de los empleados únicos
     const ids = Array.from(new Set(cambios.map((c) => c.id_empleado))).filter(
-      (id) => typeof id === "number" && id > 0
+      (id) => typeof id === "number" && id > 0,
     );
 
     if (ids.length === 0) return;
@@ -210,7 +225,10 @@ export const CambiosLogViewer = ({ cambios, camposLegiblesCustom }: CambiosLogVi
         }
       })
       .catch((err) => {
-        console.error("Error al obtener nombres de empleados para historial:", err);
+        console.error(
+          "Error al obtener nombres de empleados para historial:",
+          err,
+        );
       })
       .finally(() => {
         if (!isCancelled) {
@@ -253,7 +271,9 @@ export const CambiosLogViewer = ({ cambios, camposLegiblesCustom }: CambiosLogVi
     return (
       <div className="flex flex-col items-center justify-center py-12 gap-2 text-zinc-500">
         <IconHistory size={32} className="text-zinc-600" />
-        <Text size="sm" fw={500}>No se registran cambios en este elemento.</Text>
+        <Text size="sm" fw={500}>
+          No se registran cambios en este elemento.
+        </Text>
       </div>
     );
   }
@@ -265,7 +285,8 @@ export const CambiosLogViewer = ({ cambios, camposLegiblesCustom }: CambiosLogVi
           const rawLog = log as unknown as Record<string, unknown>;
           const fechaStamp = String(log.update_at || rawLog.fecha_hora || "");
           const key = `${fechaStamp}-${log.id_empleado}-${index}`;
-          const nombreEmpleado = empleadosMap[log.id_empleado] || `Empleado #${log.id_empleado}`;
+          const nombreEmpleado =
+            empleadosMap[log.id_empleado] || `Empleado #${log.id_empleado}`;
 
           return (
             <div key={key} className="relative pl-7">
@@ -276,27 +297,32 @@ export const CambiosLogViewer = ({ cambios, camposLegiblesCustom }: CambiosLogVi
               <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-3 space-y-2">
                 <Group justify="space-between" wrap="wrap">
                   <Group gap="xs">
-                    <ThemeIcon size="sm" variant="light" color="amber" radius="md">
+                    <ThemeIcon
+                      size="sm"
+                      variant="light"
+                      color="amber"
+                      radius="md"
+                    >
                       <IconUser size={12} />
                     </ThemeIcon>
-                    <Text size="xs" fw={600} className="text-zinc-200">
+                    <Text size="xs" fw={600}>
                       {nombreEmpleado}
                     </Text>
                     {loadingEmpleados && !empleadosMap[log.id_empleado] && (
                       <Loader size="xs" color="amber" />
                     )}
                   </Group>
-                  <Group gap={4}>
-                    <IconCalendar size={12} className="text-zinc-500" />
-                    <Text size="11px" c="dimmed" className="font-mono">
-                      {formatearFechaHora(fechaStamp)}
-                    </Text>
-                  </Group>
+                  <Text size="xs" c="dimmed">
+                    {formatearFechaHora(fechaStamp)}
+                  </Text>
                 </Group>
 
                 {log.motivo && (
-                  <Group gap={4} className="bg-zinc-900/60 p-2 rounded-lg border border-zinc-800/50">
-                    <IconMessage2 size={12} className="text-zinc-400" />
+                  <Group
+                    gap={4}
+                    className="bg-zinc-900/60 p-2 rounded-lg border border-zinc-800/50"
+                  >
+                    <IconMessage2 size={12} className="text-zinc-300" />
                     <Text size="xs" className="text-zinc-300 italic">
                       Motivo: &quot;{log.motivo}&quot;
                     </Text>
@@ -311,24 +337,43 @@ export const CambiosLogViewer = ({ cambios, camposLegiblesCustom }: CambiosLogVi
                         className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-md border border-zinc-800/70 bg-zinc-900/40 px-3 py-2 text-xs"
                       >
                         <Text size="xs" fw={700} className="text-zinc-300">
-                          {etiquetaCampo(c.campo, c.campo_bd, camposLegiblesCustom)}
+                          {etiquetaCampo(
+                            c.campo,
+                            c.campo_bd,
+                            camposLegiblesCustom,
+                          )}
                         </Text>
                         <Tooltip label="Cambió a">
-                          <IconArrowsExchange size={14} className="text-amber-400 shrink-0" />
+                          <IconArrowsExchange
+                            size={14}
+                            className="text-amber-400 shrink-0"
+                          />
                         </Tooltip>
                         <div className="flex flex-col gap-1.5 w-full overflow-hidden">
-                          {c.campo_bd === "evidencias" || c.campo === "Evidencias" ? (
+                          {c.campo_bd === "evidencias" ||
+                          c.campo === "Evidencias" ? (
                             <>
-                              {renderValoresEvidencias(c.valor_anterior, "anterior")}
+                              {renderValoresEvidencias(
+                                c.valor_anterior,
+                                "anterior",
+                              )}
                               {renderValoresEvidencias(c.valor_nuevo, "nuevo")}
                             </>
                           ) : (
                             <>
                               <div className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-rose-300 line-through opacity-80 text-center select-all">
-                                {formatearValor(c.valor_anterior, c.campo_bd, c.campo)}
+                                {formatearValor(
+                                  c.valor_anterior,
+                                  c.campo_bd,
+                                  c.campo,
+                                )}
                               </div>
                               <div className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-300 font-semibold text-center select-all">
-                                {formatearValor(c.valor_nuevo, c.campo_bd, c.campo)}
+                                {formatearValor(
+                                  c.valor_nuevo,
+                                  c.campo_bd,
+                                  c.campo,
+                                )}
                               </div>
                             </>
                           )}

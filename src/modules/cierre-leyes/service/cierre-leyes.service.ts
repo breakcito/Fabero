@@ -41,12 +41,13 @@ async function postAsociarMuestras(
   url: string,
   payload: unknown,
   fallback: string,
-): Promise<void> {
+): Promise<{ lote: LoteCierreResponse | null; ids_muestras_asociadas: number[] }> {
   try {
     const { data } = await api.post(url, payload);
     if (data?.success === false) {
       throw new Error(data?.message || fallback);
     }
+    return data.data;
   } catch (e) {
     const axiosLike = e as { response?: { data?: { message?: string } } };
     throw new Error(
@@ -146,7 +147,9 @@ export const CierreLeyesService = {
     return data.data;
   },
 
-  crearGrupo: async (payload: CrearGrupoPayload): Promise<{ id: number }> => {
+  crearGrupo: async (
+    payload: CrearGrupoPayload,
+  ): Promise<{ id: number; lote?: LoteCierreResponse | null }> => {
     const formData = new FormData();
     if (payload.id_lote_mineral) formData.append("id_lote_mineral", String(payload.id_lote_mineral));
     if (payload.id_muestra_externa) formData.append("id_muestra_externa", String(payload.id_muestra_externa));
@@ -159,7 +162,10 @@ export const CierreLeyesService = {
     return data.data;
   },
 
-  agregarAnalisisGrupo: async (idGrupo: number, payload: AgregarAnalisisGrupoPayload): Promise<{ id: number }> => {
+  agregarAnalisisGrupo: async (
+    idGrupo: number,
+    payload: AgregarAnalisisGrupoPayload,
+  ): Promise<{ id: number; ids: number[]; lote: LoteCierreResponse | null }> => {
     const formData = new FormData();
     appendAnalisisPayload(formData, payload);
 
@@ -169,15 +175,30 @@ export const CierreLeyesService = {
     return data.data;
   },
 
-  guardarValoresAnalisis: async (idAnalisis: number, payload: GuardarValoresAnalisisPayload): Promise<void> => {
-    await api.post(`/cierre-leyes/analisis/${idAnalisis}/guardar`, payload);
+  guardarValoresAnalisis: async (
+    idAnalisis: number,
+    payload: GuardarValoresAnalisisPayload,
+  ): Promise<{ lote: LoteCierreResponse | null; muestra: MuestraExternaResponse | null }> => {
+    const { data } = await api.post(`/cierre-leyes/analisis/${idAnalisis}/guardar`, payload);
+    return data.data;
   },
 
-  guardarLeyesCierreGrupo: async (idGrupo: number, payload: GuardarLeyesCierreGrupoPayload): Promise<void> => {
-    await api.post(`/cierre-leyes/grupos/${idGrupo}/leyes-cierre`, payload);
+  guardarLeyesCierreGrupo: async (
+    idGrupo: number,
+    payload: GuardarLeyesCierreGrupoPayload,
+  ): Promise<{ lote: LoteCierreResponse | null }> => {
+    const { data } = await api.post(`/cierre-leyes/grupos/${idGrupo}/leyes-cierre`, payload);
+    return data.data;
   },
 
-  subirDocumentosAnalisis: async (idAnalisis: number, archivos: File[]): Promise<IArchivoDoc[]> => {
+  subirDocumentosAnalisis: async (
+    idAnalisis: number,
+    archivos: File[],
+  ): Promise<{
+    documentos: IArchivoDoc[];
+    lote: LoteCierreResponse | null;
+    muestra: MuestraExternaResponse | null;
+  }> => {
     const formData = new FormData();
     for (const f of archivos) {
       formData.append("documentos[]", f);
@@ -188,26 +209,36 @@ export const CierreLeyesService = {
     return data.data;
   },
 
-  eliminarAnalisis: async (idAnalisis: number): Promise<void> => {
-    await api.delete(`/cierre-leyes/analisis/${idAnalisis}`);
+  eliminarAnalisis: async (
+    idAnalisis: number,
+  ): Promise<{ lote: LoteCierreResponse | null; muestra: MuestraExternaResponse | null }> => {
+    const { data } = await api.delete(`/cierre-leyes/analisis/${idAnalisis}`);
+    return data.data;
   },
 
   /**
    * Eliminación FÍSICA de una muestra externa (con todos sus ensayos).
    */
-  eliminarMuestraExterna: async (idMuestraExterna: number): Promise<void> => {
+  eliminarMuestraExterna: async (
+    idMuestraExterna: number,
+  ): Promise<{ id_muestra_externa: number; lotes: LoteCierreResponse[] }> => {
     const { data } = await api.delete(
       `/cierre-leyes/muestras-externas/${idMuestraExterna}`,
     );
     if (data?.success === false) {
       throw new Error(data.message || "No se pudo eliminar la muestra externa.");
     }
+    return data.data;
   },
 
-  confirmarLote: async (idLote: number, conValorComercial: boolean): Promise<void> => {
-    await api.post(`/cierre-leyes/lotes/${idLote}/cerrar`, {
+  confirmarLote: async (
+    idLote: number,
+    conValorComercial: boolean,
+  ): Promise<{ lote: LoteCierreResponse | null }> => {
+    const { data } = await api.post(`/cierre-leyes/lotes/${idLote}/cerrar`, {
       con_valor_comercial: conValorComercial,
     });
+    return data.data;
   },
 
   actualizarFechaMuestreo: async (
@@ -228,7 +259,9 @@ export const CierreLeyesService = {
     return data.data;
   },
 
-  iniciarMuestraExterna: async (payload: IniciarMuestraPayload): Promise<{ id: number; id_muestra_externa: number }> => {
+  iniciarMuestraExterna: async (
+    payload: IniciarMuestraPayload,
+  ): Promise<{ id: number; id_muestra_externa: number; muestra: MuestraExternaResponse | null }> => {
     const formData = new FormData();
     if (payload.codigo_cliente) formData.append("codigo_cliente", payload.codigo_cliente);
     if (payload.nombre) formData.append("nombre", payload.nombre);
@@ -243,25 +276,35 @@ export const CierreLeyesService = {
     return data.data;
   },
 
-  agregarAnalisisMuestraExterna: async (idMuestraExterna: number, payload: AgregarAnalisisGrupoPayload): Promise<void> => {
+  agregarAnalisisMuestraExterna: async (
+    idMuestraExterna: number,
+    payload: AgregarAnalisisGrupoPayload,
+  ): Promise<{ id: number; ids: number[]; muestra: MuestraExternaResponse | null }> => {
     const formData = new FormData();
     appendAnalisisPayload(formData, payload);
 
-    await api.post(`/cierre-leyes/muestras-externas/${idMuestraExterna}/analisis`, formData, {
+    const { data } = await api.post(`/cierre-leyes/muestras-externas/${idMuestraExterna}/analisis`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
+    return data.data;
   },
 
-  asociarMuestraAGrupo: async (idMuestraExterna: number, idGrupo: number): Promise<void> => {
-    await postAsociarMuestras(
+  asociarMuestraAGrupo: async (
+    idMuestraExterna: number,
+    idGrupo: number,
+  ): Promise<{ lote: LoteCierreResponse | null; ids_muestras_asociadas: number[] }> => {
+    return postAsociarMuestras(
       `/cierre-leyes/muestras-externas/${idMuestraExterna}/asociar`,
       { id_grupo_analisis: idGrupo },
       "No se pudo asociar la muestra al grupo."
     );
   },
 
-  asociarMuestrasMultiplesAGrupo: async (idsMuestraExterna: number[], idGrupo: number): Promise<void> => {
-    await postAsociarMuestras(
+  asociarMuestrasMultiplesAGrupo: async (
+    idsMuestraExterna: number[],
+    idGrupo: number,
+  ): Promise<{ lote: LoteCierreResponse | null; ids_muestras_asociadas: number[] }> => {
+    return postAsociarMuestras(
       `/cierre-leyes/muestras-externas/asociar-multiple`,
       {
         ids_muestra_externa: idsMuestraExterna,

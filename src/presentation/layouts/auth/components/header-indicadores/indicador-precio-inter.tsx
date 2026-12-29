@@ -33,7 +33,7 @@ const fieldClasses = {
   input:
     "bg-zinc-900/70 border-zinc-800 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-white placeholder:text-zinc-500 transition-all h-7.5 text-xs",
   label:
-    "text-zinc-400 mb-0.5 font-medium text-[10px] ml-0.5 flex items-center gap-1",
+    "text-zinc-400 mb-0.5 font-medium text-xs ml-0.5 flex items-center gap-1",
 };
 
 export const IndicadorPrecioInter = () => {
@@ -191,14 +191,14 @@ export const IndicadorPrecioInter = () => {
               )}
 
               {hayAmbosHoy ? (
-                <div className="flex items-center gap-2 font-mono text-[11px]">
+                <div className="flex items-center gap-2 font-mono text-xs">
                   <div className="flex items-center gap-1">
                     <span className="font-bold text-amber-400">Au</span>
                     <span className="text-zinc-200 font-semibold">
                       ${oro!.inter.toFixed(1)}
                     </span>
                   </div>
-                  <span className="text-zinc-600 text-[10px]">|</span>
+                  <span className="text-zinc-600 text-xs">|</span>
                   <div className="flex items-center gap-1">
                     <span className="font-bold text-cyan-400">Ag</span>
                     <span className="text-zinc-200 font-semibold">
@@ -208,7 +208,7 @@ export const IndicadorPrecioInter = () => {
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]" />
                 </div>
               ) : hayAlgunoHoy ? (
-                <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                <div className="flex items-center gap-1.5 font-mono text-xs">
                   {oro ? (
                     <span className="text-amber-400 font-semibold">
                       Au ${oro.inter.toFixed(1)}
@@ -216,7 +216,7 @@ export const IndicadorPrecioInter = () => {
                   ) : (
                     <span className="text-amber-500/80">Au Pend.</span>
                   )}
-                  <span className="text-zinc-600 text-[10px]">|</span>
+                  <span className="text-zinc-600 text-xs">|</span>
                   {plata ? (
                     <span className="text-cyan-400 font-semibold">
                       Ag ${plata.inter.toFixed(1)}
@@ -227,7 +227,7 @@ export const IndicadorPrecioInter = () => {
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                 </div>
               ) : (
-                <div className="flex items-center gap-1 text-yellow-400 text-[11px]">
+                <div className="flex items-center gap-1 text-yellow-400 text-xs">
                   <IconAlertTriangle size={12} />
                   <span>INTER Pendiente</span>
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
@@ -305,7 +305,7 @@ export const IndicadorPrecioInter = () => {
                       size="xs"
                       radius="sm"
                       tt="none"
-                      className="shrink-0 text-[10px] px-1.5 h-4.5"
+                      className="shrink-0 text-xs px-1.5 h-4.5"
                     >
                       Hoy
                     </Badge>
@@ -316,7 +316,7 @@ export const IndicadorPrecioInter = () => {
                       size="xs"
                       radius="sm"
                       tt="none"
-                      className="shrink-0 text-[10px] px-1 h-4.5"
+                      className="shrink-0 text-xs px-1 h-4.5"
                     >
                       Pendiente
                     </Badge>
@@ -339,18 +339,18 @@ export const IndicadorPrecioInter = () => {
                     ) : ultimoOro ? (
                       <span
                         title={`Fecha: ${ultimoOro.fecha}`}
-                        className="text-[9.5px] text-zinc-400 font-medium"
+                        className="text-xs text-zinc-400 font-medium"
                       >
                         Últ:{" "}
                         <span className="font-mono text-zinc-300 font-semibold">
                           ${ultimoOro.inter.toFixed(2)}
                         </span>
-                        <span className="text-zinc-500 text-[9px] ml-1">
+                        <span className="text-zinc-400 text-xs ml-1">
                           ({dayjs(ultimoOro.fecha).format("DD/MM")})
                         </span>
                       </span>
                     ) : (
-                      <span className="text-[9.5px] text-zinc-500">
+                      <span className="text-xs text-zinc-400">
                         Sin registro
                       </span>
                     )}
@@ -377,7 +377,7 @@ export const IndicadorPrecioInter = () => {
                       size="xs"
                       radius="sm"
                       tt="none"
-                      className="shrink-0 text-[10px] px-1.5 h-4.5"
+                      className="shrink-0 text-xs px-1.5 h-4.5"
                     >
                       Hoy
                     </Badge>
@@ -388,7 +388,7 @@ export const IndicadorPrecioInter = () => {
                       size="xs"
                       radius="sm"
                       tt="none"
-                      className="shrink-0 text-[10px] px-1 h-4.5"
+                      className="shrink-0 text-xs px-1 h-4.5"
                     >
                       Pendiente
                     </Badge>
@@ -411,18 +411,18 @@ export const IndicadorPrecioInter = () => {
                     ) : ultimoPlata ? (
                       <span
                         title={`Fecha: ${ultimoPlata.fecha}`}
-                        className="text-[9.5px] text-zinc-400 font-medium"
+                        className="text-xs text-zinc-400 font-medium"
                       >
                         Últ:{" "}
                         <span className="font-mono text-zinc-300 font-semibold">
                           ${ultimoPlata.inter.toFixed(2)}
                         </span>
-                        <span className="text-zinc-500 text-[9px] ml-1">
+                        <span className="text-zinc-500 text-xs ml-1">
                           ({dayjs(ultimoPlata.fecha).format("DD/MM")})
                         </span>
                       </span>
                     ) : (
-                      <span className="text-[9.5px] text-zinc-500">
+                      <span className="text-xs text-zinc-500">
                         Sin registro
                       </span>
                     )}
@@ -440,7 +440,7 @@ export const IndicadorPrecioInter = () => {
                 radius="md"
                 size="xs"
                 onClick={() => setMostrarForm(true)}
-                className="w-full h-7 text-[11px] font-semibold"
+                className="w-full h-7 text-xs font-semibold"
               >
                 Registrar Cotización
               </Button>

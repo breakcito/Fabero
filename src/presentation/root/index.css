@@ -118,6 +118,25 @@ body {
   }
 }
 
+@keyframes savedCheckPop {
+  0% {
+    opacity: 0;
+    transform: translateY(3px) scale(0.5);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.18);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .animate-fadeIn {
   animation: fadeIn 0.2s ease-out;
 }
@@ -136,6 +155,10 @@ body {
 
 .animate-pulse-glow {
   animation: pulse-glow 3s ease-in-out infinite;
+}
+
+.animate-saved-check {
+  animation: savedCheckPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Glassmorphism */

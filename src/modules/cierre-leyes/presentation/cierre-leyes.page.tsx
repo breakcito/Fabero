@@ -1,9 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { Button, TextInput, Loader, Center, Text } from "@mantine/core";
-import {
-  MagnifyingGlassIcon,
-  PlusIcon,
-} from "@heroicons/react/24/outline";
+import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { IconPrinter, IconX } from "@tabler/icons-react";
 
 import { useTitlePage } from "../../../hooks/useTitlePage";
@@ -17,7 +14,10 @@ import { ModalAgregarGrupo } from "./components/modal-agregar-grupo";
 import { ModalAgregarMuestra } from "./components/modal-agregar-muestra";
 import { ModalAgregarAnalisis } from "./components/modal-agregar-analisis";
 import type { FiltrosLotesSugeridos } from "../service/cierre-leyes.service";
-import type { LoteCierreResponse, GrupoAnalisisLoteResponse } from "../service/cierre-leyes.responses";
+import type {
+  LoteCierreResponse,
+  GrupoAnalisisLoteResponse,
+} from "../service/cierre-leyes.responses";
 import { RefreshButton } from "../../../presentation/utils/refresh-button";
 import { LimpiarFiltrosButton } from "../../../presentation/utils/limpiar-filtros-button";
 import {
@@ -57,27 +57,38 @@ export const CierreLeyesPage = () => {
     bloqueadoPlata?: boolean;
   } | null>(null);
 
-  const [fechaInicio, setFechaInicio] = useState<string | null>(defaultFechaInicio());
+  const [fechaInicio, setFechaInicio] = useState<string | null>(
+    defaultFechaInicio(),
+  );
   const [fechaFin, setFechaFin] = useState<string | null>(defaultFechaFin());
   const [busqueda, setBusqueda] = useState("");
 
   /** Grupos marcados en la tabla para imprimir juntos. */
   const [gruposSeleccionados, setGruposSeleccionados] = useState<number[]>([]);
 
+  /** Proveedor de la muestra externa que se está arrastrando actualmente. */
+  const [muestraArrastrada, setMuestraArrastrada] = useState<{
+    idProveedor: number | null;
+    proveedorNombre: string | null;
+  } | null>(null);
+
   const { printReporte } = useReporteCierreLeyes();
   const { printReporteMuestras } = useReporteMuestrasExternas();
 
   /** Groups seleccionados con su lote de origen. */
   const gruposSeleccionadosDetalle = useMemo(() => {
-    const detalle: { lote: LoteCierreResponse; grupo: GrupoAnalisisLoteResponse }[] = [];
+    const detalle: {
+      lote: LoteCierreResponse;
+      grupo: GrupoAnalisisLoteResponse;
+    }[] = [];
 
     for (const lote of ctrl.lotes) {
       const grupos =
         lote.grupos_analisis && lote.grupos_analisis.length > 0
           ? lote.grupos_analisis
           : lote.grupo_analisis
-          ? [lote.grupo_analisis]
-          : [];
+            ? [lote.grupo_analisis]
+            : [];
 
       for (const grupo of grupos) {
         if (gruposSeleccionados.includes(grupo.id)) {
@@ -91,7 +102,9 @@ export const CierreLeyesPage = () => {
 
   const handleToggleSeleccionGrupo = (idGrupo: number) => {
     setGruposSeleccionados((prev) =>
-      prev.includes(idGrupo) ? prev.filter((id) => id !== idGrupo) : [...prev, idGrupo],
+      prev.includes(idGrupo)
+        ? prev.filter((id) => id !== idGrupo)
+        : [...prev, idGrupo],
     );
   };
 
@@ -107,29 +120,23 @@ export const CierreLeyesPage = () => {
     }
 
     const proveedores = new Set(
-      gruposSeleccionadosDetalle.map(({ lote }) => lote.id_proveedor_minero ?? null),
+      gruposSeleccionadosDetalle.map(
+        ({ lote }) => lote.id_proveedor_minero ?? null,
+      ),
     );
 
     if (proveedores.size > 1) {
-      const nombres = [
-        ...new Set(
-          gruposSeleccionadosDetalle.map(
-            ({ lote }) => lote.proveedor_razon_social || "Sin Proveedor",
-          ),
-        ),
-      ];
       notifyWarning(
-        `Solo se pueden imprimir juntos grupos del mismo proveedor. La selección incluye grupos de: ${nombres.join(", ")}.`,
+        `Solo se pueden imprimir juntos grupos del mismo proveedor.`,
       );
       return;
     }
 
-    const lotesParaImprimir: LoteCierreResponse[] = gruposSeleccionadosDetalle.map(
-      ({ lote, grupo }) => ({
+    const lotesParaImprimir: LoteCierreResponse[] =
+      gruposSeleccionadosDetalle.map(({ lote, grupo }) => ({
         ...lote,
         grupo_analisis: grupo,
-      }),
-    );
+      }));
 
     printReporte(lotesParaImprimir);
   };
@@ -142,7 +149,7 @@ export const CierreLeyesPage = () => {
     [fechaInicio, fechaFin],
   );
 
-  const { cargarLotes, cargarMuestras, cargarLotesSugeridos } = ctrl;
+  const { cargarLotes, cargarMuestras } = ctrl;
 
   useEffect(() => {
     void cargarLotes(filtrosActuales);
@@ -150,8 +157,7 @@ export const CierreLeyesPage = () => {
 
   useEffect(() => {
     void cargarMuestras();
-    void cargarLotesSugeridos();
-  }, [cargarMuestras, cargarLotesSugeridos]);
+  }, [cargarMuestras]);
 
   const handleLimpiarFiltros = () => {
     setFechaInicio(defaultFechaInicio());
@@ -171,20 +177,28 @@ export const CierreLeyesPage = () => {
         lote.grupos_analisis && lote.grupos_analisis.length > 0
           ? lote.grupos_analisis
           : lote.grupo_analisis
-          ? [lote.grupo_analisis]
-          : [];
+            ? [lote.grupo_analisis]
+            : [];
       const encontrado = grupos.find((g) => g.id === idGrupo);
       if (encontrado && encontrado.analisis.length > 0) {
-        return encontrado.analisis.reduce((max, a) => Math.max(max, a.numero_ensayo), 0);
+        return encontrado.analisis.reduce(
+          (max, a) => Math.max(max, a.numero_ensayo),
+          0,
+        );
       }
     }
     return 0;
   };
 
   const obtenerMaxEnsayoMuestra = (idMuestra: number): number => {
-    const encontrada = ctrl.muestras.find((m) => m.id === idMuestra || m.id_muestra_externa === idMuestra);
+    const encontrada = ctrl.muestras.find(
+      (m) => m.id === idMuestra || m.id_muestra_externa === idMuestra,
+    );
     if (encontrada && encontrada.analisis.length > 0) {
-      return encontrada.analisis.reduce((max, a) => Math.max(max, a.numero_ensayo), 0);
+      return encontrada.analisis.reduce(
+        (max, a) => Math.max(max, a.numero_ensayo),
+        0,
+      );
     }
     return 0;
   };
@@ -207,7 +221,9 @@ export const CierreLeyesPage = () => {
             <TextInput
               label="Buscar"
               placeholder="Código de lote (ej: FB-001)..."
-              leftSection={<MagnifyingGlassIcon className="w-4 h-4 text-zinc-400" />}
+              leftSection={
+                <MagnifyingGlassIcon className="w-4 h-4 text-zinc-400" />
+              }
               value={busqueda}
               onChange={(e) => setBusqueda(e.currentTarget.value)}
               radius="lg"
@@ -292,7 +308,9 @@ export const CierreLeyesPage = () => {
         <Center className="py-20">
           <div className="flex flex-col items-center gap-3">
             <Loader color="indigo" size="md" />
-            <Text size="sm" className="text-zinc-500">Cargando datos de leyes...</Text>
+            <Text size="sm" className="text-zinc-500">
+              Cargando datos de leyes...
+            </Text>
           </div>
         </Center>
       ) : filteredLotes.length === 0 && ctrl.muestras.length === 0 ? (
@@ -302,14 +320,21 @@ export const CierreLeyesPage = () => {
               No hay lotes con los filtros seleccionados.
             </Text>
             <Text size="xs" className="text-zinc-600">
-              Usa los botones superiores para "Agregar Grupo" o "Agregar Muestra".
+              Usa los botones superiores para "Agregar Grupo" o "Agregar
+              Muestra".
             </Text>
           </div>
         </Center>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div className="space-y-2">
-            <Text fz="xs" fw={700} c="zinc.4" tt="uppercase" className="tracking-wider">
+            <Text
+              fz="xs"
+              fw={700}
+              c="zinc.4"
+              tt="uppercase"
+              className="tracking-wider"
+            >
               Lotes de Mineral ({filteredLotes.length})
             </Text>
             <TablaCierreLeyes
@@ -343,13 +368,21 @@ export const CierreLeyesPage = () => {
               onAsociarAGrupo={ctrl.asociarMuestraAGrupo}
               gruposSeleccionados={gruposSeleccionados}
               onToggleSeleccionGrupo={handleToggleSeleccionGrupo}
+              muestraArrastrada={muestraArrastrada}
+              onFinalizarArrastreMuestra={() => setMuestraArrastrada(null)}
             />
           </div>
 
           {ctrl.muestras.length > 0 && (
-            <div className="space-y-2 pt-4">
-              <Text fz="xs" fw={700} c="cyan.4" tt="uppercase" className="tracking-wider">
-                Muestras Externas Sin Lote ({ctrl.muestras.length})
+            <div className="space-y-2">
+              <Text
+                fz="xs"
+                fw={700}
+                c="cyan.4"
+                tt="uppercase"
+                className="tracking-wider"
+              >
+                Análisis de Muestras ({ctrl.muestras.length})
               </Text>
               <TablaMuestrasExternas
                 muestras={ctrl.muestras}
@@ -380,9 +413,10 @@ export const CierreLeyesPage = () => {
                         <strong className="text-white">{nombre}</strong>
                         {cantidad > 0 && (
                           <>
-                            {" "}y sus {cantidad} ensayo
-                            {cantidad === 1 ? "" : "s"} (incluidos sus archivos de
-                            evidencia)
+                            {" "}
+                            y sus {cantidad} ensayo
+                            {cantidad === 1 ? "" : "s"} (incluidos sus archivos
+                            de evidencia)
                           </>
                         )}
                         . Esta acción no se puede deshacer.
@@ -400,6 +434,8 @@ export const CierreLeyesPage = () => {
                 isAsociando={(id) => Boolean(ctrl.asociandoMuestra[id])}
                 onImprimirMuestra={(m) => printReporteMuestras([m])}
                 onImprimirMuestras={(ms) => printReporteMuestras(ms)}
+                onIniciarArrastreMuestra={setMuestraArrastrada}
+                onFinalizarArrastreMuestra={() => setMuestraArrastrada(null)}
               />
             </div>
           )}
@@ -407,18 +443,22 @@ export const CierreLeyesPage = () => {
       )}
 
       {/* Modales */}
-      <ModalAgregarGrupo
-        opened={modalGrupoAbierto}
-        onClose={() => setModalGrupoAbierto(false)}
-        idLoteInicial={idLoteParaGrupo}
-        ctrl={ctrl}
-      />
+      {modalGrupoAbierto && (
+        <ModalAgregarGrupo
+          opened={modalGrupoAbierto}
+          onClose={() => setModalGrupoAbierto(false)}
+          idLoteInicial={idLoteParaGrupo}
+          ctrl={ctrl}
+        />
+      )}
 
-      <ModalAgregarMuestra
-        opened={modalMuestraAbierto}
-        onClose={() => setModalMuestraAbierto(false)}
-        ctrl={ctrl}
-      />
+      {modalMuestraAbierto && (
+        <ModalAgregarMuestra
+          opened={modalMuestraAbierto}
+          onClose={() => setModalMuestraAbierto(false)}
+          ctrl={ctrl}
+        />
+      )}
 
       {grupoParaAnalisis && (
         <ModalAgregarAnalisis

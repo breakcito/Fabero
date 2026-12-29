@@ -10,7 +10,7 @@ import {
   Loader,
   Text,
 } from "@mantine/core";
-import { IconPlus, IconTestPipe } from "@tabler/icons-react";
+import { IconPlus } from "@tabler/icons-react";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { FormLaboratorio } from "../../../../presentation/utils/form-laboratorio";
 import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
@@ -323,6 +323,42 @@ const FormAnalisisItemBody = ({
           />
         </div>
 
+        {(bloqueadoOro ||
+          bloqueadoPlata ||
+          humedadImpuesta ||
+          recuperacionImpuesta ||
+          bloqueadoPorEvidencia) && (
+          <Text size="xs" className="text-zinc-400 leading-snug">
+            {bloqueadoPorEvidencia ? (
+              <>
+                Adjunta al menos un archivo de evidencia (certificado) para
+                poder registrar cualquier ley.
+              </>
+            ) : humedadImpuesta || recuperacionImpuesta ? (
+              <>
+                La ley de{" "}
+                {humedadImpuesta && recuperacionImpuesta
+                  ? "humedad y recuperación"
+                  : humedadImpuesta
+                    ? "humedad"
+                    : "recuperación"}{" "}
+                la impone el cierre vigente del grupo y no se puede modificar
+                desde aquí.
+              </>
+            ) : (
+              <>
+                El grupo está en una propuesta de valorización, por lo que no se
+                pueden ingresar leyes de{" "}
+                {bloqueadoOro && bloqueadoPlata
+                  ? "oro y plata"
+                  : bloqueadoOro
+                    ? "oro"
+                    : "plata"}
+                .
+              </>
+            )}
+          </Text>
+        )}
         {/* Leyes del ensayo (opcionales) */}
         <div className="grid grid-cols-4 gap-2.5">
           <NumberInput
@@ -382,6 +418,7 @@ const FormAnalisisItemBody = ({
             min={0}
             max={100}
             fixedDecimalScale
+            mb={5}
             hideControls
             disabled={recuperacionImpuesta || bloqueadoPorEvidencia}
             size="xs"
@@ -392,43 +429,6 @@ const FormAnalisisItemBody = ({
             }}
           />
         </div>
-
-        {(bloqueadoOro ||
-          bloqueadoPlata ||
-          humedadImpuesta ||
-          recuperacionImpuesta ||
-          bloqueadoPorEvidencia) && (
-          <Text size="10px" className="text-zinc-400 leading-snug">
-            {bloqueadoPorEvidencia ? (
-              <>
-                Adjunta al menos un archivo de evidencia (certificado) para
-                poder registrar cualquier ley.
-              </>
-            ) : humedadImpuesta || recuperacionImpuesta ? (
-              <>
-                La ley de{" "}
-                {humedadImpuesta && recuperacionImpuesta
-                  ? "humedad y recuperación"
-                  : humedadImpuesta
-                    ? "humedad"
-                    : "recuperación"}{" "}
-                la impone el cierre vigente del grupo y no se puede modificar
-                desde aquí.
-              </>
-            ) : (
-              <>
-                El grupo está en una propuesta de valorización, por lo que no se
-                pueden ingresar leyes de{" "}
-                {bloqueadoOro && bloqueadoPlata
-                  ? "oro y plata"
-                  : bloqueadoOro
-                    ? "oro"
-                    : "plata"}
-                .
-              </>
-            )}
-          </Text>
-        )}
 
         <MultiFilePicker
           label="Documentos / Sustento de Análisis"
@@ -502,16 +502,11 @@ export const ModalFormAnalisisItem = ({
       close={onClose}
       zIndex={320}
       title={
-        <div className="flex items-center gap-2">
-          <IconTestPipe size={18} className="text-cyan-400" />
-          <span className="font-semibold text-sm">
-            {itemEditar
-              ? `Editar Ensayo #${itemEditar.numero_ensayo}`
-              : "Añadir Análisis"}
-          </span>
-        </div>
+        itemEditar
+          ? `Editar Ensayo #${itemEditar.numero_ensayo}`
+          : "Añadir Análisis"
       }
-      size="md"
+      size="lg"
       validateClose
     >
       {opened && (

@@ -1,17 +1,10 @@
 import { useEffect, useState } from "react";
-import {
-  Select,
-  TextInput,
-  Button,
-  Stack,
-  Group,
-  Loader,
-} from "@mantine/core";
+import { Select, TextInput, Button, Stack, Group, Loader } from "@mantine/core";
 import { DateTimePicker } from "@mantine/dates";
 import "@mantine/dates/styles.css";
 import "dayjs/locale/es";
 import dayjs from "dayjs";
-import { IconFlask, IconCalendarTime } from "@tabler/icons-react";
+import { IconCalendarTime } from "@tabler/icons-react";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { TipoOrigen } from "../../../../shared/enums/_generic/tipo-origen";
 import { useNotify } from "../../../../hooks/useNotify";
@@ -37,20 +30,34 @@ export const ModalAgregarMuestra = ({
 
   const [codigoCliente, setCodigoCliente] = useState("");
   const [idProveedor, setIdProveedor] = useState<string | null>(null);
-  const [fechaHoraIngreso, setFechaHoraIngreso] = useState<string | null>(getFechaHoraActual);
+  const [fechaHoraIngreso, setFechaHoraIngreso] = useState<string | null>(
+    getFechaHoraActual,
+  );
   const [analisisItems, setAnalisisItems] = useState<AnalisisDraftItem[]>([]);
 
   const [modalItemAbierto, setModalItemAbierto] = useState(false);
   const [itemEditar, setItemEditar] = useState<AnalisisDraftItem | null>(null);
 
-  const { cargarProveedores, cargarLaboratorios } = ctrl;
+  const { cargarProveedores, cargarLaboratorios, proveedores, laboratorios } =
+    ctrl;
+  const tieneProveedores = proveedores.length > 0;
+  const tieneLaboratorios = laboratorios.length > 0;
 
   useEffect(() => {
-    if (opened) {
+    if (!opened) return;
+    if (!tieneProveedores) {
       void cargarProveedores();
+    }
+    if (!tieneLaboratorios) {
       void cargarLaboratorios();
     }
-  }, [opened, cargarProveedores, cargarLaboratorios]);
+  }, [
+    opened,
+    tieneProveedores,
+    tieneLaboratorios,
+    cargarProveedores,
+    cargarLaboratorios,
+  ]);
 
   const resetEstado = () => {
     setCodigoCliente("");
@@ -88,7 +95,9 @@ export const ModalAgregarMuestra = ({
       return;
     }
 
-    const proveedorObj = ctrl.proveedores.find((p) => String(p.id_proveedor) === idProveedor);
+    const proveedorObj = ctrl.proveedores.find(
+      (p) => String(p.id_proveedor) === idProveedor,
+    );
     const fechaFormateada =
       fechaHoraIngreso && dayjs(fechaHoraIngreso).isValid()
         ? dayjs(fechaHoraIngreso).format("YYYY-MM-DD HH:mm:ss")
@@ -136,29 +145,28 @@ export const ModalAgregarMuestra = ({
       <ModalEstandar
         opened={opened}
         close={handleCerrar}
-        validateClose={analisisItems.length > 0 || Boolean(codigoCliente.trim())}
-        title={
-          <div className="flex items-center gap-2">
-            <IconFlask size={18} className="text-cyan-400" />
-            <span className="font-semibold text-sm">Registrar Muestra Externa</span>
-          </div>
+        validateClose={
+          analisisItems.length > 0 || Boolean(codigoCliente.trim())
         }
+        title="Registrar Muestra"
         size="lg"
       >
         <Stack gap="sm">
           <div className="grid grid-cols-1 sm:grid-cols-[0.85fr_1.05fr_1.3fr] gap-2.5 items-end">
             <TextInput
-              label="Código Cliente (opcional)"
+              label="Código Cliente (opc)"
               placeholder="Ej: M-101..."
               value={codigoCliente}
-              onChange={(e) => setCodigoCliente(e.currentTarget.value)}
+              onChange={(e) => setCodigoCliente(e.currentTarget.value.toUpperCase())}
               maxLength={20}
               autoFocus
               size="xs"
               radius="lg"
               classNames={{
-                input: "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500",
-                label: "text-zinc-300 mb-1 font-medium text-xs whitespace-nowrap",
+                input:
+                  "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500",
+                label:
+                  "text-zinc-300 mb-1 font-medium text-xs whitespace-nowrap",
               }}
             />
 
@@ -169,24 +177,31 @@ export const ModalAgregarMuestra = ({
               valueFormat="DD/MM/YYYY HH:mm"
               value={fechaHoraIngreso}
               onChange={(val) => setFechaHoraIngreso(val)}
-              leftSection={<IconCalendarTime size={15} className="text-zinc-400" />}
+              leftSection={
+                <IconCalendarTime size={15} className="text-zinc-400" />
+              }
               size="xs"
               radius="lg"
               popoverProps={{
                 withinPortal: true,
                 classNames: {
-                  dropdown: "bg-zinc-900 border border-zinc-800 shadow-2xl rounded-xl p-3",
+                  dropdown:
+                    "bg-zinc-900 border border-zinc-800 shadow-2xl rounded-xl p-3",
                 },
               }}
               classNames={{
-                input: "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500",
-                label: "text-zinc-300 mb-1 font-medium text-xs whitespace-nowrap",
+                input:
+                  "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500",
+                label:
+                  "text-zinc-300 mb-1 font-medium text-xs whitespace-nowrap",
               }}
             />
 
             <Select
               label="Proveedor Minero"
-              placeholder={ctrl.loadingProveedores ? "Cargando..." : "Selecciona proveedor"}
+              placeholder={
+                ctrl.loadingProveedores ? "Cargando..." : "Selecciona proveedor"
+              }
               data={opcionesProveedores}
               value={idProveedor}
               onChange={setIdProveedor}
@@ -194,12 +209,16 @@ export const ModalAgregarMuestra = ({
               clearable
               required
               disabled={ctrl.loadingProveedores}
-              rightSection={ctrl.loadingProveedores ? <Loader size={14} /> : undefined}
+              rightSection={
+                ctrl.loadingProveedores ? <Loader size={14} /> : undefined
+              }
               size="xs"
               radius="lg"
               classNames={{
-                input: "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500",
-                label: "text-zinc-300 mb-1 font-medium text-xs whitespace-nowrap",
+                input:
+                  "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500",
+                label:
+                  "text-zinc-300 mb-1 font-medium text-xs whitespace-nowrap",
               }}
             />
           </div>

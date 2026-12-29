@@ -122,7 +122,7 @@ export const ReporteMuestrasExternasPdf = ({
 
   const cols: { key: string; flex: number; label: string; alt: boolean }[] = [
     { key: "item", flex: 5, label: "Item", alt: false },
-    { key: "codigo", flex: 15, label: "RC / Código Cliente", alt: false },
+    { key: "codigo", flex: 15, label: "RC / Código", alt: false },
     { key: "fecha", flex: 12, label: "Fecha de Ingreso", alt: false },
     { key: "h2o", flex: 9, label: "% H2O aprox", alt: false },
     { key: "au", flex: 11, label: "Ley Au (oz/tc)", alt: true },

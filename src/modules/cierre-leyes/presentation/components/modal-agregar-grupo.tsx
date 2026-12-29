@@ -1,13 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  Select,
-  TextInput,
-  Button,
-  Stack,
-  Group,
-  Loader,
-} from "@mantine/core";
-import { IconFlask } from "@tabler/icons-react";
+import { Select, TextInput, Button, Stack, Group, Loader } from "@mantine/core";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { TipoOrigen } from "../../../../shared/enums/_generic/tipo-origen";
 import { useNotify } from "../../../../hooks/useNotify";
@@ -38,14 +30,24 @@ export const ModalAgregarGrupo = ({
   const [modalItemAbierto, setModalItemAbierto] = useState(false);
   const [itemEditar, setItemEditar] = useState<AnalisisDraftItem | null>(null);
 
-  const { cargarLotesSugeridos, cargarLaboratorios } = ctrl;
+  const { cargarLotesSugeridos, cargarLaboratorios, laboratorios } = ctrl;
+  const tieneLaboratorios = laboratorios.length > 0;
 
   useEffect(() => {
-    if (opened) {
+    if (!opened) return;
+    if (!idLoteInicial) {
       void cargarLotesSugeridos();
+    }
+    if (!tieneLaboratorios) {
       void cargarLaboratorios();
     }
-  }, [opened, cargarLotesSugeridos, cargarLaboratorios]);
+  }, [
+    opened,
+    idLoteInicial,
+    tieneLaboratorios,
+    cargarLotesSugeridos,
+    cargarLaboratorios,
+  ]);
 
   const resetEstado = () => {
     setIdLoteManual(null);
@@ -62,7 +64,8 @@ export const ModalAgregarGrupo = ({
 
   const idLoteSeleccionado = idLoteInicial
     ? String(idLoteInicial)
-    : idLoteManual ?? (ctrl.lotesSugeridos[0] ? String(ctrl.lotesSugeridos[0].id) : null);
+    : (idLoteManual ??
+      (ctrl.lotesSugeridos[0] ? String(ctrl.lotesSugeridos[0].id) : null));
 
   const handleGuardarItem = (nuevo: AnalisisDraftItem) => {
     setAnalisisItems((prev) => {
@@ -117,18 +120,23 @@ export const ModalAgregarGrupo = ({
     correlativo: string;
     peso_neto: number | null;
     proveedor_razon_social: string | null;
-  }[] = [...(ctrl.lotesSugeridos ?? [])];
-
-  (ctrl.lotes ?? []).forEach((l) => {
-    if (!lotesDisponibles.some((x) => x.id === l.id)) {
-      lotesDisponibles.push({
-        id: l.id,
-        correlativo: l.correlativo,
-        peso_neto: l.peso_neto,
-        proveedor_razon_social: l.proveedor_razon_social,
-      });
-    }
-  });
+  }[] = idLoteInicial
+    ? (() => {
+        const match =
+          (ctrl.lotes ?? []).find((l) => l.id === idLoteInicial) ??
+          (ctrl.lotesSugeridos ?? []).find((l) => l.id === idLoteInicial);
+        return match
+          ? [
+              {
+                id: match.id,
+                correlativo: match.correlativo,
+                peso_neto: match.peso_neto,
+                proveedor_razon_social: match.proveedor_razon_social,
+              },
+            ]
+          : [];
+      })()
+    : [...(ctrl.lotesSugeridos ?? [])];
 
   lotesDisponibles.forEach((l) => {
     const prov = l.proveedor_razon_social || "Sin Proveedor";
@@ -144,10 +152,12 @@ export const ModalAgregarGrupo = ({
     }
   });
 
-  const opcionesLotes = Array.from(gruposMap.entries()).map(([group, items]) => ({
-    group,
-    items,
-  }));
+  const opcionesLotes = Array.from(gruposMap.entries()).map(
+    ([group, items]) => ({
+      group,
+      items,
+    }),
+  );
 
   const siguienteNumeroEnsayo =
     analisisItems.reduce((max, it) => Math.max(max, it.numero_ensayo), 0) + 1;
@@ -158,31 +168,34 @@ export const ModalAgregarGrupo = ({
         opened={opened}
         close={handleCerrar}
         validateClose={analisisItems.length > 0}
-        title={
-          <div className="flex items-center gap-2">
-            <IconFlask size={18} className="text-indigo-400" />
-            <span className="font-semibold text-sm">Crear Grupo de Análisis</span>
-          </div>
-        }
+        title="Crear Grupo de Análisis"
         size="md"
       >
         <Stack gap="sm">
           <div className="grid grid-cols-1 sm:grid-cols-[1.45fr_1fr] gap-2.5 items-end">
             <Select
               label="Lote Mineral"
-              placeholder={ctrl.loadingSugeridos ? "Cargando lotes..." : "Selecciona un lote"}
+              placeholder={
+                ctrl.loadingSugeridos
+                  ? "Cargando lotes..."
+                  : "Selecciona un lote"
+              }
               data={opcionesLotes}
               value={idLoteSeleccionado}
               onChange={setIdLoteManual}
               searchable
               required
               disabled={ctrl.loadingSugeridos || Boolean(idLoteInicial)}
-              rightSection={ctrl.loadingSugeridos ? <Loader size={14} /> : undefined}
+              rightSection={
+                ctrl.loadingSugeridos ? <Loader size={14} /> : undefined
+              }
               size="xs"
               radius="lg"
               classNames={{
-                input: "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500",
-                label: "text-zinc-300 mb-1 font-medium text-xs whitespace-nowrap",
+                input:
+                  "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500",
+                label:
+                  "text-zinc-300 mb-1 font-medium text-xs whitespace-nowrap",
               }}
             />
 
@@ -196,8 +209,10 @@ export const ModalAgregarGrupo = ({
               size="xs"
               radius="lg"
               classNames={{
-                input: "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500",
-                label: "text-zinc-300 mb-1 font-medium text-xs whitespace-nowrap",
+                input:
+                  "bg-zinc-900/50 border-zinc-800 text-white placeholder:text-zinc-500",
+                label:
+                  "text-zinc-300 mb-1 font-medium text-xs whitespace-nowrap",
               }}
             />
           </div>
@@ -231,7 +246,9 @@ export const ModalAgregarGrupo = ({
               size="xs"
               radius="lg"
               loading={ctrl.creandoGrupo}
-              disabled={!idLoteSeleccionado || !nombreGrupo.trim() || ctrl.creandoGrupo}
+              disabled={
+                !idLoteSeleccionado || !nombreGrupo.trim() || ctrl.creandoGrupo
+              }
               onClick={handleSubmit}
             >
               {analisisItems.length > 0
