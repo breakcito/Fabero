@@ -165,29 +165,9 @@ export const PanelGruposVersiones = ({
                   fw={800}
                   fz="sm"
                   c={isGrupoSelected ? "cyan.3" : "cyan.4"}
-                  className="font-mono tracking-tight truncate"
                 >
                   {grupo.correlativo}
                 </Text>
-
-                <BadgeEstadoValorizacion estado={grupo.estadoGrupo} size="xs" />
-              </Group>
-
-              <div>
-                <Text fw={700} fz="xs" c="white" lineClamp={1}>
-                  {grupo.proveedorNombre}
-                </Text>
-                <Text fz="xs" c="zinc.300" lineClamp={1}>
-                  RUC: {grupo.proveedorRuc} · {grupo.concesionNombre}
-                </Text>
-              </div>
-
-              <Group
-                justify="flex-end"
-                gap={6}
-                pt={4}
-                onClick={(e) => e.stopPropagation()}
-              >
                 <Tooltip
                   label={
                     targetAccion
@@ -236,7 +216,17 @@ export const PanelGruposVersiones = ({
                     {yaSolicitoOc ? "OC Solicitada" : "Solicitar OC"}
                   </Button>
                 </Tooltip>
+                <BadgeEstadoValorizacion estado={grupo.estadoGrupo} size="sm" />
               </Group>
+
+              <div>
+                <Text fw={700} fz="xs" c="white" lineClamp={1}>
+                  {grupo.proveedorNombre}
+                </Text>
+                <Text fz="xs" c="zinc.300" lineClamp={1}>
+                  RUC: {grupo.proveedorRuc} · {grupo.concesionNombre}
+                </Text>
+              </div>
             </div>
 
             {/* Parte inferior dentro del mismo card: Lista de propuestas seleccionables */}
@@ -308,8 +298,7 @@ export const PanelGruposVersiones = ({
                           </Tooltip>
                         )}
                         <Text fz="xs" c="zinc.300" className="truncate">
-                          {lotesFisicos}{" "}
-                          {lotesFisicos === 1 ? "lote" : "lotes"}
+                          {lotesFisicos} {lotesFisicos === 1 ? "lote" : "lotes"}
                         </Text>
                       </Group>
 
@@ -341,12 +330,12 @@ export const PanelGruposVersiones = ({
                           {v.created_at ? v.created_at.slice(0, 16) : "—"}
                         </Text>
                         {v.id_empleado_solicita_oc && (
-                          <Badge color="indigo" variant="light" size="xs">
+                          <Badge color="indigo" variant="light" size="sm">
                             OC
                           </Badge>
                         )}
                         {fueAprobada && v.tipo_pago && (
-                          <Badge color="blue" variant="outline" size="xs">
+                          <Badge color="blue" variant="outline" size="sm">
                             {v.tipo_pago.toUpperCase()}
                           </Badge>
                         )}

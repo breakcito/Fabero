@@ -39,6 +39,11 @@ function extractErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
+export interface RegistroCuentaFixedConfig {
+  moneda?: Moneda;
+  esParaDetraccion?: 0 | 1;
+}
+
 /**
  * Hook genérico para crear / editar cuentas vía el adapter del módulo.
  * El adapter decide a qué endpoint POST/PUT apuntar.
@@ -52,6 +57,7 @@ export const useRegistroCuentaBancariaGenerico = <
   bancos: RES_Banco[],
   onCuentaSaved: (cuenta: T) => void,
   cuenta?: T | null,
+  fixedConfig?: RegistroCuentaFixedConfig,
 ) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,13 +71,26 @@ export const useRegistroCuentaBancariaGenerico = <
         cci: cuenta.cci ?? "",
         es_para_detraccion: cuenta.es_para_detraccion ? 1 : 0,
       }
-    : { ...EMPTY_PAYLOAD };
+    : {
+        ...EMPTY_PAYLOAD,
+        moneda: fixedConfig?.moneda ?? Moneda.Soles,
+        es_para_detraccion: fixedConfig?.esParaDetraccion ?? 0,
+      };
 
   const [payload, setPayload] = useState<PayloadState>(initial);
 
   useEffect(() => {
     if (payload.id_banco === 0 && bancos.length > 0 && !cuenta) {
-      handleSelectBanco(bancos[0].id_banco.toString());
+      const bancoNacional =
+        fixedConfig?.esParaDetraccion === 1
+          ? bancos.find(
+              (b) =>
+                b.es_nacional ||
+                b.abreviatura?.trim().toUpperCase() === "BN",
+            )
+          : undefined;
+      const bancoInicial = bancoNacional ?? bancos[0];
+      handleSelectBanco(bancoInicial.id_banco.toString());
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bancos]);
@@ -80,7 +99,10 @@ export const useRegistroCuentaBancariaGenerico = <
     setPayload((prev) => {
       const next: PayloadState = { ...prev, [field]: value as never };
       if (field === "moneda" && value !== Moneda.Soles) {
-        next.es_para_detraccion = 0;
+        next.es_para_detraccion =
+          fixedConfig?.esParaDetraccion !== undefined
+            ? fixedConfig.esParaDetraccion
+            : 0;
       }
       return next;
     });
@@ -98,9 +120,11 @@ export const useRegistroCuentaBancariaGenerico = <
       ...prev,
       id_banco: idBanco,
       es_para_detraccion:
-        esNacional && prev.moneda === Moneda.Soles
-          ? prev.es_para_detraccion
-          : 0,
+        fixedConfig?.esParaDetraccion !== undefined
+          ? fixedConfig.esParaDetraccion
+          : esNacional && prev.moneda === Moneda.Soles
+            ? prev.es_para_detraccion
+            : 0,
     }));
     if (error) setError(null);
   };
@@ -175,10 +199,10 @@ export const useRegistroCuentaBancariaGenerico = <
       notifySuccess("Cuenta bancaria registrada correctamente");
       setPayload({
         id_banco: bancos.length > 0 ? bancos[0].id_banco : 0,
-        moneda: Moneda.Soles,
+        moneda: fixedConfig?.moneda ?? Moneda.Soles,
         numero_cuenta: "",
         cci: "",
-        es_para_detraccion: 0,
+        es_para_detraccion: fixedConfig?.esParaDetraccion ?? 0,
       });
       onCuentaSaved(created);
     } catch (e) {

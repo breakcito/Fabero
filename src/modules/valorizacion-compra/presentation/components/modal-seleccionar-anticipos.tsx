@@ -171,63 +171,56 @@ export const ModalSeleccionarAnticipos = ({
     <ModalEstandar
       opened={opened}
       close={onClose}
-      title="Seleccionar Anticipos Disponibles"
+      title="Seleccionar Anticipos"
       size="lg"
       validateClose
     >
       <Stack gap="sm" mt="xs">
         {/* Banner Resumen Métrica */}
-        <Paper
-          p="xs"
-          radius="md"
-          bg="#18181b"
-          className="border border-zinc-800"
-        >
-          <Grid align="center" gutter="xs">
-            <Grid.Col span={4}>
-              <Box
-                p={6}
-                bg="#27272a"
-                className="rounded-lg text-center border border-zinc-800"
-              >
-                <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                  Total Valorización
-                </Text>
-                <Text fz="xs" fw={700} c="cyan.3">
-                  $ {montoACubrir.toFixed(2)}
-                </Text>
-              </Box>
-            </Grid.Col>
-            <Grid.Col span={4}>
-              <Box
-                p={6}
-                bg="#27272a"
-                className="rounded-lg text-center border border-zinc-800"
-              >
-                <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                  Anticipos Seleccionados
-                </Text>
-                <Text fz="xs" fw={700} c="emerald.3">
-                  $ {totalSeleccionado.toFixed(2)}
-                </Text>
-              </Box>
-            </Grid.Col>
-            <Grid.Col span={4}>
-              <Box
-                p={6}
-                bg="#27272a"
-                className="rounded-lg text-center border border-zinc-800"
-              >
-                <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                  Restante a Transferir
-                </Text>
-                <Text fz="xs" fw={700} c="amber.3">
-                  $ {restante.toFixed(2)}
-                </Text>
-              </Box>
-            </Grid.Col>
-          </Grid>
-        </Paper>
+        <Grid align="center" gutter="xs">
+          <Grid.Col span={4}>
+            <Box
+              p={6}
+              bg="#27272a"
+              className="rounded-lg text-center border border-zinc-800"
+            >
+              <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                Total Valorización
+              </Text>
+              <Text fz="xs" fw={700} c="cyan.3">
+                $ {montoACubrir.toFixed(2)}
+              </Text>
+            </Box>
+          </Grid.Col>
+          <Grid.Col span={4}>
+            <Box
+              p={6}
+              bg="#27272a"
+              className="rounded-lg text-center border border-zinc-800"
+            >
+              <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                Anticipos Seleccionados
+              </Text>
+              <Text fz="xs" fw={700} c="emerald.3">
+                $ {totalSeleccionado.toFixed(2)}
+              </Text>
+            </Box>
+          </Grid.Col>
+          <Grid.Col span={4}>
+            <Box
+              p={6}
+              bg="#27272a"
+              className="rounded-lg text-center border border-zinc-800"
+            >
+              <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                Restante a Transferir
+              </Text>
+              <Text fz="xs" fw={700} c="amber.3">
+                $ {restante.toFixed(2)}
+              </Text>
+            </Box>
+          </Grid.Col>
+        </Grid>
 
         {/* Listado en Cards de Anticipos */}
         {loading ? (
@@ -285,11 +278,11 @@ export const ModalSeleccionarAnticipos = ({
                           <Text fw={700} fz="xs" c="white">
                             Factura: {ant.factura}
                           </Text>
-                          <Badge color="cyan" variant="light" size="xs">
+                          <Badge color="cyan" variant="light" size="sm">
                             Saldo: ${saldoEfectivo.toFixed(2)}
                           </Badge>
                         </Group>
-                        <Text fz={10} c="dimmed">
+                        <Text fz={11}   >
                           Fecha:{" "}
                           {ant.created_at ? ant.created_at.split(" ")[0] : "-"}
                         </Text>

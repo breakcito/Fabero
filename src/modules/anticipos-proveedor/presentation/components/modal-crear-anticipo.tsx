@@ -7,10 +7,14 @@ import {
   Loader,
   Group,
   Button,
+  ActionIcon,
+  Tooltip,
 } from "@mantine/core";
+import { IconPlus } from "@tabler/icons-react";
 import { z } from "zod";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
+import { RegistroProveedorMineroSimple } from "../../../../presentation/utils/registro-proveedor-minero-simple";
 import { useNotify } from "../../../../hooks/useNotify";
 import type { RES_Proveedor } from "../../../../service/responses/proveedor";
 import type { DTO_CrearAnticipoProveedor } from "../../service/anticipos-proveedor.requests";
@@ -22,6 +26,7 @@ interface ModalCrearAnticipoProps {
   proveedores: RES_Proveedor[];
   loadingProveedores: boolean;
   submitting: boolean;
+  onProveedorCreado?: (proveedor: RES_Proveedor) => void;
 }
 
 const anticipoSchema = z.object({
@@ -42,6 +47,7 @@ export const ModalCrearAnticipo = ({
   proveedores,
   loadingProveedores,
   submitting,
+  onProveedorCreado,
 }: ModalCrearAnticipoProps) => {
   const { notifyError } = useNotify();
 
@@ -50,6 +56,7 @@ export const ModalCrearAnticipo = ({
   const [numeroFactura, setNumeroFactura] = useState<string>("");
   const [saldoInicial, setSaldoInicial] = useState<number | string>("");
   const [evidencias, setEvidencias] = useState<File[]>([]);
+  const [modalProveedorOpen, setModalProveedorOpen] = useState(false);
 
   const handleReset = () => {
     setIdProveedor(null);
@@ -102,34 +109,50 @@ export const ModalCrearAnticipo = ({
     <ModalEstandar
       opened={opened}
       close={handleClose}
-      title="Registrar Nuevo Anticipo"
+      title="Nuevo Anticipo"
       size="lg"
       validateClose
     >
       <Stack gap="md">
         {/* Proveedor Minero */}
-        <Select
-          label="Proveedor Minero:"
-          placeholder={
-            loadingProveedores
-              ? "Cargando proveedores..."
-              : "Seleccione un proveedor"
-          }
-          searchable
-          disabled={loadingProveedores}
-          rightSection={loadingProveedores ? <Loader size={16} /> : undefined}
-          data={proveedores.map((p) => ({
-            value: String(p.id_proveedor),
-            label: `${p.razon_social} (${p.documento})`,
-          }))}
-          value={idProveedor}
-          onChange={setIdProveedor}
-          classNames={fieldClasses}
-          size="xs"
-          radius="lg"
-          required
-          comboboxProps={{ withinPortal: true }}
-        />
+        <Group gap={6} align="flex-end" wrap="nowrap">
+          <Select
+            label="Proveedor Minero:"
+            placeholder={
+              loadingProveedores
+                ? "Cargando proveedores..."
+                : "Seleccione un proveedor"
+            }
+            searchable
+            disabled={loadingProveedores}
+            rightSection={loadingProveedores ? <Loader size={16} /> : undefined}
+            data={proveedores.map((p) => ({
+              value: String(p.id_proveedor),
+              label: p.documento
+                ? `${p.razon_social} (${p.documento})`
+                : p.razon_social,
+            }))}
+            value={idProveedor}
+            onChange={setIdProveedor}
+            classNames={fieldClasses}
+            className="flex-1"
+            size="xs"
+            radius="lg"
+            required
+            comboboxProps={{ withinPortal: true }}
+          />
+          <Tooltip label="Registrar nuevo proveedor" withArrow>
+            <ActionIcon
+              variant="light"
+              color="indigo"
+              size={30}
+              radius="lg"
+              onClick={() => setModalProveedorOpen(true)}
+            >
+              <IconPlus size={16} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
 
         <Group grow gap="md">
           {/* Serie Factura */}
@@ -137,7 +160,7 @@ export const ModalCrearAnticipo = ({
             label="Serie Factura (Opcional):"
             placeholder="Ej: F001"
             value={serieFactura}
-            onChange={(e) => setSerieFactura(e.currentTarget.value)}
+            onChange={(e) => setSerieFactura(e.currentTarget.value.toUpperCase())}
             classNames={fieldClasses}
             size="xs"
             radius="lg"
@@ -191,7 +214,7 @@ export const ModalCrearAnticipo = ({
             Cancelar
           </Button>
           <Button
-            color="emerald"
+            color="teal"
             size="xs"
             radius="lg"
             onClick={handleSubmit}
@@ -201,6 +224,22 @@ export const ModalCrearAnticipo = ({
           </Button>
         </Group>
       </Stack>
+
+      <ModalEstandar
+        opened={modalProveedorOpen}
+        close={() => setModalProveedorOpen(false)}
+        title="Registrar Proveedor Minero"
+        size="md"
+      >
+        <RegistroProveedorMineroSimple
+          onCancel={() => setModalProveedorOpen(false)}
+          onSuccess={(nuevo) => {
+            onProveedorCreado?.(nuevo);
+            setIdProveedor(String(nuevo.id_proveedor));
+            setModalProveedorOpen(false);
+          }}
+        />
+      </ModalEstandar>
     </ModalEstandar>
   );
 };

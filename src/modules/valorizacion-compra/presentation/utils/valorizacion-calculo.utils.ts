@@ -41,9 +41,7 @@ export interface ResultadoCalculoComercial {
 export const calcularEconomiaComercial = (
   params: ParamsCalculoComercial,
 ): ResultadoCalculoComercial => {
-  const tmsKg = Number(
-    (params.pesoNetoKg * (1 - params.leyHumedad / 100)).toFixed(4),
-  );
+  const tmsKg = params.pesoNetoKg * (1 - params.leyHumedad / 100);
   const tmsTon = (params.pesoNetoKg / 1000) * (1 - params.leyHumedad / 100);
 
   if (params.esSinValorComercial) {
@@ -66,7 +64,7 @@ export const calcularEconomiaComercial = (
       params.montoFlete) *
     params.factor;
 
-  const subtotal = Number((ptn * tmsTon).toFixed(2));
+  const subtotal = ptn * tmsTon;
 
   return {
     tmsKg,

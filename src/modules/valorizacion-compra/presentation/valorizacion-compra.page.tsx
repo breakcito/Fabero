@@ -1,16 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
-import {
-  Group,
-  Button,
-  Select,
-  Text,
-  Stack,
-  Loader,
-} from "@mantine/core";
-import {
-  IconPlus,
-  IconHistory,
-} from "@tabler/icons-react";
+import { Group, Button, Select, Text, Stack, Loader } from "@mantine/core";
+import { IconPlus, IconHistory } from "@tabler/icons-react";
 import { useTitlePage } from "../../../hooks/useTitlePage";
 import { usePrint } from "../../../hooks/usePrint";
 import { useNotify } from "../../../hooks/useNotify";
@@ -49,8 +39,12 @@ import type { IArchivo } from "../../../shared/interfaces/archivo";
 const getArchivoObj = (item: unknown): IArchivo => {
   if (typeof item === "object" && item !== null) {
     const obj = item as Record<string, unknown>;
-    const nombreOriginal = String(obj.nombre_original || obj.nombre || "archivo");
-    const extension = String(obj.extension || nombreOriginal.split(".").pop() || "");
+    const nombreOriginal = String(
+      obj.nombre_original || obj.nombre || "archivo",
+    );
+    const extension = String(
+      obj.extension || nombreOriginal.split(".").pop() || "",
+    );
     const pathRelativo = String(obj.path_relativo || obj.path || "");
     let url = String(obj.url || "");
     if (!url && pathRelativo) {
@@ -82,7 +76,8 @@ const getArchivoObj = (item: unknown): IArchivo => {
 const fieldClasses = {
   input:
     "bg-zinc-900/50 border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-white placeholder:text-zinc-500 transition-all h-9.5",
-  label: "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
+  label:
+    "text-zinc-400 mb-1 font-medium text-xs ml-1 flex items-center gap-1.5",
 };
 
 const elegirVersionPreferida = (
@@ -111,7 +106,8 @@ const elegirVersionPreferida = (
 export const ValorizacionCompraPage = () => {
   useTitlePage("Valorizaciones de Compra", true, true);
 
-  const { printTicketLiquidacion, printTicketDirimencia, printingId } = useTicketLiquidacionCompra();
+  const { printTicketLiquidacion, printTicketDirimencia, printingId } =
+    useTicketLiquidacionCompra();
   const { print, prepare } = usePrint();
   const { notifySuccess, notifyError } = useNotify();
 
@@ -125,8 +121,12 @@ export const ValorizacionCompraPage = () => {
   const [filtroEstado, setFiltroEstado] = useState<string>("Todos");
 
   // Selección activa de grupo (cabecera) y versión (propuesta)
-  const [selectedGrupoUuid, setSelectedGrupoUuid] = useState<string | null>(null);
-  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null);
+  const [selectedGrupoUuid, setSelectedGrupoUuid] = useState<string | null>(
+    null,
+  );
+  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(
+    null,
+  );
 
   const [modalHistorialOpened, setModalHistorialOpened] = useState(false);
   const [valorizacionHistorial, setValorizacionHistorial] =
@@ -166,7 +166,9 @@ export const ValorizacionCompraPage = () => {
     const cargar = async () => {
       setLoadingProveedores(true);
       try {
-        const res = await AuxService.get_proveedores({ estado: EstadoBase.Activo });
+        const res = await AuxService.get_proveedores({
+          estado: EstadoBase.Activo,
+        });
         if (res.success && res.data) {
           setProveedores(res.data);
         }
@@ -231,7 +233,8 @@ export const ValorizacionCompraPage = () => {
           ? propuestasActivas[propuestasActivas.length - 1]
           : versionesOrdenadas[versionesOrdenadas.length - 1]);
 
-      let estadoGrupo: EstadoValorizacionCompra = EstadoValorizacionCompra.Anulado;
+      let estadoGrupo: EstadoValorizacionCompra =
+        EstadoValorizacionCompra.Anulado;
       if (versionAprobada) {
         estadoGrupo = EstadoValorizacionCompra.Aprobado;
       } else if (propuestasActivas.length > 0) {
@@ -329,7 +332,8 @@ export const ValorizacionCompraPage = () => {
           </p>
           <p className="text-zinc-400 text-xs">
             Se copiarán los datos de cabecera y sus lotes asociados en estado{" "}
-            <strong className="text-yellow-300">Propuesta</strong> (bancos y anticipos se definen al aprobar).
+            <strong className="text-yellow-300">Propuesta</strong> (bancos y
+            anticipos se definen al aprobar).
           </p>
         </div>
       ),
@@ -391,7 +395,8 @@ export const ValorizacionCompraPage = () => {
             )}
           </p>
           <p className="text-zinc-400 text-xs">
-            Su usuario y fecha/hora quedarán registrados como el solicitante de la Orden de Compra.
+            Su usuario y fecha/hora quedarán registrados como el solicitante de
+            la Orden de Compra.
           </p>
         </div>
       ),
@@ -402,7 +407,8 @@ export const ValorizacionCompraPage = () => {
         try {
           const res = await ValorizacionCompraService.solicitarOc(r.id);
           notifySuccess(
-            res.message || "Solicitud de Orden de Compra registrada exitosamente",
+            res.message ||
+              "Solicitud de Orden de Compra registrada exitosamente",
           );
           await cargarValorizaciones();
         } catch (err) {
@@ -441,7 +447,8 @@ export const ValorizacionCompraPage = () => {
       const filtrados = (cambios as Array<Record<string, unknown>>).filter(
         (c) =>
           !(
-            c.campo_bd === "estado" && String(c.valor_nuevo ?? "") === "Aprobado"
+            c.campo_bd === "estado" &&
+            String(c.valor_nuevo ?? "") === "Aprobado"
           ),
       );
       return { ...log, cambios: filtrados };
@@ -449,7 +456,8 @@ export const ValorizacionCompraPage = () => {
 
     const logsHeader: LogProcesado[] = (valorizacionHistorial.log_cambios || [])
       .filter(
-        (log) => Array.isArray(log.cambios) && (log.cambios as unknown[]).length > 0,
+        (log) =>
+          Array.isArray(log.cambios) && (log.cambios as unknown[]).length > 0,
       )
       .map((log) => ({
         ...log,
@@ -469,7 +477,8 @@ export const ValorizacionCompraPage = () => {
         .map((log) => ({
           ...log,
           motivo: String(
-            log.motivo || `Lote ${loteNombre} (${elem}) - Modificación de Parámetros`,
+            log.motivo ||
+              `Lote ${loteNombre} (${elem}) - Modificación de Parámetros`,
           ),
         }));
     });
@@ -597,9 +606,7 @@ export const ValorizacionCompraPage = () => {
         </div>
 
         <div className="flex items-center gap-2 shrink-0 pb-0.5">
-          {hasActiveFilters && (
-            <LimpiarFiltrosButton onClick={clearFilters} />
-          )}
+          {hasActiveFilters && <LimpiarFiltrosButton onClick={clearFilters} />}
 
           <RefreshButton
             onClick={() => void cargarValorizaciones()}
@@ -620,9 +627,9 @@ export const ValorizacionCompraPage = () => {
       </div>
 
       {/* Disposición Principal: Izquierda (Cabecera y Propuestas más angosta) + Derecha (Detalle y Lotes más ancha) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-12 gap-2 items-start">
         {/* IZQUIERDA: Cards de Cabecera + Propuestas */}
-        <div className="lg:col-span-5 xl:col-span-4 min-w-0 lg:sticky lg:top-4">
+        <div className="col-span-3 min-w-0 lg:sticky lg:top-4">
           <PanelGruposVersiones
             grupos={gruposFiltrados}
             selectedGrupoUuid={grupoEfectivo?.uuidGrupo ?? null}
@@ -650,7 +657,7 @@ export const ValorizacionCompraPage = () => {
         </div>
 
         {/* DERECHA: Detalle económico, bancos/anticipos (si está aprobada) y lotes asociados */}
-        <div className="lg:col-span-7 xl:col-span-8 min-w-0">
+        <div className="col-span-9 min-w-0">
           <PanelDetallePropuesta
             valorizacion={versionEfectiva}
             loading={loading}
@@ -708,9 +715,7 @@ export const ValorizacionCompraPage = () => {
       <ModalEstandar
         opened={modalEvidenciasInfo !== null}
         close={() => setModalEvidenciasInfo(null)}
-        title={
-          modalEvidenciasInfo?.title || "Evidencias / Documentos Adjuntos"
-        }
+        title={modalEvidenciasInfo?.title || "Evidencias / Documentos Adjuntos"}
         size="md"
       >
         <Stack gap="xs">
@@ -733,7 +738,9 @@ export const ValorizacionCompraPage = () => {
         valorizacion={valorizacionAnular}
         onConfirm={handleConfirmarAnular}
         loading={
-          valorizacionAnular ? Boolean(togglingIds[valorizacionAnular.id]) : false
+          valorizacionAnular
+            ? Boolean(togglingIds[valorizacionAnular.id])
+            : false
         }
       />
 

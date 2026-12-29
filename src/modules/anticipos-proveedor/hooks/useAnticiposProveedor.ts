@@ -126,6 +126,20 @@ export const useAnticiposProveedor = () => {
     [],
   );
 
+  const agregarProveedorLocal = useCallback((proveedor: RES_Proveedor) => {
+    setProveedores((prev) => {
+      const existe = prev.some((p) => p.id_proveedor === proveedor.id_proveedor);
+      const next = existe
+        ? prev.map((p) =>
+            p.id_proveedor === proveedor.id_proveedor ? proveedor : p,
+          )
+        : [...prev, proveedor];
+      return [...next].sort((a, b) =>
+        a.razon_social.localeCompare(b.razon_social),
+      );
+    });
+  }, []);
+
   return {
     anticipos,
     loading,
@@ -141,5 +155,6 @@ export const useAnticiposProveedor = () => {
     crearAnticipo,
     anularAnticipo,
     actualizarAnticipoEnLista,
+    agregarProveedorLocal,
   };
 };

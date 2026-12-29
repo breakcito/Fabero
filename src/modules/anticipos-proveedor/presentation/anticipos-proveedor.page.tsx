@@ -52,8 +52,12 @@ const formatearFechaHora = (fechaIso: string): string => {
 const getArchivoObj = (item: unknown): IArchivo => {
   if (typeof item === "object" && item !== null) {
     const obj = item as Record<string, unknown>;
-    const nombreOriginal = String(obj.nombre_original || obj.nombre || "archivo");
-    const extension = String(obj.extension || nombreOriginal.split(".").pop() || "");
+    const nombreOriginal = String(
+      obj.nombre_original || obj.nombre || "archivo",
+    );
+    const extension = String(
+      obj.extension || nombreOriginal.split(".").pop() || "",
+    );
     const pathRelativo = String(obj.path_relativo || obj.path || "");
     let url = String(obj.url || "");
     if (!url && pathRelativo) {
@@ -83,7 +87,7 @@ const getArchivoObj = (item: unknown): IArchivo => {
 };
 
 export default function AnticiposProveedorPage() {
-  useTitlePage("Anticipos Proveedor");
+  useTitlePage("Anticipos a Proveedores");
 
   const { notifySuccess, notifyError } = useNotify();
 
@@ -101,6 +105,7 @@ export default function AnticiposProveedorPage() {
     crearAnticipo,
     anularAnticipo,
     actualizarAnticipoEnLista,
+    agregarProveedorLocal,
   } = useAnticiposProveedor();
 
   const [modalCrearOpened, setModalCrearOpened] = useState(false);
@@ -188,7 +193,8 @@ export default function AnticiposProveedorPage() {
 
   const hayCambiosEvidencias =
     modalEvidencias !== null &&
-    (modalEvidencias.nuevos.length > 0 || modalEvidencias.eliminados.length > 0);
+    (modalEvidencias.nuevos.length > 0 ||
+      modalEvidencias.eliminados.length > 0);
 
   const getBadgeEstado = (estado: string) => {
     switch (estado) {
@@ -233,7 +239,11 @@ export default function AnticiposProveedorPage() {
           {/* Proveedor */}
           <Select
             label="Proveedor Minero:"
-            placeholder={loadingProveedores ? "Cargando proveedores..." : "Todos los proveedores"}
+            placeholder={
+              loadingProveedores
+                ? "Cargando proveedores..."
+                : "Todos los proveedores"
+            }
             searchable
             clearable
             disabled={loadingProveedores}
@@ -255,7 +265,12 @@ export default function AnticiposProveedorPage() {
           <Select
             label="Estado:"
             placeholder="Seleccionar estado"
-            data={["Todos", EstadoAnticipoProveedor.ConSaldo, EstadoAnticipoProveedor.SinSaldo, EstadoAnticipoProveedor.Anulado]}
+            data={[
+              "Todos",
+              EstadoAnticipoProveedor.ConSaldo,
+              EstadoAnticipoProveedor.SinSaldo,
+              EstadoAnticipoProveedor.Anulado,
+            ]}
             value={filtroEstado}
             onChange={(val) => setFiltroEstado(val || "Todos")}
             classNames={fieldClasses}
@@ -289,23 +304,7 @@ export default function AnticiposProveedorPage() {
             textAlign: "center",
             width: 50,
           },
-          
-          {
-            accessor: "registro",
-            title: "Fecha / Registrado",
-            textAlign: "center",
-            render: (r: RES_AnticipoProveedor) => (
-              <div>
-               
-                <Text size="11px" c="dimmed">
-                  {r.empleado_registro_nombre}
-                </Text>
-                 <Text size="10px" fw={600} className="font-mono text-zinc-200">
-                  {formatearFechaHora(r.created_at)}
-                </Text>
-              </div>
-            ),
-          },
+
           {
             accessor: "proveedor_nombre",
             title: "Proveedor Minero",
@@ -322,7 +321,7 @@ export default function AnticiposProveedorPage() {
             textAlign: "center",
             render: (r: RES_AnticipoProveedor) =>
               r.serie_factura || r.numero_factura ? (
-                <Text size="xs" className="font-mono text-zinc-300">
+                <Text size="sm" className="font-mono text-zinc-300">
                   {r.serie_factura || "—"}-{r.numero_factura || "—"}
                 </Text>
               ) : (
@@ -336,7 +335,7 @@ export default function AnticiposProveedorPage() {
             title: "Monto Inicial",
             textAlign: "center",
             render: (r: RES_AnticipoProveedor) => (
-              <Text size="xs" fw={600} className="font-mono text-emerald-400">
+              <Text size="sm" fw={600} className="font-mono text-emerald-400">
                 ${r.saldo_inicial.toFixed(2)}
               </Text>
             ),
@@ -346,7 +345,7 @@ export default function AnticiposProveedorPage() {
             title: "Saldo Actual",
             textAlign: "center",
             render: (r: RES_AnticipoProveedor) => (
-              <Text size="xs" fw={600} className="font-mono text-cyan-400">
+              <Text size="sm" fw={600} className="font-mono text-cyan-400">
                 ${r.saldo_actual.toFixed(2)}
               </Text>
             ),
@@ -356,6 +355,18 @@ export default function AnticiposProveedorPage() {
             title: "Estado",
             textAlign: "center",
             render: (r: RES_AnticipoProveedor) => getBadgeEstado(r.estado),
+          },
+          {
+            accessor: "registro",
+            title: "Fecha Registro",
+            render: (r: RES_AnticipoProveedor) => (
+              <div>
+                <Text size="xs">{r.empleado_registro_nombre}</Text>
+                <Text size="xs" fw={600} className=" text-zinc-200">
+                  {formatearFechaHora(r.created_at)}
+                </Text>
+              </div>
+            ),
           },
           {
             accessor: "acciones",
@@ -373,7 +384,7 @@ export default function AnticiposProveedorPage() {
                     radius="md"
                     onClick={() => setModalTransaccionesInfo(r)}
                   >
-                    <IconReceipt2 size={14} />
+                    <IconReceipt2 size={16} />
                   </ActionIcon>
                 </Tooltip>
 
@@ -386,7 +397,7 @@ export default function AnticiposProveedorPage() {
                     radius="md"
                     onClick={() => handleAbrirEvidencias(r)}
                   >
-                    <IconFiles size={14} />
+                    <IconFiles size={16} />
                   </ActionIcon>
                 </Tooltip>
 
@@ -408,7 +419,7 @@ export default function AnticiposProveedorPage() {
                         })
                       }
                     >
-                      <IconBan size={14} />
+                      <IconBan size={16} />
                     </ActionIcon>
                   </Tooltip>
                 )}
@@ -436,6 +447,7 @@ export default function AnticiposProveedorPage() {
         proveedores={proveedores}
         loadingProveedores={loadingProveedores}
         submitting={submitting}
+        onProveedorCreado={agregarProveedorLocal}
       />
 
       {/* Modal Anular */}
@@ -489,7 +501,9 @@ export default function AnticiposProveedorPage() {
                         color="red"
                         size="md"
                         radius="md"
-                        onClick={() => handleQuitarEvidencia(archivo.path_relativo)}
+                        onClick={() =>
+                          handleQuitarEvidencia(archivo.path_relativo)
+                        }
                       >
                         <IconTrash size={16} />
                       </ActionIcon>

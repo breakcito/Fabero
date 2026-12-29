@@ -7,26 +7,19 @@ import {
   Group,
   Stack,
   Text,
-  Paper,
   Loader,
   Badge,
   Box,
   Alert,
 } from "@mantine/core";
-import {
-  IconFileText,
-  IconCoins,
-  IconCheck,
-  IconFlask,
-  IconInfoCircle,
-  IconCalendar,
-} from "@tabler/icons-react";
+import { IconCheck, IconInfoCircle, IconCalendar } from "@tabler/icons-react";
 import { ElementoQuimicoValorizacion } from "../../../../shared/enums/_generic/elemento-quimico-valorizacion";
 import { AuxService } from "../../../../service/auxiliar.service";
 import { ValorizacionCompraService } from "../../service/valorizacion-compra.service";
 import { useNotify } from "../../../../hooks/useNotify";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { CustomDatePicker } from "../../../../presentation/utils/date-picker-input";
+import { formatNumber } from "../../../../shared/functions/formatNumber";
 import {
   MAX_ELEMENTOS_POR_PROPUESTA,
   MAX_LOTES_POR_PROPUESTA,
@@ -412,10 +405,10 @@ export const ModalAgregarLote = ({
       setLeyRecuperacion(g.ley_recuperacion_cierre || 0);
     } else {
       setSelectedGrupoAnalisisId(null);
-      setLeyOro(loteSeleccionado.ley_oro || 0);
-      setLeyPlata(loteSeleccionado.ley_plata || 0);
-      setLeyHumedad(loteSeleccionado.ley_humedad || 0);
-      setLeyRecuperacion(loteSeleccionado.ley_recuperacion || 0);
+      setLeyOro(0);
+      setLeyPlata(0);
+      setLeyHumedad(0);
+      setLeyRecuperacion(0);
     }
 
     // Sugerencia inicial de fecha_documento: fecha de ingreso si existe
@@ -440,7 +433,16 @@ export const ModalAgregarLote = ({
   const handleSelectGrupo = (grupoIdStr: string | null) => {
     const anterior = selectedGrupoAnalisisId;
     setSelectedGrupoAnalisisId(grupoIdStr);
-    if (!grupoIdStr) return;
+    if (!grupoIdStr) {
+      setLeyOro(0);
+      setLeyPlata(0);
+      setLeyHumedad(0);
+      setLeyRecuperacion(0);
+      setRecuperacion(0);
+      setMaquila(0);
+      setConsumo(0);
+      return;
+    }
     if (detalleEditar && anterior === grupoIdStr) return;
     const g = gruposDelLote.find((item) => String(item.id) === grupoIdStr);
     if (g) {
@@ -451,7 +453,11 @@ export const ModalAgregarLote = ({
           ? g.ley_humedad_cierre
           : (loteSeleccionado?.ley_humedad ?? 0),
       );
-      setLeyRecuperacion(g.ley_recuperacion_cierre || 0);
+      const recGrupo = g.ley_recuperacion_cierre || 0;
+      setLeyRecuperacion(recGrupo);
+      if (recGrupo > 0) {
+        setRecuperacion(recGrupo);
+      }
     }
   };
 
@@ -603,23 +609,30 @@ export const ModalAgregarLote = ({
 
   useEffect(() => {
     if (detalleEditar) return;
-    if (!loteSeleccionado || !elemento) {
+    if (!loteSeleccionado || !elemento || !selectedGrupoAnalisisId) {
       setRecuperacion(0);
       setMaquila(0);
       setConsumo(0);
       return;
     }
 
-    if (condicionActual) {
-      setRecuperacion(condicionActual.recuperacion);
-      setMaquila(condicionActual.maquila);
-      setConsumo(condicionActual.consumo);
-    } else {
-      setRecuperacion(0);
-      setMaquila(0);
-      setConsumo(0);
-    }
-  }, [condicionActual, loteSeleccionado, elemento, detalleEditar]);
+    setRecuperacion(
+      numRecLey > 0
+        ? numRecLey
+        : condicionActual
+          ? condicionActual.recuperacion
+          : 0,
+    );
+    setMaquila(condicionActual ? condicionActual.maquila : 0);
+    setConsumo(condicionActual ? condicionActual.consumo : 0);
+  }, [
+    condicionActual,
+    loteSeleccionado,
+    elemento,
+    detalleEditar,
+    selectedGrupoAnalisisId,
+    numRecLey,
+  ]);
 
   const recuperacionMaxima = useMemo<number | null>(() => {
     if (detalleEditar) {
@@ -656,9 +669,9 @@ export const ModalAgregarLote = ({
   const esSinValorComercial = loteSeleccionado?.con_valor_comercial === false;
 
   const ley = useMemo(() => {
-    if (!loteSeleccionado || !elemento) return 0;
+    if (!loteSeleccionado || !elemento || !selectedGrupoAnalisisId) return 0;
     return elemento === ElementoQuimicoValorizacion.Oro ? numOro : numPlata;
-  }, [loteSeleccionado, elemento, numOro, numPlata]);
+  }, [loteSeleccionado, elemento, selectedGrupoAnalisisId, numOro, numPlata]);
 
   const calculo = useMemo(() => {
     return calcularEconomiaComercial({
@@ -816,7 +829,7 @@ export const ModalAgregarLote = ({
       maquila: esSinValorComercial ? 0 : numMaq,
       consumo: esSinValorComercial ? 0 : numRea,
       factor: numFac,
-      precio_por_tonelada: Number(calculo.precioPorTonelada.toFixed(6)),
+      precio_por_tonelada: calculo.precioPorTonelada,
       monto_penalidad: esSinValorComercial ? 0 : numPen,
       monto_flete: esSinValorComercial ? 0 : numFle,
       descuento: 0,
@@ -846,11 +859,7 @@ export const ModalAgregarLote = ({
     <ModalEstandar
       opened={opened}
       close={onClose}
-      title={
-        detalleEditar
-          ? "Editar Condiciones del Lote"
-          : "Agregar Lote a Valorización"
-      }
+      title={detalleEditar ? "Editar Condiciones del Lote" : "Agregar Lote"}
       size="xl"
       validateClose
     >
@@ -866,7 +875,8 @@ export const ModalAgregarLote = ({
         <Grid gutter="xs">
           <Grid.Col span={{ base: 12, sm: 8 }}>
             <Select
-              label="Lote Disponible:"
+              label="Lote:"
+              clearable
               placeholder={loadingLotes ? "Cargando..." : "[Seleccione Lote]"}
               disabled={loadingLotes || Boolean(detalleEditar)}
               rightSection={loadingLotes ? <Loader size={16} /> : undefined}
@@ -911,156 +921,179 @@ export const ModalAgregarLote = ({
 
         {/* Card de Información del Lote + Fecha Documento */}
         {loteSeleccionado ? (
-          <Paper
-            p="sm"
-            radius="md"
-            bg="#18181b"
-            className="border border-zinc-800/80 space-y-2.5"
-          >
+          <Stack gap={16}>
             <Group justify="space-between" align="center" wrap="wrap" gap={6}>
-              <Group gap={6}>
-                <IconFileText size={16} className="text-amber-400" />
-                <Text fw={700} fz="xs" c="white">
-                  Lote: {loteSeleccionado.correlativo_lote}
-                </Text>
-                {esSinValorComercial && (
-                  <Badge variant="filled" color="red" size="xs" radius="sm">
-                    SIN VALOR COMERCIAL
-                  </Badge>
-                )}
-              </Group>
+              {esSinValorComercial && (
+                <Badge variant="filled" color="red" size="sm" radius="sm">
+                  SIN VALOR COMERCIAL
+                </Badge>
+              )}
               <Group gap={6} wrap="wrap">
-                <Badge variant="outline" color="blue" size="xs" radius="sm">
+                <Badge variant="outline" color="blue" size="sm" radius="sm">
                   G.R.R: {loteSeleccionado.grr || "—"}
                 </Badge>
-                <Badge variant="outline" color="indigo" size="xs" radius="sm">
+                <Badge variant="outline" color="indigo" size="sm" radius="sm">
                   G.R.T: {loteSeleccionado.grt || "—"}
                 </Badge>
-                <Badge variant="light" color="gray" size="xs" radius="sm">
+                <Badge variant="light" color="gray" size="sm" radius="sm">
                   Ing: {fmtFechaCorta(loteSeleccionado.created_at)}
                 </Badge>
-                <Badge variant="light" color="violet" size="xs" radius="sm">
+                <Badge variant="light" color="violet" size="sm" radius="sm">
                   Muest: {fmtFechaCorta(loteSeleccionado.fecha_muestreo)}
                 </Badge>
               </Group>
             </Group>
 
-            <Grid gutter="xs" pt={2}>
-              <Grid.Col span={3}>
-                <Box
-                  p="xs"
-                  bg="#27272a"
-                  className="rounded-lg text-center border border-zinc-800"
-                >
-                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                    TMH (t)
-                  </Text>
-                  <Text fz="xs" fw={700} c="cyan.3" className="font-mono">
-                    {(loteSeleccionado.tmh / 1000).toFixed(3)}
-                  </Text>
-                </Box>
-              </Grid.Col>
-              <Grid.Col span={3}>
-                <Box
-                  p="xs"
-                  bg="#27272a"
-                  className="rounded-lg text-center border border-zinc-800"
-                >
-                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                    % H₂O
-                  </Text>
-                  <Text fz="xs" fw={700} c="amber.3" className="font-mono">
-                    {numHum.toFixed(2)}%
-                  </Text>
-                </Box>
-              </Grid.Col>
-              <Grid.Col span={3}>
-                <Box
-                  p="xs"
-                  bg="#27272a"
-                  className="rounded-lg text-center border border-zinc-800"
-                >
-                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                    TMS (t)
-                  </Text>
-                  <Text fz="xs" fw={700} c="emerald.3" className="font-mono">
-                    {calculo.tmsTon.toFixed(3)}
-                  </Text>
-                </Box>
-              </Grid.Col>
-              <Grid.Col span={3}>
-                <Box
-                  p="xs"
-                  bg="#27272a"
-                  className="rounded-lg text-center border border-zinc-800"
-                >
-                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                    Ley ({esOro ? "Au" : "Ag"})
-                  </Text>
-                  <Text fz="xs" fw={700} c="yellow.3" className="font-mono">
-                    {ley.toFixed(3)} oz/tc
-                  </Text>
-                </Box>
-              </Grid.Col>
-            </Grid>
+            {/* Selector de Grupo de Análisis y Ajuste de Leyes */}
+            {loteSeleccionado && (
+              <div className="">
+                {detalleEditar && (
+                  <Alert
+                    variant="light"
+                    color="yellow"
+                    icon={<IconInfoCircle size={16} />}
+                    className="text-xs"
+                  >
+                    Al cambiar el grupo de análisis, el grupo anterior queda
+                    libre y el nuevo queda con propuesta en Cierre de Leyes.
+                  </Alert>
+                )}
 
-            {/* Selector de fecha_documento con 2 botones rápidos */}
-            <Grid gutter="xs" align="flex-end" pt={2}>
-              <Grid.Col span={{ base: 12, sm: 6 }}>
-                <CustomDatePicker
-                  label="Fecha Documento (Lote):"
-                  value={fechaDocumento ?? undefined}
-                  onChange={(d) => setFechaDocumento(d ? toDateYmd(d) : null)}
-                  placeholder="DD/MM/YYYY"
-                  size="xs"
-                  radius="lg"
-                  classNames={fieldClasses}
-                />
-              </Grid.Col>
-              <Grid.Col span={{ base: 12, sm: 6 }}>
-                <Group gap="xs" pb={2}>
-                  <Button
-                    size="xs"
-                    radius="lg"
-                    variant={
-                      fechaDocumento &&
-                      fechaDocumento === loteSeleccionado.created_at
-                        ? "filled"
-                        : "light"
-                    }
-                    color="cyan"
-                    disabled={!loteSeleccionado.created_at}
-                    leftSection={<IconCalendar size={13} />}
-                    onClick={() =>
-                      loteSeleccionado.created_at &&
-                      setFechaDocumento(loteSeleccionado.created_at)
-                    }
+                <Grid gutter="xs" align="flex-end">
+                  <Grid.Col span={{ base: 12, sm: 8 }}>
+                    <Select
+                      label="Seleccionar Grupo de Análisis:"
+                      placeholder="[Seleccione Grupo de Análisis]"
+                      data={opcionesGrupos}
+                      value={selectedGrupoAnalisisId}
+                      onChange={handleSelectGrupo}
+                      size="xs"
+                      clearable
+                      radius="lg"
+                      classNames={fieldClasses}
+                    />
+                  </Grid.Col>
+                  <Grid.Col span={{ base: 12, sm: 4 }}>
+                    <NumberInput
+                      label={
+                        !elemento ? "Ley:" : esOro ? "Ley Oro:" : "Ley Plata:"
+                      }
+                      disabled={!selectedGrupoAnalisisId || !elemento}
+                      value={
+                        !selectedGrupoAnalisisId || !elemento
+                          ? 0
+                          : esOro
+                            ? leyOro
+                            : leyPlata
+                      }
+                      onChange={(val) => {
+                        if (esOro) setLeyOro(val ?? 0);
+                        else setLeyPlata(val ?? 0);
+                      }}
+                      min={0}
+                      step={0.001}
+                      size="xs"
+                      radius="lg"
+                      hideControls
+                      rightSection={
+                        <Text fz={10} c="zinc.5" mr={6}>
+                          oz/tc
+                        </Text>
+                      }
+                      rightSectionWidth={46}
+                      classNames={fieldClasses}
+                    />
+                  </Grid.Col>
+                </Grid>
+              </div>
+            )}
+
+            {selectedGrupoAnalisisId ? (
+              <Grid gutter="xs" columns={15}>
+                <Grid.Col span={3}>
+                  <Box
+                    p="xs"
+                    bg="#27272a"
+                    className="rounded-lg text-center border border-zinc-800"
                   >
-                    Ingreso ({fmtFechaCorta(loteSeleccionado.created_at)})
-                  </Button>
-                  <Button
-                    size="xs"
-                    radius="lg"
-                    variant={
-                      fechaDocumento &&
-                      fechaDocumento === loteSeleccionado.fecha_muestreo
-                        ? "filled"
-                        : "light"
-                    }
-                    color="violet"
-                    disabled={!loteSeleccionado.fecha_muestreo}
-                    leftSection={<IconCalendar size={13} />}
-                    onClick={() =>
-                      loteSeleccionado.fecha_muestreo &&
-                      setFechaDocumento(loteSeleccionado.fecha_muestreo)
-                    }
+                    <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                      TMH (t)
+                    </Text>
+                    <Text fz="xs" fw={700} c="cyan.3" className="font-mono">
+                      {formatNumber(loteSeleccionado.tmh / 1000, 3)}
+                    </Text>
+                  </Box>
+                </Grid.Col>
+                <Grid.Col span={3}>
+                  <Box
+                    p="xs"
+                    bg="#27272a"
+                    className="rounded-lg text-center border border-zinc-800"
                   >
-                    Muestreo ({fmtFechaCorta(loteSeleccionado.fecha_muestreo)})
-                  </Button>
-                </Group>
-              </Grid.Col>
-            </Grid>
-          </Paper>
+                    <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                      % H₂O
+                    </Text>
+                    <Text fz="xs" fw={700} c="amber.3" className="font-mono">
+                      {formatNumber(numHum, 2)}%
+                    </Text>
+                  </Box>
+                </Grid.Col>
+                <Grid.Col span={3}>
+                  <Box
+                    p="xs"
+                    bg="#27272a"
+                    className="rounded-lg text-center border border-zinc-800"
+                  >
+                    <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                      TMS (t)
+                    </Text>
+                    <Text fz="xs" fw={700} c="emerald.3" className="font-mono">
+                      {formatNumber(calculo.tmsTon, 3)}
+                    </Text>
+                  </Box>
+                </Grid.Col>
+                <Grid.Col span={3}>
+                  <Box
+                    p="xs"
+                    bg="#27272a"
+                    className="rounded-lg text-center border border-zinc-800"
+                  >
+                    <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                      Ley ({esOro ? "Au" : "Ag"})
+                    </Text>
+                    <Text fz="xs" fw={700} c="yellow.3" className="font-mono">
+                      {formatNumber(ley, 3)} oz/tc
+                    </Text>
+                  </Box>
+                </Grid.Col>{" "}
+                <Grid.Col span={3}>
+                  <Box
+                    p="xs"
+                    bg="#27272a"
+                    className="rounded-lg text-center border border-zinc-800"
+                  >
+                    <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                      % Recuperación
+                    </Text>
+                    <Text fz="xs" fw={700} c="amber.3" className="font-mono">
+                      {formatNumber(numRecLey, 2)}%
+                    </Text>
+                  </Box>
+                </Grid.Col>
+              </Grid>
+            ) : (
+              <Box
+                p="xs"
+                bg="#18181b"
+                className="rounded-lg border border-dashed border-zinc-800 text-center"
+              >
+                <Text fz="xs" c="zinc.5">
+                  Seleccione un grupo de análisis para visualizar las leyes y
+                  balances.
+                </Text>
+              </Box>
+            )}
+          </Stack>
         ) : (
           <Box
             p="sm"
@@ -1073,357 +1106,277 @@ export const ModalAgregarLote = ({
           </Box>
         )}
 
-        {/* Selector de Grupo de Análisis y Ajuste de Leyes */}
+        <Grid gutter="md" py={4}>
+          <Grid.Col span={{ base: 6, sm: 3 }}>
+            <NumberInput
+              label="INTER ($/oz):"
+              description={
+                esSinValorComercial
+                  ? "Sin valor comercial."
+                  : precioEncontrado
+                    ? `INTER (${precioEncontrado.fecha})`
+                    : "Sin INTER para la fecha."
+              }
+              value={inter}
+              onChange={(val) => setInter(val ?? 0)}
+              min={0}
+              size="xs"
+              radius="lg"
+              hideControls
+              rightSection={
+                <Text fz={10} c="zinc.5" mr={6}>
+                  $/oz
+                </Text>
+              }
+              rightSectionWidth={42}
+              classNames={fieldClasses}
+              disabled={!selectedGrupoAnalisisId || esSinValorComercial}
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 6, sm: 3 }}>
+            <NumberInput
+              label="DES. INTER ($/oz):"
+              value={desInter}
+              onChange={(val) => setDesInter(val ?? 0)}
+              min={0}
+              size="xs"
+              radius="lg"
+              hideControls
+              rightSection={
+                <Text fz={10} c="zinc.5" mr={6}>
+                  $/oz
+                </Text>
+              }
+              rightSectionWidth={42}
+              classNames={fieldClasses}
+              disabled={!selectedGrupoAnalisisId || esSinValorComercial}
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 6, sm: 3 }}>
+            <NumberInput
+              label="RECUPERACIÓN (%):"
+              description={
+                recuperacionMaxima !== null && recuperacionMaxima > 0
+                  ? `Máx: ${formatNumber(recuperacionMaxima, 2)}%`
+                  : undefined
+              }
+              value={recuperacion}
+              onChange={handleRecuperacionChange}
+              min={0}
+              max={100}
+              size="xs"
+              radius="lg"
+              hideControls
+              rightSection={
+                <Text fz={10} c="zinc.5" mr={6}>
+                  %
+                </Text>
+              }
+              rightSectionWidth={30}
+              classNames={fieldClasses}
+              disabled={!selectedGrupoAnalisisId || esSinValorComercial}
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 6, sm: 3 }}>
+            <NumberInput
+              label="FACTOR:"
+              description="Default: 1.10231"
+              value={factor}
+              onChange={(val) => setFactor(val ?? FACTOR_POR_DEFECTO)}
+              min={0}
+              step={0.00001}
+              size="xs"
+              radius="lg"
+              hideControls
+              classNames={fieldClasses}
+              disabled={!selectedGrupoAnalisisId}
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 6, sm: 3 }}>
+            <NumberInput
+              label="MAQUILA ($/tc):"
+              value={maquila}
+              onChange={(val) => setMaquila(val ?? 0)}
+              min={0}
+              size="xs"
+              radius="lg"
+              hideControls
+              rightSection={
+                <Text fz={10} c="zinc.5" mr={6}>
+                  $/tc
+                </Text>
+              }
+              rightSectionWidth={42}
+              classNames={fieldClasses}
+              disabled={!selectedGrupoAnalisisId || esSinValorComercial}
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 6, sm: 3 }}>
+            <NumberInput
+              label="RC / REACT ($/tc):"
+              value={consumo}
+              onChange={(val) => setConsumo(val ?? 0)}
+              min={0}
+              size="xs"
+              radius="lg"
+              hideControls
+              rightSection={
+                <Text fz={10} c="zinc.5" mr={6}>
+                  $/tc
+                </Text>
+              }
+              rightSectionWidth={42}
+              classNames={fieldClasses}
+              disabled={!selectedGrupoAnalisisId || esSinValorComercial}
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 6, sm: 3 }}>
+            <NumberInput
+              label="PENALIDAD ($/tc):"
+              value={montoPenalidad}
+              onChange={(val) => setMontoPenalidad(val ?? 0)}
+              min={0}
+              size="xs"
+              radius="lg"
+              hideControls
+              rightSection={
+                <Text fz={10} c="zinc.5" mr={6}>
+                  $/tc
+                </Text>
+              }
+              rightSectionWidth={42}
+              classNames={fieldClasses}
+              disabled={!selectedGrupoAnalisisId || esSinValorComercial}
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 6, sm: 3 }}>
+            <NumberInput
+              label="FLETE ($/tc):"
+              value={montoFlete}
+              onChange={(val) => setMontoFlete(val ?? 0)}
+              min={0}
+              size="xs"
+              radius="lg"
+              hideControls
+              rightSection={
+                <Text fz={10} c="zinc.5" mr={6}>
+                  $/tc
+                </Text>
+              }
+              rightSectionWidth={42}
+              classNames={fieldClasses}
+              disabled={!selectedGrupoAnalisisId || esSinValorComercial}
+            />
+          </Grid.Col>
+        </Grid>
+
         {loteSeleccionado && (
-          <Paper
-            p="sm"
-            radius="md"
-            bg="#18181b"
-            className="border border-zinc-800/80 space-y-2.5"
-          >
-            <Group justify="space-between" align="center">
-              <Text
-                fw={700}
-                fz="xs"
-                c="cyan.4"
-                className="flex items-center gap-1.5"
-              >
-                <IconFlask size={16} /> Grupo de Análisis y Leyes
-              </Text>
-              {grupoSeleccionadoObj ? (
-                <Badge
-                  color="cyan"
-                  variant="light"
-                  size="xs"
-                  radius="sm"
-                  fw={600}
-                >
-                  {grupoSeleccionadoObj.nombre}
-                </Badge>
-              ) : (
-                <Badge color="zinc" variant="outline" size="xs" radius="sm">
-                  Sin grupo asignado
-                </Badge>
-              )}
-            </Group>
-
-            {detalleEditar && (
-              <Alert
-                variant="light"
-                color="yellow"
-                icon={<IconInfoCircle size={16} />}
-                className="text-xs"
-              >
-                Al cambiar el grupo de análisis, el grupo anterior queda libre y
-                el nuevo queda con propuesta en Cierre de Leyes.
-              </Alert>
-            )}
-
-            <Grid gutter="xs" align="flex-end">
-              <Grid.Col span={{ base: 12, sm: 8 }}>
-                <Select
-                  label="Seleccionar Grupo de Análisis:"
-                  placeholder="[Seleccione Grupo de Análisis]"
-                  data={opcionesGrupos}
-                  value={selectedGrupoAnalisisId}
-                  onChange={handleSelectGrupo}
+          <Grid gutter="xs" align="flex-end">
+            <Grid.Col span={{ base: 12, sm: 3 }}>
+              <CustomDatePicker
+                label="Fecha Documento:"
+                value={fechaDocumento ?? undefined}
+                onChange={(d) => setFechaDocumento(d ? toDateYmd(d) : null)}
+                placeholder="DD/MM/YYYY"
+                size="xs"
+                radius="lg"
+                classNames={fieldClasses}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 7 }}>
+              <Group gap="xs" wrap="nowrap" pb={2} grow>
+                <Button
                   size="xs"
                   radius="lg"
-                  classNames={fieldClasses}
-                />
-              </Grid.Col>
-              <Grid.Col span={{ base: 12, sm: 4 }}>
-                <NumberInput
-                  label={!elemento ? "Ley:" : esOro ? "Ley Oro:" : "Ley Plata:"}
-                  value={!elemento ? 0 : esOro ? leyOro : leyPlata}
-                  onChange={(val) => {
-                    if (esOro) setLeyOro(val ?? 0);
-                    else setLeyPlata(val ?? 0);
-                  }}
-                  min={0}
-                  step={0.001}
-                  size="xs"
-                  radius="lg"
-                  hideControls
-                  rightSection={
-                    <Text fz={10} c="zinc.5" mr={6}>
-                      oz/tc
-                    </Text>
+                  variant={
+                    fechaDocumento &&
+                    fechaDocumento === loteSeleccionado.created_at
+                      ? "filled"
+                      : "light"
                   }
-                  rightSectionWidth={46}
-                  classNames={fieldClasses}
-                />
-              </Grid.Col>
-            </Grid>
-          </Paper>
-        )}
-
-        {/* Inputs de Condiciones de Valorización */}
-        <Paper
-          p="sm"
-          radius="md"
-          bg="#18181b"
-          className="border border-zinc-800/80"
-        >
-          <Group
-            justify="space-between"
-            align="center"
-            mb="xs"
-            wrap="wrap"
-            gap={8}
-          >
-            <Text
-              fw={600}
-              fz="xs"
-              c="amber.4"
-              className="flex items-center gap-1.5"
-            >
-              <IconCoins size={15} /> Condiciones Comerciales y Valorización
-            </Text>
-            {condicionActual ? (
-              <Badge color="teal" variant="light" size="xs" radius="sm">
-                {condicionActual.ley_inicio !== null &&
-                condicionActual.ley_fin !== null
-                  ? `Condición: [${condicionActual.ley_inicio} - ${condicionActual.ley_fin} oz/tc] (Rec: ${condicionActual.recuperacion}%, Maq: $${condicionActual.maquila})`
-                  : `Condición aplicada (Rec: ${condicionActual.recuperacion}%, Maq: $${condicionActual.maquila})`}
-              </Badge>
-            ) : (
-              <Badge color="zinc" variant="outline" size="xs" radius="sm">
-                Sin condición registrada para esta ley (valores manuales)
-              </Badge>
-            )}
-          </Group>
-
-          <Grid gutter="xs">
-            <Grid.Col span={{ base: 6, sm: 3 }}>
-              <NumberInput
-                label="INTER ($/oz):"
-                description={
-                  esSinValorComercial
-                    ? "Sin valor comercial."
-                    : precioEncontrado
-                      ? `INTER (${precioEncontrado.fecha})`
-                      : "Sin INTER para la fecha."
-                }
-                value={inter}
-                onChange={(val) => setInter(val ?? 0)}
-                min={0}
-                size="xs"
-                radius="lg"
-                hideControls
-                rightSection={
-                  <Text fz={10} c="zinc.5" mr={6}>
-                    $/oz
-                  </Text>
-                }
-                rightSectionWidth={42}
-                classNames={fieldClasses}
-                disabled={esSinValorComercial}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 3 }}>
-              <NumberInput
-                label="DES. INTER ($/oz):"
-                value={desInter}
-                onChange={(val) => setDesInter(val ?? 0)}
-                min={0}
-                size="xs"
-                radius="lg"
-                hideControls
-                rightSection={
-                  <Text fz={10} c="zinc.5" mr={6}>
-                    $/oz
-                  </Text>
-                }
-                rightSectionWidth={42}
-                classNames={fieldClasses}
-                disabled={esSinValorComercial}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 3 }}>
-              <NumberInput
-                label="RECUPERACIÓN (%):"
-                description={
-                  recuperacionMaxima !== null && recuperacionMaxima > 0
-                    ? `Máx: ${recuperacionMaxima.toFixed(2)}%`
-                    : undefined
-                }
-                value={recuperacion}
-                onChange={handleRecuperacionChange}
-                min={0}
-                max={100}
-                size="xs"
-                radius="lg"
-                hideControls
-                rightSection={
-                  <Text fz={10} c="zinc.5" mr={6}>
-                    %
-                  </Text>
-                }
-                rightSectionWidth={30}
-                classNames={fieldClasses}
-                disabled={esSinValorComercial}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 3 }}>
-              <NumberInput
-                label="FACTOR:"
-                description="Default: 1.10231"
-                value={factor}
-                onChange={(val) => setFactor(val ?? FACTOR_POR_DEFECTO)}
-                min={0}
-                step={0.00001}
-                size="xs"
-                radius="lg"
-                hideControls
-                classNames={fieldClasses}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 3 }}>
-              <NumberInput
-                label="MAQUILA ($/tc):"
-                value={maquila}
-                onChange={(val) => setMaquila(val ?? 0)}
-                min={0}
-                size="xs"
-                radius="lg"
-                hideControls
-                rightSection={
-                  <Text fz={10} c="zinc.5" mr={6}>
-                    $/tc
-                  </Text>
-                }
-                rightSectionWidth={42}
-                classNames={fieldClasses}
-                disabled={esSinValorComercial}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 3 }}>
-              <NumberInput
-                label="RC / REACT ($/tc):"
-                value={consumo}
-                onChange={(val) => setConsumo(val ?? 0)}
-                min={0}
-                size="xs"
-                radius="lg"
-                hideControls
-                rightSection={
-                  <Text fz={10} c="zinc.5" mr={6}>
-                    $/tc
-                  </Text>
-                }
-                rightSectionWidth={42}
-                classNames={fieldClasses}
-                disabled={esSinValorComercial}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 3 }}>
-              <NumberInput
-                label="PENALIDAD ($/tc):"
-                value={montoPenalidad}
-                onChange={(val) => setMontoPenalidad(val ?? 0)}
-                min={0}
-                size="xs"
-                radius="lg"
-                hideControls
-                rightSection={
-                  <Text fz={10} c="zinc.5" mr={6}>
-                    $/tc
-                  </Text>
-                }
-                rightSectionWidth={42}
-                classNames={fieldClasses}
-                disabled={esSinValorComercial}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 3 }}>
-              <NumberInput
-                label="FLETE ($/tc):"
-                value={montoFlete}
-                onChange={(val) => setMontoFlete(val ?? 0)}
-                min={0}
-                size="xs"
-                radius="lg"
-                hideControls
-                rightSection={
-                  <Text fz={10} c="zinc.5" mr={6}>
-                    $/tc
-                  </Text>
-                }
-                rightSectionWidth={42}
-                classNames={fieldClasses}
-                disabled={esSinValorComercial}
-              />
+                  color="cyan"
+                  disabled={!loteSeleccionado.created_at}
+                  leftSection={<IconCalendar size={13} />}
+                  onClick={() =>
+                    loteSeleccionado.created_at &&
+                    setFechaDocumento(loteSeleccionado.created_at)
+                  }
+                >
+                  Ingreso ({fmtFechaCorta(loteSeleccionado.created_at)})
+                </Button>
+                <Button
+                  size="xs"
+                  radius="lg"
+                  variant={
+                    fechaDocumento &&
+                    fechaDocumento === loteSeleccionado.fecha_muestreo
+                      ? "filled"
+                      : "light"
+                  }
+                  color="violet"
+                  disabled={!loteSeleccionado.fecha_muestreo}
+                  leftSection={<IconCalendar size={13} />}
+                  onClick={() =>
+                    loteSeleccionado.fecha_muestreo &&
+                    setFechaDocumento(loteSeleccionado.fecha_muestreo)
+                  }
+                >
+                  Muestreo ({fmtFechaCorta(loteSeleccionado.fecha_muestreo)})
+                </Button>
+              </Group>
             </Grid.Col>
           </Grid>
-        </Paper>
+        )}
 
         {/* Resumen en vivo con la fórmula oficial */}
-        <Paper
-          p="xs"
-          radius="md"
-          bg="#14532d/20"
-          className="border border-emerald-800/60"
-        >
-          <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+        <Group justify="space-between" pt={4}>
+          <Group gap="sm">
             <Stack gap={1}>
-              <Text fz={10} c="emerald.4" fw={700} tt="uppercase">
-                Precio / TMS (((Inter - Des) × Ley × Rec%) - Maq - RC - Pen -
-                Flete) × Factor
+              <Text size="11px" c="teal" fw={700} tt="uppercase">
+                Precio x TMS:{" "}
               </Text>
               <Text fz="sm" fw={800} c="white" className="font-mono">
-                $ {calculo.precioPorTonelada.toFixed(2)} / TMS
+                $ {formatNumber(calculo.precioPorTonelada, 2)}
               </Text>
             </Stack>
 
-            <Group gap="lg">
-              <Stack gap={1} align="end">
-                <Text fz={10} c="zinc.4" fw={600} tt="uppercase">
-                  TMS
-                </Text>
-                <Text fz="sm" fw={700} c="zinc.2" className="font-mono">
-                  {calculo.tmsTon.toFixed(3)} t
-                </Text>
-              </Stack>
-
-              <Stack gap={1} align="end">
-                <Text fz={10} c="emerald.4" fw={700} tt="uppercase">
-                  Subtotal (Precio/TMS × TMS)
-                </Text>
-                <Text fz="md" fw={800} c="emerald.3" className="font-mono">
-                  $ {calculo.subtotal.toFixed(2)}
-                </Text>
-              </Stack>
-            </Group>
+            <Stack gap={1} align="end">
+              <Text size="11px" c="teal" fw={700} tt="uppercase">
+                Subtotal
+              </Text>
+              <Text fz="sm" fw={800} c="white" className="font-mono">
+                $ {formatNumber(calculo.subtotal, 2)}
+              </Text>
+            </Stack>
           </Group>
-        </Paper>
 
-        {/* Acciones */}
-        <Group justify="end" gap="xs" mt="xs">
-          <Button
-            variant="subtle"
-            color="gray"
-            onClick={onClose}
-            radius="lg"
-            size="xs"
-          >
-            Cancelar
-          </Button>
-          <Button
-            color="indigo"
-            onClick={handleAgregar}
-            radius="lg"
-            size="xs"
-            leftSection={<IconCheck size={16} />}
-            disabled={
-              !loteSeleccionado ||
-              !selectedGrupoAnalisisId ||
-              (!esSinValorComercial && !detalleEditar && !precioEncontrado)
-            }
-            className="bg-indigo-600 hover:bg-indigo-700 text-white"
-          >
-            {detalleEditar ? "Guardar Cambios" : "Agregar Lote"}
-          </Button>
+          {/* Acciones */}
+          <Group justify="end" gap="xs" mt="xs">
+            <Button
+              variant="subtle"
+              color="gray"
+              onClick={onClose}
+              radius="lg"
+              size="xs"
+            >
+              Cancelar
+            </Button>
+            <Button
+              color="indigo"
+              onClick={handleAgregar}
+              radius="lg"
+              size="xs"
+              leftSection={<IconCheck size={16} />}
+              disabled={
+                !loteSeleccionado ||
+                !selectedGrupoAnalisisId ||
+                (!esSinValorComercial && !detalleEditar && !precioEncontrado)
+              }
+              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+            >
+              {detalleEditar ? "Guardar Cambios" : "Agregar Lote"}
+            </Button>
+          </Group>
         </Group>
       </Stack>
     </ModalEstandar>

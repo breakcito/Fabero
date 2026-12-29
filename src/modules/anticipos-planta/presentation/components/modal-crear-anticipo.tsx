@@ -7,10 +7,14 @@ import {
   Loader,
   Group,
   Button,
+  ActionIcon,
+  Tooltip,
 } from "@mantine/core";
+import { IconPlus } from "@tabler/icons-react";
 import { z } from "zod";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
+import { RegistroClienteSimple } from "../../../../presentation/utils/registro-cliente-simple";
 import { useNotify } from "../../../../hooks/useNotify";
 import type { DTO_CrearAnticipoPlanta } from "../../service/anticipos-planta.requests";
 
@@ -21,6 +25,11 @@ interface ModalCrearAnticipoPlantaProps {
   plantas: Array<{ id: number; ruc: string; razon_social: string }>;
   loadingPlantas: boolean;
   submitting: boolean;
+  onPlantaCreada?: (planta: {
+    id: number;
+    ruc: string;
+    razon_social: string;
+  }) => void;
 }
 
 const anticipoPlantaSchema = z.object({
@@ -43,6 +52,7 @@ export const ModalCrearAnticipoPlanta = ({
   plantas,
   loadingPlantas,
   submitting,
+  onPlantaCreada,
 }: ModalCrearAnticipoPlantaProps) => {
   const { notifyError } = useNotify();
 
@@ -50,6 +60,7 @@ export const ModalCrearAnticipoPlanta = ({
   const [codigoComprobante, setCodigoComprobante] = useState<string>("");
   const [saldoInicial, setSaldoInicial] = useState<number | string>("");
   const [evidencias, setEvidencias] = useState<File[]>([]);
+  const [modalClienteOpen, setModalClienteOpen] = useState(false);
 
   const handleReset = () => {
     setIdPlanta(null);
@@ -100,18 +111,18 @@ export const ModalCrearAnticipoPlanta = ({
     <ModalEstandar
       opened={opened}
       close={handleClose}
-      title="Registrar Nuevo Anticipo a Planta"
+      title="Nuevo Anticipo"
       size="lg"
       validateClose
     >
       <Stack gap="md">
         {/* Planta Destino + Código Comprobante + Monto Inicial en la misma fila */}
-        <Group grow gap="md" align="flex-end">
-          {/* Planta Destino */}
+        {/* Planta Destino */}
+        <Group gap={6} align="flex-end" wrap="nowrap">
           <Select
-            label="Planta Destino:"
+            label="Cliente:"
             placeholder={
-              loadingPlantas ? "Cargando plantas..." : "Seleccione una planta"
+              loadingPlantas ? "Cargando clientes..." : "Seleccione un cliente"
             }
             searchable
             disabled={loadingPlantas}
@@ -123,19 +134,32 @@ export const ModalCrearAnticipoPlanta = ({
             value={idPlanta}
             onChange={setIdPlanta}
             classNames={fieldClasses}
+            className="flex-1"
             size="xs"
             radius="lg"
             required
             comboboxProps={{ withinPortal: true }}
           />
-
+          <Tooltip label="Registrar nuevo cliente" withArrow>
+            <ActionIcon
+              variant="light"
+              color="indigo"
+              size={30}
+              radius="lg"
+              onClick={() => setModalClienteOpen(true)}
+            >
+              <IconPlus size={16} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
+        <Group grow gap="md" align="flex-end">
           {/* Código Comprobante */}
           <TextInput
-            label="Código de Comprobante:"
+            label="Factura:"
             placeholder="Ej: COMP-2026-0001"
             maxLength={30}
             value={codigoComprobante}
-            onChange={(e) => setCodigoComprobante(e.currentTarget.value)}
+            onChange={(e) => setCodigoComprobante(e.currentTarget.value.toUpperCase())}
             classNames={fieldClasses}
             size="xs"
             radius="lg"
@@ -159,13 +183,13 @@ export const ModalCrearAnticipoPlanta = ({
         </Group>
 
         {/* Archivos / Evidencias */}
-        <Stack gap="xs">
+        <div className="mt-1.5">
           <MultiFilePicker
             files={evidencias}
             onFilesChange={setEvidencias}
             label="Evidencias / Comprobantes (Opcional)"
           />
-        </Stack>
+        </div>
 
         <Group justify="end" mt="md" gap="xs">
           <Button
@@ -179,7 +203,7 @@ export const ModalCrearAnticipoPlanta = ({
             Cancelar
           </Button>
           <Button
-            color="emerald"
+            color="teal"
             size="xs"
             radius="lg"
             onClick={handleSubmit}
@@ -189,6 +213,27 @@ export const ModalCrearAnticipoPlanta = ({
           </Button>
         </Group>
       </Stack>
+
+      <ModalEstandar
+        opened={modalClienteOpen}
+        close={() => setModalClienteOpen(false)}
+        title="Registrar Cliente (Planta Destino)"
+        size="md"
+      >
+        <RegistroClienteSimple
+          paraVentaMineral
+          onCancel={() => setModalClienteOpen(false)}
+          onSuccess={(nuevo) => {
+            onPlantaCreada?.({
+              id: nuevo.id,
+              ruc: nuevo.ruc,
+              razon_social: nuevo.razon_social,
+            });
+            setIdPlanta(String(nuevo.id));
+            setModalClienteOpen(false);
+          }}
+        />
+      </ModalEstandar>
     </ModalEstandar>
   );
 };

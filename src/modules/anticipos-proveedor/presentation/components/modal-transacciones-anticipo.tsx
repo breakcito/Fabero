@@ -12,7 +12,11 @@ import {
   Center,
   ScrollArea,
 } from "@mantine/core";
-import { IconReceipt2, IconBuildingBank, IconUserCheck } from "@tabler/icons-react";
+import {
+  IconReceipt2,
+  IconBuildingBank,
+  IconUserCheck,
+} from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { AnticiposProveedorService } from "../../service/anticipos-proveedor.service";
 import { ValorizacionCompraService } from "../../../valorizacion-compra/service/valorizacion-compra.service";
@@ -39,7 +43,9 @@ export const ModalTransaccionesAnticipo = ({
   anticipoInfo,
 }: Props) => {
   const [loading, setLoading] = useState(false);
-  const [transacciones, setTransacciones] = useState<RES_TransaccionAnticipo[]>([]);
+  const [transacciones, setTransacciones] = useState<RES_TransaccionAnticipo[]>(
+    [],
+  );
   // Mapa id_valorizacion_compra -> datos de aprobación.
   // Se carga como fallback cuando el endpoint de transacciones aún no devuelve
   // los campos empleado_aprobacion / fecha_hora_aprobacion (JOIN pendiente en backend).
@@ -52,10 +58,12 @@ export const ModalTransaccionesAnticipo = ({
       return;
     }
 
-const cargarTransacciones = async () => {
+    const cargarTransacciones = async () => {
       setLoading(true);
       try {
-        const res = await AnticiposProveedorService.get_transacciones(anticipoInfo.id);
+        const res = await AnticiposProveedorService.get_transacciones(
+          anticipoInfo.id,
+        );
         if (res.success && res.data) {
           const aprobadas = res.data.filter(
             (t) => t.estado === EstadoTransaccionAnticipo.Aprobado,
@@ -78,7 +86,9 @@ const cargarTransacciones = async () => {
 
   // Para cada transacción aprobada/anulada que NO tenga aún datos de aprobación,
   // consulta el detalle de la valorización y guarda el resultado en aprobMap.
-  const cargarAprobInfoParaTransacciones = async (txs: RES_TransaccionAnticipo[]) => {
+  const cargarAprobInfoParaTransacciones = async (
+    txs: RES_TransaccionAnticipo[],
+  ) => {
     const faltantes = txs.filter(
       (t) =>
         !t.empleado_aprobacion &&
@@ -105,7 +115,10 @@ const cargarTransacciones = async () => {
             });
           }
         } catch (err) {
-          console.error(`Error al cargar aprobación de valorización ${id}`, err);
+          console.error(
+            `Error al cargar aprobación de valorización ${id}`,
+            err,
+          );
         }
       }),
     );
@@ -137,9 +150,9 @@ const cargarTransacciones = async () => {
           </ThemeIcon>
           <div>
             <Text fw={700} fz="sm" c="white">
-              Transacciones del Anticipo #{anticipoInfo.id}
+              Transacciones del Anticipo
             </Text>
-            <Text fz={11} c="dimmed">
+            <Text fz={11}>
               {anticipoInfo.proveedor_nombre} • {facturaStr}
             </Text>
           </div>
@@ -149,13 +162,21 @@ const cargarTransacciones = async () => {
       radius="md"
       centered
       styles={{
-        header: { backgroundColor: "#18181b", borderBottom: "1px solid #27272a" },
+        header: {
+          backgroundColor: "#18181b",
+          borderBottom: "1px solid #27272a",
+        },
         content: { backgroundColor: "#09090b" },
       }}
     >
       <Stack gap="sm" py="xs">
         {/* Tabla / Lista de Transacciones */}
-        <Paper p="xs" radius="md" bg="#18181b" className="border border-zinc-800">
+        <Paper
+          p="xs"
+          radius="md"
+          bg="#18181b"
+          className="border border-zinc-800"
+        >
           <Text fz="xs" fw={700} c="white" mb="xs">
             Movimientos y Uso en Valorizaciones
           </Text>
@@ -170,7 +191,7 @@ const cargarTransacciones = async () => {
                 <ThemeIcon size="lg" radius="xl" variant="light" color="gray">
                   <IconBuildingBank size={20} />
                 </ThemeIcon>
-<Text size="xs" c="dimmed" fw={500}>
+                <Text size="xs" c="dimmed" fw={500}>
                   No hay transacciones aprobadas registradas para este anticipo.
                 </Text>
               </Stack>
@@ -183,25 +204,67 @@ const cargarTransacciones = async () => {
                     <Table.Th style={{ color: "#a1a1aa", fontSize: "11px" }}>
                       Valorización
                     </Table.Th>
-                    <Table.Th style={{ color: "#a1a1aa", fontSize: "11px", textAlign: "right" }}>
+                    <Table.Th
+                      style={{
+                        color: "#a1a1aa",
+                        fontSize: "11px",
+                        textAlign: "right",
+                      }}
+                    >
                       Monto Retirado
                     </Table.Th>
-                    <Table.Th style={{ color: "#a1a1aa", fontSize: "11px", textAlign: "right" }}>
+                    <Table.Th
+                      style={{
+                        color: "#a1a1aa",
+                        fontSize: "11px",
+                        textAlign: "right",
+                      }}
+                    >
                       Saldo Actual
                     </Table.Th>
-                    <Table.Th style={{ color: "#a1a1aa", fontSize: "11px", textAlign: "right" }}>
+                    <Table.Th
+                      style={{
+                        color: "#a1a1aa",
+                        fontSize: "11px",
+                        textAlign: "right",
+                      }}
+                    >
                       Saldo Resultante
                     </Table.Th>
-                    <Table.Th style={{ color: "#a1a1aa", fontSize: "11px", textAlign: "center" }}>
+                    <Table.Th
+                      style={{
+                        color: "#a1a1aa",
+                        fontSize: "11px",
+                        textAlign: "center",
+                      }}
+                    >
                       Estado
                     </Table.Th>
-                    <Table.Th style={{ color: "#a1a1aa", fontSize: "11px", textAlign: "center" }}>
+                    <Table.Th
+                      style={{
+                        color: "#a1a1aa",
+                        fontSize: "11px",
+                        textAlign: "center",
+                      }}
+                    >
                       Aprobado por
                     </Table.Th>
-                    <Table.Th style={{ color: "#a1a1aa", fontSize: "11px", textAlign: "center" }}>
+                    <Table.Th
+                      style={{
+                        color: "#a1a1aa",
+                        fontSize: "11px",
+                        textAlign: "center",
+                      }}
+                    >
                       F. Aprobación
                     </Table.Th>
-                    <Table.Th style={{ color: "#a1a1aa", fontSize: "11px", textAlign: "center" }}>
+                    <Table.Th
+                      style={{
+                        color: "#a1a1aa",
+                        fontSize: "11px",
+                        textAlign: "center",
+                      }}
+                    >
                       Fecha / Hora
                     </Table.Th>
                   </Table.Tr>
@@ -225,7 +288,9 @@ const cargarTransacciones = async () => {
                             fecha: t.fecha_hora_aprobacion,
                           }
                         : (() => {
-                            const fallback = aprobMap.get(t.id_valorizacion_compra);
+                            const fallback = aprobMap.get(
+                              t.id_valorizacion_compra,
+                            );
                             return {
                               empleado: fallback?.empleado_aprobacion ?? null,
                               fecha: fallback?.fecha_hora_aprobacion ?? null,
@@ -233,28 +298,48 @@ const cargarTransacciones = async () => {
                           })();
 
                     return (
-                      <Table.Tr key={t.id} className="border-b border-zinc-800/50">
+                      <Table.Tr
+                        key={t.id}
+                        className="border-b border-zinc-800/50"
+                      >
                         <Table.Td>
-                          <Badge variant="light" color="indigo" radius="sm" size="xs">
+                          <Badge
+                            variant="light"
+                            color="indigo"
+                            radius="sm"
+                            size="xs"
+                          >
                             {t.valorizacion_codigo}
                           </Badge>
                         </Table.Td>
 
                         <Table.Td style={{ textAlign: "right" }}>
-                          <Text fz="xs" fw={700} className="font-mono text-amber-400">
+                          <Text
+                            fz="xs"
+                            fw={700}
+                            className="font-mono text-amber-400"
+                          >
                             -${t.monto_retirado.toFixed(2)}
                           </Text>
                         </Table.Td>
 
                         <Table.Td style={{ textAlign: "right" }}>
-                          <Text fz="xs" fw={600} className="font-mono text-cyan-400">
+                          <Text
+                            fz="xs"
+                            fw={600}
+                            className="font-mono text-cyan-400"
+                          >
                             ${t.saldo_actual.toFixed(2)}
                           </Text>
                         </Table.Td>
 
                         <Table.Td style={{ textAlign: "right" }}>
                           {isAprobado ? (
-                            <Text fz="xs" fw={700} className="font-mono text-emerald-400">
+                            <Text
+                              fz="xs"
+                              fw={700}
+                              className="font-mono text-emerald-400"
+                            >
                               ${saldoResultante?.toFixed(2)}
                             </Text>
                           ) : (
@@ -267,7 +352,9 @@ const cargarTransacciones = async () => {
                         <Table.Td style={{ textAlign: "center" }}>
                           <Badge
                             variant="dot"
-                            color={isAprobado ? "teal" : isAnulado ? "red" : "amber"}
+                            color={
+                              isAprobado ? "teal" : isAnulado ? "red" : "amber"
+                            }
                             size="xs"
                           >
                             {t.estado}
@@ -277,10 +364,19 @@ const cargarTransacciones = async () => {
                         <Table.Td>
                           {aprob.empleado ? (
                             <Group gap={4} wrap="nowrap">
-                              <ThemeIcon size="xs" variant="light" color="emerald" radius="sm">
+                              <ThemeIcon
+                                size="xs"
+                                variant="light"
+                                color="emerald"
+                                radius="sm"
+                              >
                                 <IconUserCheck size={10} />
                               </ThemeIcon>
-                              <Text fz={11} fw={600} className="text-emerald-300 truncate">
+                              <Text
+                                fz={11}
+                                fw={600}
+                                className="text-emerald-300 truncate"
+                              >
                                 {aprob.empleado}
                               </Text>
                             </Group>

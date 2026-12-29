@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { TipoPagoValorizacionCompra } from "../../../shared/enums/valorizacion-compra/tipo-pago-valorizacion-compra";
 import { AuxService } from "../../../service/auxiliar.service";
-import { ProveedoresService } from "../../proveedores-mineros/service/proveedores.service";
 import type { RES_ContactoProveedor } from "../../proveedores-mineros/service/proveedores.responses";
 import { ValorizacionCompraService } from "../service/valorizacion-compra.service";
 import { useNotify } from "../../../hooks/useNotify";
@@ -316,6 +315,33 @@ export const useFormValorizacionCompra = ({
     }
   }, [opened, valorizacionEditar]);
 
+  const recargarConcesiones = useCallback(
+    async (seleccionarId?: number) => {
+      if (!idProveedor) return;
+      try {
+        const concRes = await AuxService.get_concesiones_proveedor(idProveedor);
+        setConcesiones(concRes);
+        if (seleccionarId) {
+          setIdConcesion(seleccionarId);
+        }
+      } catch (err) {
+        notifyError(
+          extraerMensajeError(err, "Error al actualizar concesiones del proveedor"),
+        );
+      }
+    },
+    [idProveedor, notifyError],
+  );
+
+  const agregarContactoLocal = useCallback((contacto: RES_ContactoProveedor) => {
+    setContactosProveedor((prev) => {
+      const existe = prev.some((c) => c.id === contacto.id);
+      return existe
+        ? prev.map((c) => (c.id === contacto.id ? contacto : c))
+        : [...prev, contacto];
+    });
+  }, []);
+
   const recargarCuentasBancarias = useCallback(async () => {
     if (!idProveedor) return;
     try {
@@ -356,7 +382,7 @@ export const useFormValorizacionCompra = ({
           AuxService.get_concesiones_proveedor(idProveedor),
           AuxService.get_cuentas_bancarias_proveedor(idProveedor),
           AuxService.get_anticipos_proveedor(idProveedor).catch(() => []),
-          ProveedoresService.getContactosProveedor(idProveedor).catch(() => []),
+          AuxService.get_contactos_proveedor(idProveedor).catch(() => []),
         ]);
 
         if (cancelado) return;
@@ -620,6 +646,8 @@ export const useFormValorizacionCompra = ({
     cuentasBancarias,
     cuentasDetraccion,
     totalCuentasProveedor,
+    recargarConcesiones,
+    agregarContactoLocal,
     recargarCuentasBancarias,
     anticiposCatalog,
     anticipoSaldoEfectivoMap,

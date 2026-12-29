@@ -12,7 +12,10 @@ import {
 import { IconPlus, IconExclamationCircle } from "@tabler/icons-react";
 import { Moneda } from "../../../../shared/enums/_generic/moneda";
 import { MONEDAS } from "../../../../shared/variables/monedas";
-import { useRegistroCuentaBancariaGenerico } from "../hooks/useRegistroCuentaBancariaGenerico";
+import {
+  useRegistroCuentaBancariaGenerico,
+  type RegistroCuentaFixedConfig,
+} from "../hooks/useRegistroCuentaBancariaGenerico";
 import type { CuentaBancariaItem } from "../../../../shared/interfaces/cuenta-bancaria";
 import type { CuentasBancariasAdapter } from "../../../../shared/interfaces/cuenta-bancaria";
 import { useState } from "react";
@@ -33,6 +36,7 @@ interface Props<T extends CuentaBancariaItem, TEntity> {
   onCuentaAdded: (cuenta: T) => void;
   onBancoAdded: (banco: RES_Banco) => void;
   cuenta?: T | null;
+  fixedConfig?: RegistroCuentaFixedConfig;
 }
 
 export function RegistroCuenta<T extends CuentaBancariaItem, TEntity>({
@@ -43,6 +47,7 @@ export function RegistroCuenta<T extends CuentaBancariaItem, TEntity>({
   onCuentaAdded,
   onBancoAdded,
   cuenta,
+  fixedConfig,
 }: Props<T, TEntity>) {
   const {
     payload,
@@ -59,6 +64,7 @@ export function RegistroCuenta<T extends CuentaBancariaItem, TEntity>({
     bancos,
     onCuentaAdded,
     cuenta,
+    fixedConfig,
   );
 
   const [openBanco, setOpenBanco] = useState(false);
@@ -134,6 +140,7 @@ export function RegistroCuenta<T extends CuentaBancariaItem, TEntity>({
               label="Moneda"
               data={selectMonedas}
               radius="xl"
+              disabled={Boolean(fixedConfig?.moneda)}
               value={payload.moneda}
               onChange={(val) => handleChangeStr("moneda", val || "")}
               classNames={{
@@ -193,6 +200,7 @@ export function RegistroCuenta<T extends CuentaBancariaItem, TEntity>({
                 color="yellow"
                 checked={payload.es_para_detraccion === 1}
                 disabled={
+                  fixedConfig?.esParaDetraccion !== undefined ||
                   !isBancoNacional ||
                   payload.moneda !== Moneda.Soles
                 }

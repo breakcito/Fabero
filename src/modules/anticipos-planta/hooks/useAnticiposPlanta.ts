@@ -126,6 +126,21 @@ export const useAnticiposPlanta = () => {
     [],
   );
 
+  const agregarPlantaLocal = useCallback(
+    (planta: { id: number; ruc: string; razon_social: string }) => {
+      setPlantas((prev) => {
+        const existe = prev.some((p) => p.id === planta.id);
+        const next = existe
+          ? prev.map((p) => (p.id === planta.id ? planta : p))
+          : [...prev, planta];
+        return [...next].sort((a, b) =>
+          a.razon_social.localeCompare(b.razon_social),
+        );
+      });
+    },
+    [],
+  );
+
   return {
     anticipos,
     loading,
@@ -141,5 +156,6 @@ export const useAnticiposPlanta = () => {
     crearAnticipo,
     anularAnticipo,
     actualizarAnticipoEnLista,
+    agregarPlantaLocal,
   };
 };

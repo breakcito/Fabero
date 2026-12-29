@@ -2,6 +2,10 @@ import { api } from "./_api";
 import type { IRespuesta } from "../shared/interfaces/_response";
 import type { RES_Proveedor } from "./responses/proveedor";
 import type { ClientesAuxFilters, RES_Cliente } from "./responses/cliente";
+import type {
+  CuentaBancariaResponse,
+  RES_ContactoProveedor,
+} from "../modules/proveedores-mineros/service/proveedores.responses";
 import type { RES_Empleado } from "./responses/empleado";
 import type { RES_Empresa } from "./responses/empresa";
 import type { RES_Marca } from "./responses/marca";
@@ -243,10 +247,10 @@ export const AuxService = {
   },
 
   /**
-   * Crear proveedor (POST /api/proveedores)
+   * Crear proveedor (POST /api/aux/proveedores)
    */
   crear_proveedor: async (payload: {
-    tipo_entidad: string;
+    tipo_entidad?: string;
     ruc?: string;
     dni?: string;
     razon_social: string;
@@ -254,7 +258,34 @@ export const AuxService = {
     telefono?: string;
     correo?: string;
   }): Promise<RES_Proveedor> => {
-    const { data } = await api.post("/proveedores", payload);
+    const { data } = await api.post<IRespuesta<RES_Proveedor>>(
+      `${path}/proveedores`,
+      payload,
+    );
+    if (!data.success || !data.data) {
+      throw new Error(data.message || "Error al registrar el proveedor");
+    }
+    return data.data;
+  },
+
+  /**
+   * Crear cliente (POST /api/aux/clientes)
+   */
+  crear_cliente: async (payload: {
+    ruc: string;
+    razon_social: string;
+    direccion?: string;
+    telefono?: string;
+    correo?: string;
+    para_venta_mineral?: boolean;
+  }): Promise<RES_Cliente> => {
+    const { data } = await api.post<IRespuesta<RES_Cliente>>(
+      `${path}/clientes`,
+      payload,
+    );
+    if (!data.success || !data.data) {
+      throw new Error(data.message || "Error al registrar el cliente");
+    }
     return data.data;
   },
 
@@ -456,6 +487,64 @@ export const AuxService = {
       params: { id_proveedor: idProveedor },
     });
     return data;
+  },
+
+  asociar_concesion_proveedor: async (
+    idProveedor: number,
+    idConcesion: number,
+  ): Promise<void> => {
+    const { data } = await api.post<IRespuesta<null>>(
+      `${path}/concesiones-proveedor`,
+      { id_proveedor: idProveedor, id_concesion: idConcesion },
+    );
+    if (!data.success) {
+      throw new Error(data.message || "Error al asociar la concesión");
+    }
+  },
+
+  get_contactos_proveedor: async (
+    idProveedor: number,
+  ): Promise<RES_ContactoProveedor[]> => {
+    const { data } = await api.get<IRespuesta<RES_ContactoProveedor[]>>(
+      `${path}/contactos-proveedor`,
+      { params: { id_proveedor: idProveedor } },
+    );
+    return data.data ?? [];
+  },
+
+  crear_contacto_proveedor: async (payload: {
+    id_proveedor: number;
+    nombre_completo: string;
+    dni?: string | null;
+    telefono?: string | null;
+    correo?: string | null;
+  }): Promise<RES_ContactoProveedor> => {
+    const { data } = await api.post<IRespuesta<RES_ContactoProveedor>>(
+      `${path}/contactos-proveedor`,
+      payload,
+    );
+    if (!data.success || !data.data) {
+      throw new Error(data.message || "Error al registrar el contacto");
+    }
+    return data.data;
+  },
+
+  crear_cuenta_bancaria_proveedor: async (payload: {
+    id_proveedor: number;
+    id_banco: number;
+    moneda: string;
+    numero_cuenta: string;
+    cci?: string | null;
+    es_para_detraccion?: number | boolean;
+  }): Promise<CuentaBancariaResponse> => {
+    const { data } = await api.post<IRespuesta<CuentaBancariaResponse>>(
+      `${path}/cuentas-bancarias-proveedor`,
+      payload,
+    );
+    if (!data.success || !data.data) {
+      throw new Error(data.message || "Error al registrar la cuenta bancaria");
+    }
+    return data.data;
   },
 
   get_cuentas_bancarias_proveedor: async (idProveedor: number): Promise<Array<{

@@ -1,7 +1,14 @@
-import { ActionIcon, Badge, Box, Button, Group, Paper, Text, Tooltip } from "@mantine/core";
 import {
-  IconCalendar,
-  IconFlask,
+  ActionIcon,
+  Badge,
+  Box,
+  Button,
+  Group,
+  Paper,
+  Text,
+  Tooltip,
+} from "@mantine/core";
+import {
   IconPencil,
   IconPlus,
   IconTrash,
@@ -73,7 +80,9 @@ export function agruparDetallesPorLote(
     ...grupo,
     items: [...grupo.items].sort((a, b) => {
       if (a.item.elemento_quimico === b.item.elemento_quimico) return 0;
-      return a.item.elemento_quimico === ElementoQuimicoValorizacion.Oro ? -1 : 1;
+      return a.item.elemento_quimico === ElementoQuimicoValorizacion.Oro
+        ? -1
+        : 1;
     }),
   }));
 }
@@ -84,12 +93,14 @@ interface Props {
   editable?: boolean;
   onEditItem?: (index: number) => void;
   onDeleteItem?: (index: number) => void;
-  onAddElemento?: (idLoteMineral: number, elemento: ElementoQuimicoValorizacion) => void;
+  onAddElemento?: (
+    idLoteMineral: number,
+    elemento: ElementoQuimicoValorizacion,
+  ) => void;
 }
 
 export const LoteDesgloseCard = ({
   grupo,
-  numeroOrden,
   editable = false,
   onEditItem,
   onDeleteItem,
@@ -107,12 +118,13 @@ export const LoteDesgloseCard = ({
     .reduce((acc, x) => acc + Number(x.item.subtotal || 0), 0);
 
   const subtotalPlata = grupo.items
-    .filter((x) => x.item.elemento_quimico === ElementoQuimicoValorizacion.Plata)
+    .filter(
+      (x) => x.item.elemento_quimico === ElementoQuimicoValorizacion.Plata,
+    )
     .reduce((acc, x) => acc + Number(x.item.subtotal || 0), 0);
 
   const totalLote = subtotalOro + subtotalPlata;
   const tmsTon = grupo.tmsKg / 1000;
-  const totalPorTms = tmsTon > 0 ? totalLote / tmsTon : 0;
 
   const sinValorComercial =
     grupo.conValorComercial === false ||
@@ -138,17 +150,12 @@ export const LoteDesgloseCard = ({
       {/* Cabecera del lote */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-zinc-800/80">
         <Group gap={6} wrap="wrap">
-          {numeroOrden !== undefined && (
-            <Text fz={11} fw={700} c="zinc.4" className="font-mono">
-              #{numeroOrden}
-            </Text>
-          )}
-          <Text fz="xs" fw={800} c="white" className="font-mono">
+          <Text fz="xs" fw={800} c="white" className="">
             {grupo.correlativo}
           </Text>
 
           {sinValorComercial && (
-            <Badge color="red" variant="light" size="xs" radius="sm">
+            <Badge color="red" variant="light" size="sm" radius="sm">
               Sin Valor Comercial
             </Badge>
           )}
@@ -157,7 +164,7 @@ export const LoteDesgloseCard = ({
             <Badge
               color="cyan"
               variant="outline"
-              size="xs"
+              size="sm"
               radius="sm"
               leftSection={<IconTruckDelivery size={10} />}
             >
@@ -166,52 +173,44 @@ export const LoteDesgloseCard = ({
           )}
 
           {grupo.grt && (
-            <Badge color="indigo" variant="outline" size="xs" radius="sm">
+            <Badge color="indigo" variant="outline" size="sm" radius="sm">
               GRT: {grupo.grt}
             </Badge>
           )}
 
-          {(grupo.loteCreatedAt || grupo.fechaIngreso) && (
-            <Text fz={10} c="zinc.4" className="font-mono inline-flex items-center gap-1">
-              <IconCalendar size={11} className="text-zinc-500" />
-              Ing: {fmtFechaCorta(grupo.loteCreatedAt || grupo.fechaIngreso)}
-            </Text>
-          )}
-
           {grupo.loteFechaMuestreo && (
-            <Text fz={10} c="zinc.4" className="font-mono">
-              · Muest: {fmtFechaCorta(grupo.loteFechaMuestreo)}
+            <Text size="xs" c="zinc.4" className="">
+              · Muestreo: {fmtFechaCorta(grupo.loteFechaMuestreo)}
             </Text>
           )}
-        </Group>
 
-        <Group gap={8} wrap="wrap">
-          <Badge color="gray" variant="light" size="xs" radius="sm" className="font-mono">
+          <Badge color="blue" variant="light" size="sm" radius="sm">
             TMH: {(grupo.tmhKg / 1000).toFixed(3)} t
           </Badge>
-          <Badge color="cyan" variant="light" size="xs" radius="sm" className="font-mono">
+          <Badge color="cyan" variant="light" size="sm" radius="sm">
             H₂O: {grupo.leyHumedad.toFixed(2)}%
           </Badge>
-          <Badge color="teal" variant="light" size="xs" radius="sm" className="font-mono">
+          <Badge color="yellow" variant="light" size="sm" radius="sm">
             TMS: {tmsTon.toFixed(3)} t
           </Badge>
-
-          {editable && elementoFaltante && onAddElemento && (
-            <Button
-              size="xs"
-              radius="lg"
-              variant="light"
-              color={
-                elementoFaltante === ElementoQuimicoValorizacion.Oro ? "yellow" : "cyan"
-              }
-              leftSection={<IconPlus size={12} />}
-              onClick={() => onAddElemento(grupo.idLoteMineral, elementoFaltante)}
-              className="h-6 px-2 text-[10px]"
-            >
-              + {elementoFaltante === ElementoQuimicoValorizacion.Oro ? "Au" : "Ag"}
-            </Button>
-          )}
         </Group>
+
+        {editable && elementoFaltante && onAddElemento && (
+          <Button
+            size="xs"
+            radius="lg"
+            variant="light"
+            color={
+              elementoFaltante === ElementoQuimicoValorizacion.Oro
+                ? "yellow"
+                : "cyan"
+            }
+            leftSection={<IconPlus size={12} />}
+            onClick={() => onAddElemento(grupo.idLoteMineral, elementoFaltante)}
+          >
+            {elementoFaltante === ElementoQuimicoValorizacion.Oro ? "Au" : "Ag"}
+          </Button>
+        )}
       </div>
 
       {/* Tabla desglose estilo imprimible (Au / Ag) */}
@@ -221,7 +220,6 @@ export const LoteDesgloseCard = ({
             <tr className="bg-zinc-900/90 text-zinc-400 uppercase text-[10px] tracking-wide border-b border-zinc-800">
               <th className="py-1 px-1.5 text-left font-semibold">Elem</th>
               <th className="py-1 px-1.5 text-left font-semibold">F. Doc</th>
-              <th className="py-1 px-1.5 text-left font-semibold">Grupo</th>
               <th className="py-1 px-1.5 text-right font-semibold">Ley</th>
               <th className="py-1 px-1.5 text-right font-semibold">Rec%</th>
               <th className="py-1 px-1.5 text-right font-semibold">Inter</th>
@@ -231,78 +229,77 @@ export const LoteDesgloseCard = ({
               <th className="py-1 px-1.5 text-right font-semibold">Pen</th>
               <th className="py-1 px-1.5 text-right font-semibold">Flete</th>
               <th className="py-1 px-1.5 text-right font-semibold">Factor</th>
-              <th className="py-1 px-1.5 text-right font-semibold">Prec/TMS</th>
+              <th className="py-1 px-1.5 text-right font-semibold">
+                Prec * TMS
+              </th>
               <th className="py-1 px-1.5 text-right font-semibold text-emerald-400">
                 Subtotal US$
               </th>
               {editable && (
-                <th className="py-1 px-1 text-center font-semibold w-14">Acc.</th>
+                <th className="py-1 px-1 text-center font-semibold w-14">
+                  Acc.
+                </th>
               )}
             </tr>
           </thead>
           <tbody>
             {grupo.items.map(({ item: d, index }) => {
-              const esOro = d.elemento_quimico === ElementoQuimicoValorizacion.Oro;
+              const esOro =
+                d.elemento_quimico === ElementoQuimicoValorizacion.Oro;
               return (
                 <tr
-                  key={d.id || `${d.id_lote_mineral}-${d.elemento_quimico}-${index}`}
+                  key={
+                    d.id ||
+                    `${d.id_lote_mineral}-${d.elemento_quimico}-${index}`
+                  }
                   className="border-b border-zinc-800/60 hover:bg-zinc-900/40 transition-colors"
                 >
-                  <td className="py-1.5 px-1.5 whitespace-nowrap">
+                  <td className="py-1.5 px-1.5 ">
                     <Badge
                       color={esOro ? "yellow" : "cyan"}
                       variant="light"
-                      size="xs"
+                      size="sm"
                       radius="sm"
                       fw={800}
                     >
                       {esOro ? "Au" : "Ag"}
                     </Badge>
                   </td>
-                  <td className="py-1.5 px-1.5 font-mono text-zinc-300 whitespace-nowrap">
+                  <td className="py-1.5 px-1.5  text-zinc-300 font-semibold">
                     {fmtFechaCorta(d.fecha_documento)}
                   </td>
-                  <td className="py-1.5 px-1.5 whitespace-nowrap">
-                    {d.grupo_analisis_nombre ? (
-                      <span className="inline-flex items-center gap-1 text-violet-300">
-                        <IconFlask size={11} />
-                        {d.grupo_analisis_nombre}
-                      </span>
-                    ) : (
-                      <span className="text-zinc-500">—</span>
-                    )}
-                  </td>
-                  <td className="py-1.5 px-1.5 text-right font-mono font-bold text-white whitespace-nowrap">
+
+                  <td className="py-1.5 px-1.5 text-right  font-semibold text-white ">
                     {Number(d.ley || 0).toFixed(3)}
                   </td>
-                  <td className="py-1.5 px-1.5 text-right font-mono text-sky-300 whitespace-nowrap">
+                  <td className="py-1.5 px-1.5 text-right  text-sky-300 font-semibold">
                     {Number(d.recuperacion || 0).toFixed(2)}%
                   </td>
-                  <td className="py-1.5 px-1.5 text-right font-mono text-zinc-200 whitespace-nowrap">
+                  <td className="py-1.5 px-1.5 text-right  text-zinc-200 font-semibold">
                     ${Number(d.inter || 0).toFixed(2)}
                   </td>
-                  <td className="py-1.5 px-1.5 text-right font-mono text-zinc-300 whitespace-nowrap">
+                  <td className="py-1.5 px-1.5 text-right  text-zinc-300 font-semibold">
                     ${Number(d.des_inter || 0).toFixed(2)}
                   </td>
-                  <td className="py-1.5 px-1.5 text-right font-mono text-zinc-300 whitespace-nowrap">
+                  <td className="py-1.5 px-1.5 text-right  text-zinc-300 font-semibold">
                     ${Number(d.maquila || 0).toFixed(2)}
                   </td>
-                  <td className="py-1.5 px-1.5 text-right font-mono text-zinc-300 whitespace-nowrap">
+                  <td className="py-1.5 px-1.5 text-right  text-zinc-300 font-semibold">
                     ${Number(d.consumo || 0).toFixed(2)}
                   </td>
-                  <td className="py-1.5 px-1.5 text-right font-mono text-rose-300 whitespace-nowrap">
+                  <td className="py-1.5 px-1.5 text-right  text-rose-300 font-semibold">
                     ${Number(d.monto_penalidad || 0).toFixed(2)}
                   </td>
-                  <td className="py-1.5 px-1.5 text-right font-mono text-cyan-300 whitespace-nowrap">
+                  <td className="py-1.5 px-1.5 text-right  text-cyan-300 font-semibold">
                     ${Number(d.monto_flete || 0).toFixed(2)}
                   </td>
-                  <td className="py-1.5 px-1.5 text-right font-mono text-zinc-400 whitespace-nowrap">
+                  <td className="py-1.5 px-1.5 text-right  text-zinc-400 font-semibold">
                     {Number(d.factor || 0).toFixed(5)}
                   </td>
-                  <td className="py-1.5 px-1.5 text-right font-mono font-semibold text-zinc-100 whitespace-nowrap">
+                  <td className="py-1.5 px-1.5 text-right  font-semibold text-zinc-100 ">
                     {fmtMonedaUsd(d.precio_por_tonelada)}
                   </td>
-                  <td className="py-1.5 px-1.5 text-right font-mono font-bold text-emerald-300 whitespace-nowrap">
+                  <td className="py-1.5 px-1.5 text-right  font-semibold text-emerald-300 ">
                     {fmtMonedaUsd(d.subtotal)}
                   </td>
                   {editable && (
@@ -343,28 +340,28 @@ export const LoteDesgloseCard = ({
       {/* Fila resumen del lote: Au + Ag -> Total/TMS y Total Lote */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 bg-zinc-900/60 px-2.5 py-1.5 rounded-md border border-zinc-800/70">
         <Group gap="sm" wrap="wrap">
-          <Text fz={10} c="zinc.4" className="font-mono">
-            Au: <strong className="text-yellow-300">{fmtMonedaUsd(subtotalOro)}</strong>
+          <Text fz={11} c="zinc.4" className="">
+            Au:{" "}
+            <strong className="text-yellow-300">
+              {fmtMonedaUsd(subtotalOro)}
+            </strong>
           </Text>
-          <Text fz={10} c="zinc.5">
+          <Text fz={11} c="zinc.5">
             +
           </Text>
-          <Text fz={10} c="zinc.4" className="font-mono">
-            Ag: <strong className="text-cyan-300">{fmtMonedaUsd(subtotalPlata)}</strong>
+          <Text fz={11} c="zinc.4" className="">
+            Ag:{" "}
+            <strong className="text-cyan-300">
+              {fmtMonedaUsd(subtotalPlata)}
+            </strong>
           </Text>
         </Group>
-        <Group gap="md" wrap="wrap">
-          <Text fz={10} c="zinc.3" className="font-mono">
-            TOTAL / TMS:{" "}
-            <strong className="text-white">{fmtMonedaUsd(totalPorTms)}</strong>
-          </Text>
-          <Text fz={11} c="emerald.4" className="font-mono font-bold">
-            TOTAL LOTE:{" "}
-            <span className="text-emerald-300 font-extrabold">
-              {fmtMonedaUsd(totalLote)}
-            </span>
-          </Text>
-        </Group>
+        <Text fz={11} c="emerald.4" className=" font-bold">
+          TOTAL LOTE:{" "}
+          <span className="text-emerald-300 font-extrabold">
+            {fmtMonedaUsd(totalLote)}
+          </span>
+        </Text>
       </div>
     </Paper>
   );

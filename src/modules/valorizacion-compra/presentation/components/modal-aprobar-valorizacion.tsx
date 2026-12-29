@@ -12,22 +12,29 @@ import {
   Loader,
   Box,
   Tooltip,
-  ThemeIcon,
   NumberInput,
+  FileInput,
 } from "@mantine/core";
 import {
-  IconBuildingBank,
   IconCoins,
   IconCheck,
   IconX,
-  IconAlertTriangle,
-  IconReceiptTax,
+  IconPlus,
+  IconPaperclip,
 } from "@tabler/icons-react";
 import { AuxService } from "../../../../service/auxiliar.service";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
-import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
+import { RegistroCuenta } from "../../../../presentation/utils/cuentas-bancarias/components/registro-cuenta";
+import { proveedorCuentasAdapter } from "../../../proveedores-mineros/service/cuentas-bancarias.adapter";
 import { ModalSeleccionarAnticipos } from "./modal-seleccionar-anticipos";
 import { TipoPagoValorizacionCompra } from "../../../../shared/enums/valorizacion-compra/tipo-pago-valorizacion-compra";
+import { Moneda } from "../../../../shared/enums/_generic/moneda";
+import { EstadoBase } from "../../../../shared/enums/_generic/estado-base";
+import type { RES_Banco } from "../../../../service/responses/banco";
+import type {
+  CuentaBancariaResponse,
+  ProveedorResponse,
+} from "../../../proveedores-mineros/service/proveedores.responses";
 import type { RES_ValorizacionCompra } from "../../service/valorizacion-compra.responses";
 import type {
   REQ_AprobarValorizacion,
@@ -96,6 +103,80 @@ export const ModalAprobarValorizacion = ({
 
   const [modalAnticiposOpened, setModalAnticiposOpened] = useState(false);
   const [evidencias, setEvidencias] = useState<File[]>([]);
+  const [modalCuentaTipo, setModalCuentaTipo] = useState<
+    "dolares" | "detraccion" | null
+  >(null);
+  const [bancos, setBancos] = useState<RES_Banco[]>([]);
+  const [loadingBancos, setLoadingBancos] = useState(false);
+
+  const proveedorEntity = useMemo<ProveedorResponse | null>(() => {
+    if (!valorizacion) return null;
+    return {
+      id_proveedor: valorizacion.id_proveedor_minero,
+      tipo_entidad: "juridica",
+      dni: null,
+      ruc: valorizacion.proveedor_ruc ?? null,
+      razon_social:
+        valorizacion.proveedor_nombre ??
+        `Proveedor #${valorizacion.id_proveedor_minero}`,
+      direccion: valorizacion.proveedor_direccion ?? null,
+      telefono: null,
+      correo: null,
+      cantidad_cuentas_bancarias:
+        cuentasBancarias.length + cuentasDetraccion.length,
+      cantidad_contactos: 0,
+      cantidad_puntos_partida: 0,
+      estado: EstadoBase.Activo,
+    };
+  }, [valorizacion, cuentasBancarias.length, cuentasDetraccion.length]);
+
+  useEffect(() => {
+    if (!modalCuentaTipo || bancos.length > 0) return;
+    let cancelado = false;
+    setLoadingBancos(true);
+    AuxService.getBancos()
+      .then((res) => {
+        if (!cancelado && res.success && res.data) {
+          setBancos(res.data);
+        }
+      })
+      .catch((err) => {
+        console.error("Error al cargar bancos:", err);
+      })
+      .finally(() => {
+        if (!cancelado) {
+          setLoadingBancos(false);
+        }
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [modalCuentaTipo, bancos.length]);
+
+  const handleCuentaRegistrada = (nueva: CuentaBancariaResponse) => {
+    const mapeada: CuentaBancariaProv = {
+      id: nueva.id_cuenta_bancaria,
+      id_banco: nueva.id_banco,
+      moneda: nueva.moneda,
+      numero_cuenta: nueva.numero_cuenta,
+      cci: nueva.cci ?? "",
+      es_para_detraccion: Boolean(nueva.es_para_detraccion),
+      banco_nombre: nueva.banco,
+    };
+
+    if (mapeada.es_para_detraccion) {
+      setCuentasDetraccion((prev) =>
+        prev.some((c) => c.id === mapeada.id) ? prev : [...prev, mapeada],
+      );
+      setIdCuentaDetraccion(mapeada.id);
+    } else {
+      setCuentasBancarias((prev) =>
+        prev.some((c) => c.id === mapeada.id) ? prev : [...prev, mapeada],
+      );
+      setIdCuentaBancaria(mapeada.id);
+    }
+    setModalCuentaTipo(null);
+  };
 
   // Cargar catálogo de cuentas y anticipos al abrir
   useEffect(() => {
@@ -249,30 +330,7 @@ export const ModalAprobarValorizacion = ({
     }
   };
 
-  const correlativoText =
-    valorizacion?.correlativo ||
-    (valorizacion?.numero_correlativo
-      ? `VAL-${valorizacion.numero_correlativo}`
-      : `#${valorizacion?.id}`);
-
-  const modalTitle = (
-    <Group gap="xs" align="center">
-      <ThemeIcon color="teal" variant="light" size="md" radius="md">
-        <IconCheck size={18} />
-      </ThemeIcon>
-      <div>
-        <Text fw={700} fz="sm" c="white">
-          Aprobar Propuesta de Valorización: {correlativoText}
-        </Text>
-        <Text fz={11} c="dimmed">
-          {valorizacion?.proveedor_nombre} | RUC/DOC:{" "}
-          {valorizacion?.proveedor_documento ||
-            valorizacion?.proveedor_ruc ||
-            "-"}
-        </Text>
-      </div>
-    </Group>
-  );
+  const modalTitle = "Aprobar Propuesta";
 
   return (
     <>
@@ -280,7 +338,8 @@ export const ModalAprobarValorizacion = ({
         opened={opened}
         close={onClose}
         title={modalTitle}
-        size="1100px"
+        validateClose
+        size="50%"
       >
         <Stack gap="md" mt="xs">
           {loadingCatalogos ? (
@@ -300,25 +359,14 @@ export const ModalAprobarValorizacion = ({
             <Grid gutter="sm">
               {/* Columna Izquierda: Cuentas Bancarias */}
               <Grid.Col span={{ base: 12, md: 6 }}>
-                <Paper
-                  p="sm"
-                  radius="md"
-                  bg="#18181b"
-                  className="border border-zinc-800 space-y-3 h-full flex flex-col justify-between"
-                >
-                  <Stack gap="xs">
-                    <Text
-                      fw={700}
-                      fz="xs"
-                      c="amber.4"
-                      className="flex items-center gap-1.5"
-                    >
-                      <IconBuildingBank size={15} /> Asignación de Cuentas
-                      Bancarias (Obligatorio)
-                    </Text>
+                <Stack gap="xs">
+                  <Text fw={700} fz="xs" className="uppercase">
+                    Cuentas del Proveedor (Obligatorio)
+                  </Text>
 
+                  <Group gap={6} align="flex-end" wrap="nowrap">
                     <Select
-                      label="Cuenta Bancaria (Soles / Dólares):"
+                      label="Cuenta Bancaria (Dólares):"
                       placeholder={
                         cuentasBancarias.length === 0
                           ? "Sin cuentas ordinarias registradas"
@@ -334,10 +382,28 @@ export const ModalAprobarValorizacion = ({
                       }
                       size="xs"
                       radius="lg"
+                      className="flex-1"
                       classNames={fieldClasses}
                       required
                     />
+                    <Tooltip
+                      label="Registrar cuenta bancaria en dólares"
+                      withArrow
+                    >
+                      <ActionIcon
+                        variant="light"
+                        color="indigo"
+                        size={36}
+                        radius="lg"
+                        disabled={!valorizacion}
+                        onClick={() => setModalCuentaTipo("dolares")}
+                      >
+                        <IconPlus size={16} />
+                      </ActionIcon>
+                    </Tooltip>
+                  </Group>
 
+                  <Group gap={6} align="flex-end" wrap="nowrap">
                     <Select
                       label="Cuenta Detracción (Banco de la Nación):"
                       placeholder={
@@ -357,57 +423,54 @@ export const ModalAprobarValorizacion = ({
                       }
                       size="xs"
                       radius="lg"
+                      className="flex-1"
                       classNames={fieldClasses}
                       required
                     />
-
-                    {(!idCuentaBancaria || !idCuentaDetraccion) && (
-                      <Paper
-                        p="xs"
-                        bg="#451a03/30"
-                        className="border border-amber-800/60 rounded-md"
+                    <Tooltip
+                      label="Registrar cuenta de detracción en soles"
+                      withArrow
+                    >
+                      <ActionIcon
+                        variant="light"
+                        color="yellow"
+                        size={36}
+                        radius="lg"
+                        disabled={!valorizacion}
+                        onClick={() => setModalCuentaTipo("detraccion")}
                       >
-                        <Group gap="xs" align="center" wrap="nowrap">
-                          <IconAlertTriangle
-                            size={15}
-                            className="text-amber-400 shrink-0"
-                          />
-                          <Text fz={10} c="amber.2">
-                            Para formalizar la aprobación de la valorización se
-                            requiere asignar ambas cuentas bancarias.
-                          </Text>
-                        </Group>
-                      </Paper>
-                    )}
-                  </Stack>
+                        <IconPlus size={16} />
+                      </ActionIcon>
+                    </Tooltip>
+                  </Group>
+                </Stack>
 
-                  {/* Resumen de Tipo de Pago */}
-                  <Box
-                    p="xs"
-                    bg="#27272a"
-                    className="rounded-lg border border-zinc-800 mt-2"
-                  >
-                    <Group justify="space-between" align="center">
-                      <Text fz={11} c="zinc.4" fw={700} tt="uppercase">
-                        Modalidad de Pago Resultante:
-                      </Text>
-                      <Badge
-                        color={
-                          tipoPago === TipoPagoValorizacionCompra.Transferencia
-                            ? "blue"
-                            : tipoPago === TipoPagoValorizacionCompra.Anticipo
-                              ? "purple"
-                              : "teal"
-                        }
-                        size="md"
-                        variant="filled"
-                        className="font-mono font-bold"
-                      >
-                        {tipoPago}
-                      </Badge>
-                    </Group>
-                  </Box>
-                </Paper>
+                {/* Resumen de Tipo de Pago */}
+                <Box
+                  p="xs"
+                  bg="#27272a"
+                  className="rounded-lg border border-zinc-800 mt-2"
+                >
+                  <Group justify="space-between" align="center">
+                    <Text fz={11} c="zinc.4" fw={700} tt="uppercase">
+                      Modalidad de Pago Resultante:
+                    </Text>
+                    <Badge
+                      color={
+                        tipoPago === TipoPagoValorizacionCompra.Transferencia
+                          ? "blue"
+                          : tipoPago === TipoPagoValorizacionCompra.Anticipo
+                            ? "purple"
+                            : "teal"
+                      }
+                      size="md"
+                      variant="filled"
+                      className="font-mono font-bold"
+                    >
+                      {tipoPago}
+                    </Badge>
+                  </Group>
+                </Box>
               </Grid.Col>
 
               {/* Columna Derecha: Gestión de Anticipos */}
@@ -451,30 +514,18 @@ export const ModalAprobarValorizacion = ({
                       </Group>
                     </Group>
 
-                    <Box
-                      p="xs"
-                      bg="#27272a"
-                      className="rounded-lg border border-zinc-800 flex-1 space-y-2"
-                    >
-                      <Group justify="space-between" align="center">
-                        <Text fz={11} c="zinc.4" fw={600}>
-                          Total Anticipos Aplicados:
+                    <div>
+                      <Group justify="space-between" align="center" mb={4}>
+                        <Text fz={12} c="zinc.4" fw={600}>
+                          Total Anticipos:
                         </Text>
-                        <Badge
-                          color="blue"
-                          size="sm"
-                          variant="filled"
-                          className="font-mono font-bold"
-                        >
+                        <Badge color="blue" size="sm" variant="filled">
                           $ {totalAnticipos.toFixed(2)}
                         </Badge>
                       </Group>
 
                       {anticipos.length > 0 ? (
-                        <Stack
-                          gap="xs"
-                          className="max-h-48 overflow-y-auto pr-1"
-                        >
+                        <Stack gap="xs" className="overflow-y-auto">
                           {anticipos.map((ant, i) => {
                             const itemCatalog = anticiposCatalog.find(
                               (a) => a.id === ant.id_anticipo_proveedor,
@@ -487,7 +538,7 @@ export const ModalAprobarValorizacion = ({
                               ant.monto_retirado > saldo + 0.0001;
                             const facturaTitle =
                               itemCatalog?.factura ||
-                              `Anticipo #${ant.id_anticipo_proveedor}`;
+                              `Anticipo #${ant.factura}`;
 
                             return (
                               <Paper
@@ -517,7 +568,7 @@ export const ModalAprobarValorizacion = ({
                                     </Text>
                                     {saldo !== undefined && (
                                       <Text
-                                        fz={10}
+                                        fz={12}
                                         c={excede ? "red.4" : "dimmed"}
                                       >
                                         Saldo disp: ${saldo.toFixed(2)}
@@ -572,7 +623,7 @@ export const ModalAprobarValorizacion = ({
                           </Text>
                         </Box>
                       )}
-                    </Box>
+                    </div>
                   </Stack>
                 </Paper>
               </Grid.Col>
@@ -580,102 +631,85 @@ export const ModalAprobarValorizacion = ({
           )}
 
           {/* Liquidación Económica Final */}
-          <Paper
-            p="sm"
-            radius="md"
-            bg="#18181b"
-            className="border border-zinc-800 space-y-2"
-          >
-            <Text
-              fw={700}
-              fz="xs"
-              c="amber.4"
-              className="flex items-center gap-1.5"
-            >
-              <IconReceiptTax size={15} /> Resumen de Liquidación de la
-              Valorización
-            </Text>
+          <Grid gutter="xs">
+            <Grid.Col span={{ base: 6, md: 3 }}>
+              <Box
+                p="xs"
+                bg="#27272a"
+                className="rounded-lg border border-zinc-800 text-center"
+              >
+                <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                  Subtotal Neto
+                </Text>
+                <Text fz="sm" fw={800} c="white" className="font-mono">
+                  $ {subtotalNeto.toFixed(2)}
+                </Text>
+              </Box>
+            </Grid.Col>
 
-            <Grid gutter="xs">
-              <Grid.Col span={{ base: 6, md: 3 }}>
-                <Box
-                  p="xs"
-                  bg="#27272a"
-                  className="rounded-lg border border-zinc-800 text-center"
-                >
-                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                    Subtotal Neto
-                  </Text>
-                  <Text fz="sm" fw={800} c="white" className="font-mono">
-                    $ {subtotalNeto.toFixed(2)}
-                  </Text>
-                </Box>
-              </Grid.Col>
+            <Grid.Col span={{ base: 6, md: 3 }}>
+              <Box
+                p="xs"
+                bg="#27272a"
+                className="rounded-lg border border-zinc-800 text-center"
+              >
+                <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                  IGV ({porcentajeIgv}%)
+                </Text>
+                <Text fz="sm" fw={800} c="blue.3" className="font-mono">
+                  $ {montoIgv.toFixed(2)}
+                </Text>
+              </Box>
+            </Grid.Col>
 
-              <Grid.Col span={{ base: 6, md: 3 }}>
-                <Box
-                  p="xs"
-                  bg="#27272a"
-                  className="rounded-lg border border-zinc-800 text-center"
-                >
-                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                    IGV ({porcentajeIgv}%)
-                  </Text>
-                  <Text fz="sm" fw={800} c="blue.3" className="font-mono">
-                    $ {montoIgv.toFixed(2)}
-                  </Text>
-                </Box>
-              </Grid.Col>
+            <Grid.Col span={{ base: 6, md: 3 }}>
+              <Box
+                p="xs"
+                bg="#27272a"
+                className="rounded-lg border border-zinc-800 text-center"
+              >
+                <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
+                  Detracción ({porcentajeDetraccion}%)
+                </Text>
+                <Text fz="sm" fw={800} c="amber.3" className="font-mono">
+                  $ {montoDetraccion.toFixed(2)}
+                </Text>
+              </Box>
+            </Grid.Col>
 
-              <Grid.Col span={{ base: 6, md: 3 }}>
-                <Box
-                  p="xs"
-                  bg="#27272a"
-                  className="rounded-lg border border-zinc-800 text-center"
-                >
-                  <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                    Detracción ({porcentajeDetraccion}%)
-                  </Text>
-                  <Text fz="sm" fw={800} c="amber.3" className="font-mono">
-                    $ {montoDetraccion.toFixed(2)}
-                  </Text>
-                </Box>
-              </Grid.Col>
-
-              <Grid.Col span={{ base: 6, md: 3 }}>
-                <Box
-                  p="xs"
-                  bg="#14532d/40"
-                  className="rounded-lg border border-emerald-800 text-center"
-                >
-                  <Text fz={10} c="emerald.4" tt="uppercase" fw={700}>
-                    Monto a Transferir
-                  </Text>
-                  <Text fz="sm" fw={800} c="emerald.3" className="font-mono">
-                    $ {montoTransferencia.toFixed(2)}
-                  </Text>
-                </Box>
-              </Grid.Col>
-            </Grid>
-          </Paper>
+            <Grid.Col span={{ base: 6, md: 3 }}>
+              <Box
+                p="xs"
+                bg="#14532d/40"
+                className="rounded-lg border border-emerald-800 text-center"
+              >
+                <Text fz={10} c="emerald.4" tt="uppercase" fw={700}>
+                  Neto a Pagar
+                </Text>
+                <Text fz="sm" fw={800} c="emerald.3" className="font-mono">
+                  $ {montoTransferencia.toFixed(2)}
+                </Text>
+              </Box>
+            </Grid.Col>
+          </Grid>
 
           {/* Evidencias de Aprobación */}
-          <Paper
-            p="sm"
-            radius="md"
-            bg="#18181b"
-            className="border border-zinc-800"
-          >
-            <MultiFilePicker
-              files={evidencias}
-              onFilesChange={setEvidencias}
-              label="Evidencias / Comprobantes de Aprobación (Opcional)"
-            />
-          </Paper>
+          <FileInput
+            label="Evidencias / Comprobantes de Aprobación (Opcional):"
+            placeholder="Seleccionar archivos..."
+            multiple
+            clearable
+            value={evidencias}
+            onChange={setEvidencias}
+            leftSection={<IconPaperclip size={14} />}
+            size="xs"
+            radius="lg"
+            classNames={fieldClasses}
+          />
 
           {/* Footer de Acciones */}
           <Group justify="space-between" align="center" mt="xs">
-            <Text fz={11} c="dimmed">
+            <Text fz={12} c="dimmed">
               ⚠️ Una vez aprobada, la valorización queda bloqueada y solo podrá
               ser anulada.
             </Text>
@@ -711,6 +745,38 @@ export const ModalAprobarValorizacion = ({
             </Group>
           </Group>
         </Stack>
+      </ModalEstandar>
+
+      {/* Modal Registrar Cuenta Bancaria (Dólares o Detracción en Soles) */}
+      <ModalEstandar
+        opened={modalCuentaTipo !== null}
+        close={() => setModalCuentaTipo(null)}
+        title={
+          modalCuentaTipo === "detraccion"
+            ? "Registrar Cuenta de Detracción (Soles)"
+            : "Registrar Cuenta Bancaria (Dólares)"
+        }
+        size="lg"
+        validateClose
+      >
+        {modalCuentaTipo && proveedorEntity && (
+          <RegistroCuenta<CuentaBancariaResponse, ProveedorResponse>
+            key={modalCuentaTipo}
+            adapter={proveedorCuentasAdapter}
+            entity={proveedorEntity}
+            bancos={bancos}
+            loadingBancos={loadingBancos}
+            onCuentaAdded={handleCuentaRegistrada}
+            onBancoAdded={(nuevoBanco) =>
+              setBancos((prev) => [...prev, nuevoBanco])
+            }
+            fixedConfig={
+              modalCuentaTipo === "detraccion"
+                ? { moneda: Moneda.Soles, esParaDetraccion: 1 }
+                : { moneda: Moneda.Dolares, esParaDetraccion: 0 }
+            }
+          />
+        )}
       </ModalEstandar>
 
       {/* Modal Seleccionar Anticipos */}

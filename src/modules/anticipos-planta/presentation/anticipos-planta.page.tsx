@@ -52,8 +52,12 @@ const formatearFechaHora = (fechaIso: string): string => {
 const getArchivoObj = (item: unknown): IArchivo => {
   if (typeof item === "object" && item !== null) {
     const obj = item as Record<string, unknown>;
-    const nombreOriginal = String(obj.nombre_original || obj.nombre || "archivo");
-    const extension = String(obj.extension || nombreOriginal.split(".").pop() || "");
+    const nombreOriginal = String(
+      obj.nombre_original || obj.nombre || "archivo",
+    );
+    const extension = String(
+      obj.extension || nombreOriginal.split(".").pop() || "",
+    );
     const pathRelativo = String(obj.path_relativo || obj.path || "");
     let url = String(obj.url || "");
     if (!url && pathRelativo) {
@@ -112,7 +116,7 @@ const getBadgeEstado = (estado: string) => {
 };
 
 export default function AnticiposPlantaPage() {
-  useTitlePage("Anticipos Planta");
+  useTitlePage("Anticipos de Clientes");
 
   const { notifySuccess, notifyError } = useNotify();
 
@@ -130,6 +134,7 @@ export default function AnticiposPlantaPage() {
     crearAnticipo,
     anularAnticipo,
     actualizarAnticipoEnLista,
+    agregarPlantaLocal,
   } = useAnticiposPlanta();
 
   const [modalCrearOpened, setModalCrearOpened] = useState(false);
@@ -216,7 +221,8 @@ export default function AnticiposPlantaPage() {
 
   const hayCambiosEvidencias =
     modalEvidencias !== null &&
-    (modalEvidencias.nuevos.length > 0 || modalEvidencias.eliminados.length > 0);
+    (modalEvidencias.nuevos.length > 0 ||
+      modalEvidencias.eliminados.length > 0);
 
   const fieldClasses = {
     input:
@@ -232,7 +238,9 @@ export default function AnticiposPlantaPage() {
           {/* Planta Destino */}
           <Select
             label="Planta Destino:"
-            placeholder={loadingPlantas ? "Cargando plantas..." : "Todas las plantas"}
+            placeholder={
+              loadingPlantas ? "Cargando plantas..." : "Todas las plantas"
+            }
             searchable
             clearable
             disabled={loadingPlantas}
@@ -293,24 +301,10 @@ export default function AnticiposPlantaPage() {
             textAlign: "center",
             width: 50,
           },
-          {
-            accessor: "registro",
-            title: "Fecha / Registrado",
-            textAlign: "center",
-            render: (r: RES_AnticipoPlanta) => (
-              <div>
-                <Text size="11px" c="dimmed">
-                  {r.empleado_registro_nombre}
-                </Text>
-                <Text size="10px" fw={600} className="font-mono text-zinc-200">
-                  {formatearFechaHora(r.created_at)}
-                </Text>
-              </div>
-            ),
-          },
+
           {
             accessor: "planta_razon_social",
-            title: "Planta Destino",
+            title: "Cliente",
             textAlign: "center",
             render: (r: RES_AnticipoPlanta) => (
               <Text size="xs" fw={600} className="text-zinc-200">
@@ -320,11 +314,11 @@ export default function AnticiposPlantaPage() {
           },
           {
             accessor: "codigo_comprobante",
-            title: "Cód. Comprobante",
+            title: "Factura",
             textAlign: "center",
             render: (r: RES_AnticipoPlanta) =>
               r.codigo_comprobante ? (
-                <Text size="xs" className="font-mono text-zinc-300">
+                <Text size="sm" className="font-mono text-zinc-300">
                   {r.codigo_comprobante}
                 </Text>
               ) : (
@@ -338,7 +332,7 @@ export default function AnticiposPlantaPage() {
             title: "Monto Inicial",
             textAlign: "center",
             render: (r: RES_AnticipoPlanta) => (
-              <Text size="xs" fw={600} className="font-mono text-emerald-400">
+              <Text size="sm" fw={600} className="font-mono text-emerald-400">
                 ${r.saldo_inicial.toFixed(2)}
               </Text>
             ),
@@ -348,9 +342,21 @@ export default function AnticiposPlantaPage() {
             title: "Saldo Actual",
             textAlign: "center",
             render: (r: RES_AnticipoPlanta) => (
-              <Text size="xs" fw={600} className="font-mono text-cyan-400">
+              <Text size="sm" fw={600} className="font-mono text-cyan-400">
                 ${r.saldo_actual.toFixed(2)}
               </Text>
+            ),
+          },
+          {
+            accessor: "registro",
+            title: "Fecha Registro",
+            render: (r: RES_AnticipoPlanta) => (
+              <div>
+                <Text size="xs">{r.empleado_registro_nombre}</Text>
+                <Text size="xs" fw={600} className=" text-zinc-200">
+                  {formatearFechaHora(r.created_at)}
+                </Text>
+              </div>
             ),
           },
           {
@@ -375,7 +381,7 @@ export default function AnticiposPlantaPage() {
                     radius="md"
                     onClick={() => setModalTransaccionesInfo(r)}
                   >
-                    <IconReceipt2 size={14} />
+                    <IconReceipt2 size={16} />
                   </ActionIcon>
                 </Tooltip>
 
@@ -388,7 +394,7 @@ export default function AnticiposPlantaPage() {
                     radius="md"
                     onClick={() => handleAbrirEvidencias(r)}
                   >
-                    <IconFiles size={14} />
+                    <IconFiles size={16} />
                   </ActionIcon>
                 </Tooltip>
 
@@ -410,7 +416,7 @@ export default function AnticiposPlantaPage() {
                         })
                       }
                     >
-                      <IconBan size={14} />
+                      <IconBan size={16} />
                     </ActionIcon>
                   </Tooltip>
                 )}
@@ -431,6 +437,7 @@ export default function AnticiposPlantaPage() {
         plantas={plantas}
         loadingPlantas={loadingPlantas}
         submitting={submitting}
+        onPlantaCreada={agregarPlantaLocal}
       />
 
       {/* Modal Anular */}
@@ -491,7 +498,9 @@ export default function AnticiposPlantaPage() {
                         color="red"
                         size="md"
                         radius="md"
-                        onClick={() => handleQuitarEvidencia(archivo.path_relativo)}
+                        onClick={() =>
+                          handleQuitarEvidencia(archivo.path_relativo)
+                        }
                       >
                         <IconTrash size={16} />
                       </ActionIcon>

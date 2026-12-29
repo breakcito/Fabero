@@ -12,24 +12,26 @@ import {
   Box,
   NumberInput,
   TextInput,
+  ActionIcon,
+  Tooltip,
+  FileInput,
 } from "@mantine/core";
 import {
   IconPlus,
   IconFileText,
-  IconBuildingBank,
   IconCheck,
   IconPaperclip,
-  IconReceiptTax,
-  IconUser,
+  IconX,
 } from "@tabler/icons-react";
 import { AuxService } from "../../../../service/auxiliar.service";
 import { useFormValorizacionCompra } from "../../hooks/useFormValorizacionCompra";
 import { ModalAgregarLote } from "./modal-agregar-lote";
 import { LoteDesgloseCard, agruparDetallesPorLote } from "./lote-desglose-card";
 import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
-import { MultiFilePicker } from "../../../../presentation/utils/archivo/multifile-picker";
 import { CustomDatePicker } from "../../../../presentation/utils/date-picker-input";
 import { CuentasBancariasGenerico } from "../../../../presentation/utils/cuentas-bancarias";
+import { ModalConcesionesProveedor } from "../../../../presentation/utils/modal-concesiones-proveedor";
+import { RegistroContacto } from "../../../proveedores-mineros/presentation/registro-contacto/registro-contacto";
 import { proveedorCuentasAdapter } from "../../../proveedores-mineros/service/cuentas-bancarias.adapter";
 import type {
   CuentaBancariaResponse,
@@ -37,10 +39,7 @@ import type {
 } from "../../../proveedores-mineros/service/proveedores.responses";
 import { EstadoBase } from "../../../../shared/enums/_generic/estado-base";
 import type { ElementoQuimicoValorizacion } from "../../../../shared/enums/_generic/elemento-quimico-valorizacion";
-import {
-  MAX_ELEMENTOS_POR_PROPUESTA,
-  MAX_LOTES_POR_PROPUESTA,
-} from "../utils/valorizacion-limites.utils";
+import { MAX_ELEMENTOS_POR_PROPUESTA } from "../utils/valorizacion-limites.utils";
 import { fmtMonedaUsd } from "../utils/valorizacion-grupo.utils";
 import type {
   RES_ValorizacionCompra,
@@ -81,6 +80,8 @@ export const ModalFormValorizacionCompra = ({
 }: Props) => {
   const isEdit = Boolean(valorizacionEditar);
   const [modalMotivoOpened, setModalMotivoOpened] = useState(false);
+  const [modalConcesionesOpened, setModalConcesionesOpened] = useState(false);
+  const [modalContactoOpened, setModalContactoOpened] = useState(false);
   const [modalCuentasOpened, setModalCuentasOpened] = useState(false);
   const [motivoEdicion, setMotivoEdicion] = useState("");
   const [loadingProveedores, setLoadingProveedores] = useState(false);
@@ -104,13 +105,13 @@ export const ModalFormValorizacionCompra = ({
     idContactoProveedor,
     setIdContactoProveedor,
     contactosProveedor,
-    contactoSeleccionado,
     idConcesion,
     setIdConcesion,
     detalles,
     concesiones,
-    concesionSeleccionada,
     totalCuentasProveedor,
+    recargarConcesiones,
+    agregarContactoLocal,
     recargarCuentasBancarias,
     totalSubtotal,
     evidencias,
@@ -143,8 +144,6 @@ export const ModalFormValorizacionCompra = ({
     () => agruparDetallesPorLote(detalles.map((d) => d.display)),
     [detalles],
   );
-
-  const lotesUnicosCount = gruposLote.length;
 
   const proveedorEntity = useMemo<ProveedorResponse | null>(() => {
     if (!idProveedor) return null;
@@ -221,18 +220,14 @@ export const ModalFormValorizacionCompra = ({
   }, [opened, valorizacionEditar]);
 
   const igvEstimado = totalSubtotal * (porcentajeIgv / 100);
-  const detraccionEstimada =
-    (totalSubtotal + igvEstimado) * (porcentajeDetraccion / 100);
+  const totalEstimado = totalSubtotal + igvEstimado;
+  const detraccionEstimada = totalEstimado * (porcentajeDetraccion / 100);
+  const netoAPagarEstimado = totalEstimado - detraccionEstimada;
 
-  const modalTitle = (
-    <Group gap="xs">
-      <Text fw={700} fz="sm" c="white">
-        {isEdit && valorizacionEditar
-          ? `Editar Propuesta: N° ${valorizacionEditar.numero_correlativo} | ${valorizacionEditar.proveedor_nombre}`
-          : "Nueva Propuesta de Compra"}
-      </Text>
-    </Group>
-  );
+  const modalTitle =
+    isEdit && valorizacionEditar
+      ? `Editar Propuesta: N° ${valorizacionEditar.numero_correlativo} | ${valorizacionEditar.proveedor_nombre}`
+      : "Nueva Propuesta";
 
   const modalHeaderRight = (
     <Group gap="md" wrap="nowrap" align="center">
@@ -253,6 +248,7 @@ export const ModalFormValorizacionCompra = ({
         value={idProveedor ? String(idProveedor) : null}
         onChange={(val) => setIdProveedor(val ? Number(val) : null)}
         searchable
+        clearable
         size="xs"
         radius="lg"
         w={260}
@@ -282,16 +278,27 @@ export const ModalFormValorizacionCompra = ({
           placeholder="DD/MM/YYYY"
           style={{ width: 150 }}
         />
-      </Group>
-      <Badge
-        color="yellow"
-        variant="filled"
-        size="lg"
-        radius="lg"
-        className="h-8 px-3 text-xs font-bold uppercase tracking-wide"
-      >
+      </Group>{" "}
+      <Badge color="yellow" variant="filled" size="md" radius="lg">
         PROPUESTA
       </Badge>
+      <Button
+        leftSection={<IconPlus size={16} />}
+        color="indigo"
+        size="xs"
+        radius="lg"
+        disabled={
+          !idProveedor || detalles.length >= MAX_ELEMENTOS_POR_PROPUESTA
+        }
+        onClick={() => {
+          setDetalleEditando(null);
+          setPresetLote(null);
+          setModalLoteOpened(true);
+        }}
+        className="bg-indigo-600 hover:bg-indigo-700 text-white h-8 text-xs font-semibold"
+      >
+        Nuevo Lote
+      </Button>
     </Group>
   );
 
@@ -301,7 +308,7 @@ export const ModalFormValorizacionCompra = ({
         opened={opened}
         close={onClose}
         title={modalTitle}
-        size="1500px"
+        size="90%"
         rightSection={modalHeaderRight}
         validateClose
       >
@@ -315,25 +322,12 @@ export const ModalFormValorizacionCompra = ({
 
           <Grid gutter="sm" align="stretch">
             {/* Recuadro 1: Concesión, Contacto, Cuentas, Tributación y Evidencias */}
-            <Grid.Col span={{ base: 12, md: 4, lg: 3.5 }}>
-              <Paper
-                p="sm"
-                radius="md"
-                bg="#18181b"
-                className="border border-zinc-800 h-full flex flex-col justify-between"
-              >
-                <Stack gap="xs">
-                  <Text
-                    fw={700}
-                    fz="xs"
-                    c="amber.4"
-                    className="flex items-center gap-1.5"
-                  >
-                    <IconBuildingBank size={15} /> Información Concesión
-                  </Text>
-
+            <Grid.Col span={{ base: 12, md: 4, lg: 2.5 }}>
+              <Stack gap="xs">
+                <Group gap={6} align="flex-end" wrap="nowrap">
                   <Select
                     label="Concesión:"
+                    clearable
                     placeholder={
                       loadingCatalogo ? "Cargando..." : "[Seleccione Concesión]"
                     }
@@ -350,54 +344,25 @@ export const ModalFormValorizacionCompra = ({
                     searchable
                     size="xs"
                     radius="lg"
+                    className="flex-1"
                     classNames={fieldClasses}
                   />
-
-                  {concesionSeleccionada ? (
-                    <Box
-                      p="xs"
-                      bg="#27272a"
-                      className="rounded-lg border border-zinc-800 space-y-1"
+                  <Tooltip label="Registrar o asociar concesión" withArrow>
+                    <ActionIcon
+                      variant="light"
+                      color="indigo"
+                      size={38}
+                      radius="lg"
+                      disabled={!idProveedor}
+                      onClick={() => setModalConcesionesOpened(true)}
                     >
-                      <Group justify="space-between">
-                        <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                          Código Único:
-                        </Text>
-                        <Badge color="cyan" variant="outline" size="xs">
-                          {concesionSeleccionada.codigo_reinfo || "-"}
-                        </Badge>
-                      </Group>
-                      <Group justify="space-between">
-                        <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                          Procedencia:
-                        </Text>
-                        <Text fz={11} c="white" fw={600}>
-                          {concesionSeleccionada.procedencia || "-"}
-                        </Text>
-                      </Group>
-                    </Box>
-                  ) : (
-                    <Box
-                      p="xs"
-                      bg="#27272a"
-                      className="rounded-lg border border-dashed border-zinc-800 text-center"
-                    >
-                      <Text fz={11} c="zinc.5">
-                        Sin concesión seleccionada
-                      </Text>
-                    </Box>
-                  )}
+                      <IconPlus size={16} />
+                    </ActionIcon>
+                  </Tooltip>
+                </Group>
 
-                  {/* Contacto del Proveedor */}
-                  <Text
-                    fw={700}
-                    fz="xs"
-                    c="amber.4"
-                    className="flex items-center gap-1.5 mt-1"
-                  >
-                    <IconUser size={15} /> Contacto y Cuentas
-                  </Text>
-
+                {/* Contacto del Proveedor */}
+                <Group gap={6} align="flex-end" wrap="nowrap">
                   <Select
                     label="Contacto del Proveedor (Opcional):"
                     placeholder={
@@ -429,134 +394,177 @@ export const ModalFormValorizacionCompra = ({
                     clearable
                     size="xs"
                     radius="lg"
+                    className="flex-1"
                     classNames={fieldClasses}
                   />
-
-                  {contactoSeleccionado && (
-                    <Box
-                      p="xs"
-                      bg="#27272a"
-                      className="rounded-lg border border-zinc-800 space-y-0.5"
+                  <Tooltip label="Registrar nuevo contacto" withArrow>
+                    <ActionIcon
+                      variant="light"
+                      color="indigo"
+                      size={38}
+                      radius="lg"
+                      disabled={!idProveedor}
+                      onClick={() => setModalContactoOpened(true)}
                     >
-                      <Text fz={11} fw={600} c="white">
-                        {contactoSeleccionado.nombre_completo}
-                      </Text>
-                      <Text fz={10} c="zinc.4" className="font-mono">
-                        {contactoSeleccionado.telefono || "Sin teléfono"}
-                        {contactoSeleccionado.correo
-                          ? ` · ${contactoSeleccionado.correo}`
-                          : ""}
-                      </Text>
-                    </Box>
-                  )}
+                      <IconPlus size={16} />
+                    </ActionIcon>
+                  </Tooltip>
+                </Group>
 
-                  <Button
-                    variant="light"
-                    color="cyan"
-                    size="xs"
-                    radius="lg"
-                    disabled={!idProveedor}
-                    leftSection={<IconBuildingBank size={14} />}
-                    onClick={() => setModalCuentasOpened(true)}
-                  >
-                    Cuentas bancarias del proveedor ({totalCuentasProveedor})
-                  </Button>
-
-                  <Text
-                    fw={700}
-                    fz="xs"
-                    c="amber.4"
-                    className="flex items-center gap-1.5 mt-1"
-                  >
-                    <IconReceiptTax size={15} /> Configuración Tributaria
-                  </Text>
-
-                  <Grid gutter="xs">
-                    <Grid.Col span={6}>
-                      <NumberInput
-                        label="% IGV:"
-                        placeholder="0.00"
-                        value={porcentajeIgv}
-                        onChange={(val) =>
-                          setPorcentajeIgv(typeof val === "number" ? val : 0)
-                        }
-                        min={0}
-                        max={100}
-                        suffix=" %"
-                        size="xs"
-                        radius="lg"
-                        classNames={fieldClasses}
-                      />
-                    </Grid.Col>
-                    <Grid.Col span={6}>
-                      <NumberInput
-                        label="% Detracción:"
-                        placeholder="0.00"
-                        value={porcentajeDetraccion}
-                        onChange={(val) =>
-                          setPorcentajeDetraccion(
-                            typeof val === "number" ? val : 0,
-                          )
-                        }
-                        min={0}
-                        max={100}
-                        suffix=" %"
-                        size="xs"
-                        radius="lg"
-                        classNames={fieldClasses}
-                      />
-                    </Grid.Col>
-                  </Grid>
-
-                  <Box
-                    p="xs"
-                    bg="#27272a"
-                    className="rounded-lg border border-zinc-800 space-y-1 mt-1"
-                  >
-                    <Group justify="space-between" align="center">
-                      <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                        IGV Estimado ({porcentajeIgv}%):
-                      </Text>
-                      <Text fz={11} fw={700} c="blue.3" className="font-mono">
-                        {fmtMonedaUsd(igvEstimado)}
-                      </Text>
-                    </Group>
-                    <Group justify="space-between" align="center">
-                      <Text fz={10} c="zinc.4" tt="uppercase" fw={600}>
-                        Detracción Estimada ({porcentajeDetraccion}%):
-                      </Text>
-                      <Text fz={11} fw={700} c="amber.3" className="font-mono">
-                        {fmtMonedaUsd(detraccionEstimada)}
-                      </Text>
-                    </Group>
-                  </Box>
-
-                  <Box className="mt-1">
-                    <Group gap="xs" mb={4}>
-                      <IconPaperclip size={14} className="text-amber-400" />
-                      <Text fw={700} fz="xs" c="amber.4">
-                        Evidencias (
-                        {evidencias.length + evidenciasExistentes.length})
-                      </Text>
-                    </Group>
-                    <MultiFilePicker
-                      files={evidencias}
-                      onFilesChange={setEvidencias}
-                      existingFiles={evidenciasExistentes}
-                      onRemoveExisting={(path: string) =>
-                        setEvidenciasExistentes((prev) =>
-                          prev.filter((e) => e.path_relativo !== path),
+                <Grid gutter="xs">
+                  <Grid.Col span={6}>
+                    <NumberInput
+                      label="% IGV:"
+                      placeholder="0.00"
+                      value={porcentajeIgv}
+                      onChange={(val) =>
+                        setPorcentajeIgv(typeof val === "number" ? val : 0)
+                      }
+                      min={0}
+                      max={100}
+                      suffix=" %"
+                      size="xs"
+                      radius="lg"
+                      classNames={fieldClasses}
+                    />
+                  </Grid.Col>
+                  <Grid.Col span={6}>
+                    <NumberInput
+                      label="% Detracción:"
+                      placeholder="0.00"
+                      value={porcentajeDetraccion}
+                      onChange={(val) =>
+                        setPorcentajeDetraccion(
+                          typeof val === "number" ? val : 0,
                         )
                       }
-                      label="Comprobantes / Evidencias (Opcional)"
+                      min={0}
+                      max={100}
+                      suffix=" %"
+                      size="xs"
+                      radius="lg"
+                      classNames={fieldClasses}
                     />
-                  </Box>
-                </Stack>
-              </Paper>
+                  </Grid.Col>
+                </Grid>
+
+                <Box
+                  p="xs"
+                  bg="#27272a"
+                  className="rounded-lg border border-zinc-800 space-y-1 mt-1"
+                >
+                  <Group justify="space-between" align="center">
+                    <Text size="11px" c="zinc.4" tt="uppercase" fw={600}>
+                      Subtotal:
+                    </Text>
+                    <Text size="xs" fw={700} c="white" className="font-mono">
+                      {fmtMonedaUsd(totalSubtotal)}
+                    </Text>
+                  </Group>
+                  <Group justify="space-between" align="center">
+                    <Text size="11px" c="zinc.4" tt="uppercase" fw={600}>
+                      IGV ({porcentajeIgv}%):
+                    </Text>
+                    <Text size="xs" fw={700} c="blue.3" className="font-mono">
+                      {fmtMonedaUsd(igvEstimado)}
+                    </Text>
+                  </Group>
+                  <Group
+                    justify="space-between"
+                    align="center"
+                    className="border-t border-zinc-700/70 pt-1"
+                  >
+                    <Text size="11px" c="zinc.2" tt="uppercase" fw={700}>
+                      Total:
+                    </Text>
+                    <Text size="xs" fw={700} c="white" className="font-mono">
+                      {fmtMonedaUsd(totalEstimado)}
+                    </Text>
+                  </Group>
+                  <Group justify="space-between" align="center">
+                    <Text size="11px" c="zinc.4" tt="uppercase" fw={600}>
+                      Detracción ({porcentajeDetraccion}%):
+                    </Text>
+                    <Text size="xs" fw={700} c="yellow.3" className="font-mono">
+                      {fmtMonedaUsd(detraccionEstimada)}
+                    </Text>
+                  </Group>
+                  <Group
+                    justify="space-between"
+                    align="center"
+                    className="border-t border-zinc-700/70 pt-1"
+                  >
+                    <Text size="11px" c="teal.3" tt="uppercase" fw={700}>
+                      Neto a Pagar:
+                    </Text>
+                    <Text size="xs" fw={800} c="teal.4" className="font-mono">
+                      {fmtMonedaUsd(netoAPagarEstimado)}
+                    </Text>
+                  </Group>
+                </Box>
+
+                <Box className="mt-1">
+                  <Group gap="xs" mb={4}>
+                    <IconPaperclip size={14} className="text-amber-400" />
+                    <Text fw={700} fz="xs" c="amber.4">
+                      Evidencias (
+                      {evidencias.length + evidenciasExistentes.length})
+                    </Text>
+                  </Group>
+                  <FileInput
+                    label="Comprobantes / Evidencias (Opcional):"
+                    placeholder="Seleccionar archivos..."
+                    multiple
+                    clearable
+                    value={evidencias}
+                    onChange={setEvidencias}
+                    size="xs"
+                    radius="lg"
+                    classNames={fieldClasses}
+                  />
+                  {evidenciasExistentes.length > 0 && (
+                    <Stack gap={4} mt={6}>
+                      {evidenciasExistentes.map((archivo) => (
+                        <Group
+                          key={archivo.path_relativo}
+                          justify="space-between"
+                          wrap="nowrap"
+                          gap="xs"
+                          className="px-2 py-1 rounded-lg bg-zinc-900/70 border border-zinc-800"
+                        >
+                          <a
+                            href={archivo.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs text-cyan-300 hover:underline truncate"
+                          >
+                            {archivo.nombre_original}
+                          </a>
+                          <ActionIcon
+                            size="xs"
+                            variant="subtle"
+                            color="red"
+                            onClick={() =>
+                              setEvidenciasExistentes((prev) =>
+                                prev.filter(
+                                  (e) =>
+                                    e.path_relativo !== archivo.path_relativo,
+                                ),
+                              )
+                            }
+                          >
+                            <IconX size={12} />
+                          </ActionIcon>
+                        </Group>
+                      ))}
+                    </Stack>
+                  )}
+                </Box>
+              </Stack>
             </Grid.Col>
 
             {/* Recuadro 2: Desglose por lote estilo imprimible (Au + Ag -> Total/TMS y Total Lote) */}
-            <Grid.Col span={{ base: 12, md: 8, lg: 8.5 }}>
+            <Grid.Col span={{ base: 12, md: 8, lg: 9.5 }}>
               <Paper
                 p="sm"
                 radius="md"
@@ -564,35 +572,6 @@ export const ModalFormValorizacionCompra = ({
                 className="border border-zinc-800 h-full flex flex-col justify-between space-y-3"
               >
                 <Stack gap="xs" className="flex-1 flex flex-col">
-                  <Group justify="space-between" align="center">
-                    <Group gap="xs">
-                      <IconFileText size={16} className="text-amber-400" />
-                      <Text fw={700} fz="xs" c="white">
-                        Lotes Valorizados ({lotesUnicosCount}/
-                        {MAX_LOTES_POR_PROPUESTA} lotes | {detalles.length}/
-                        {MAX_ELEMENTOS_POR_PROPUESTA} ítems)
-                      </Text>
-                    </Group>
-                    <Button
-                      leftSection={<IconPlus size={16} />}
-                      color="indigo"
-                      size="xs"
-                      radius="lg"
-                      disabled={
-                        !idProveedor ||
-                        detalles.length >= MAX_ELEMENTOS_POR_PROPUESTA
-                      }
-                      onClick={() => {
-                        setDetalleEditando(null);
-                        setPresetLote(null);
-                        setModalLoteOpened(true);
-                      }}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white h-8 text-xs font-semibold"
-                    >
-                      Nuevo Lote
-                    </Button>
-                  </Group>
-
                   {gruposLote.length === 0 ? (
                     <Box
                       p="xl"
@@ -641,34 +620,6 @@ export const ModalFormValorizacionCompra = ({
                     </Stack>
                   )}
                 </Stack>
-
-                {/* Footer Total General */}
-                <Group
-                  justify="space-between"
-                  align="center"
-                  pt="xs"
-                  className="border-t border-zinc-800"
-                  wrap="wrap"
-                  gap="xs"
-                >
-                  <Text fz="xs" c="zinc.4">
-                    Lotes únicos:{" "}
-                    <span className="text-white font-semibold">
-                      {lotesUnicosCount} / {MAX_LOTES_POR_PROPUESTA}
-                    </span>{" "}
-                    <span className="text-zinc-500">
-                      ({detalles.length} / {MAX_ELEMENTOS_POR_PROPUESTA} ítems)
-                    </span>
-                  </Text>
-                  <Group gap={6} align="center" wrap="nowrap">
-                    <Text fz={10} c="zinc.5" tt="uppercase" fw={700}>
-                      Total Valorización:
-                    </Text>
-                    <Text fz="sm" fw={800} c="emerald.4" className="font-mono">
-                      {fmtMonedaUsd(totalSubtotal)}
-                    </Text>
-                  </Group>
-                </Group>
               </Paper>
             </Grid.Col>
           </Grid>
@@ -749,6 +700,40 @@ export const ModalFormValorizacionCompra = ({
         </Stack>
       </ModalEstandar>
 
+      {/* Modal Registrar o Asociar Concesión */}
+      {idProveedor && (
+        <ModalConcesionesProveedor
+          opened={modalConcesionesOpened}
+          idProveedor={idProveedor}
+          nombreProveedor={proveedorEntity?.razon_social}
+          onClose={() => setModalConcesionesOpened(false)}
+          onSuccess={(idConc) => {
+            void recargarConcesiones(idConc);
+          }}
+        />
+      )}
+
+      {/* Modal Registrar Contacto del Proveedor */}
+      <ModalEstandar
+        opened={modalContactoOpened}
+        close={() => setModalContactoOpened(false)}
+        title={`Nuevo Contacto — ${proveedorEntity?.razon_social ?? "Proveedor"}`}
+        size="md"
+        validateClose
+      >
+        {idProveedor && (
+          <RegistroContacto
+            idProveedor={idProveedor}
+            onCancel={() => setModalContactoOpened(false)}
+            onSuccess={(nuevo) => {
+              agregarContactoLocal(nuevo);
+              setIdContactoProveedor(nuevo.id);
+              setModalContactoOpened(false);
+            }}
+          />
+        )}
+      </ModalEstandar>
+
       {/* Modal compacto de Cuentas Bancarias del Proveedor */}
       <ModalEstandar
         opened={modalCuentasOpened}
@@ -756,14 +741,7 @@ export const ModalFormValorizacionCompra = ({
           setModalCuentasOpened(false);
           void recargarCuentasBancarias();
         }}
-        title={
-          <Group gap="xs">
-            <IconBuildingBank size={18} className="text-cyan-400" />
-            <Text fw={700} fz="sm" c="white">
-              Cuentas Bancarias — {proveedorEntity?.razon_social ?? "Proveedor"}
-            </Text>
-          </Group>
-        }
+        title={`Cuentas Bancarias — ${proveedorEntity?.razon_social ?? "Proveedor"}`}
         size="xl"
         validateClose
       >
