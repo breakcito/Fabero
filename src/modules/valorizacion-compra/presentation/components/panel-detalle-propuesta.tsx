@@ -10,12 +10,10 @@ import {
 } from "@mantine/core";
 import {
   IconAlertCircle,
-  IconBuildingBank,
   IconFileText,
   IconInfoCircle,
   IconMapPin,
   IconPhone,
-  IconShoppingCart,
   IconUser,
 } from "@tabler/icons-react";
 import { EstadoValorizacionCompra } from "../../../../shared/enums/valorizacion-compra/estado-valorizacion-compra";
@@ -106,6 +104,17 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
             </Text>
 
             <BadgeEstadoValorizacion estado={valorizacion.estado} size="sm" />
+            {valorizacion.id_empleado_solicita_oc && (
+              <Group gap="xs">
+                <Text fz="xs" c="indigo.2">
+                  <strong className="font-semibold">OC solicitada por:</strong>{" "}
+                  {valorizacion.empleado_solicita_oc || "Empleado"}
+                </Text>
+                <Text fz="xs" c="zinc.300">
+                  {valorizacion.fecha_hora_solicitud_oc}
+                </Text>
+              </Group>
+            )}
             {esSinValorGlobal && (
               <Badge color="red" variant="light" size="sm">
                 Sin Valor Comercial
@@ -223,26 +232,6 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
         </Box>
       )}
 
-      {valorizacion.id_empleado_solicita_oc && (
-        <Box
-          p="xs"
-          className="rounded-lg bg-indigo-950/35 border border-indigo-800/50 flex items-center justify-between flex-wrap gap-2"
-        >
-          <Group gap="xs">
-            <IconShoppingCart size={15} className="text-indigo-400" />
-            <Text fz="xs" c="indigo.2">
-              <strong className="font-semibold">
-                Orden de Compra solicitada por:
-              </strong>{" "}
-              {valorizacion.empleado_solicita_oc || "Empleado"}
-            </Text>
-          </Group>
-          <Text fz="xs" c="zinc.300" className="font-mono">
-            {valorizacion.fecha_hora_solicitud_oc}
-          </Text>
-        </Box>
-      )}
-
       {/* Franja compacta de Resumen Económico */}
       <SimpleGrid
         cols={{ base: 2, sm: 3, md: mostrarAnticiposKpi ? 6 : 5 }}
@@ -339,88 +328,72 @@ export const PanelDetallePropuesta = ({ valorizacion, loading }: Props) => {
 
       {/* Datos bancarios, forma de pago y anticipos (solo aprobada) */}
       {fueAprobada && (
-        <Box
-          p="xs"
-          className="rounded-xl bg-teal-950/20 border border-teal-800/40 space-y-2"
-        >
-          <Group justify="space-between" wrap="wrap" gap="xs">
-            <Group gap={6}>
-              <IconBuildingBank size={15} className="text-teal-400" />
-              <Text fz="xs" fw={700} c="teal.2">
-                Datos de Liquidación y Pago
+        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="xs">
+          <Box
+            px="xs"
+            py={6}
+            className="rounded-lg bg-zinc-950/75 border border-zinc-800/80"
+          >
+            <Text fz={11} tt="uppercase" fw={700} c="zinc.300">
+              Cuenta Bancaria Principal
+            </Text>
+            <Text fz="xs" fw={600} c="white" className="font-mono mt-0.5">
+              {valorizacion.cuenta_bancaria_info || "No asignada"}
+            </Text>
+            {valorizacion.cuenta_bancaria_cci && (
+              <Text fz={11} c="zinc.300" className="font-mono">
+                CCI: {valorizacion.cuenta_bancaria_cci}
+              </Text>
+            )}
+          </Box>
+          <Box
+            px="xs"
+            py={6}
+            className="rounded-lg bg-zinc-950/75 border border-zinc-800/80"
+          >
+            <Group gap={6} justify="space-between" wrap="nowrap">
+              <Text fz={11} tt="uppercase" fw={700} c="zinc.300">
+                Cuenta de Detracción
+              </Text>
+              <Text fz={11} tt="uppercase" fw={700} c="yellow.4">
+                {Number(valorizacion.porcentaje_detraccion ?? 10).toFixed(0)}%
               </Text>
             </Group>
-
-            {valorizacion.tipo_pago && (
-              <Badge variant="light" color="teal" size="xs" fw={700}>
-                PAGO: {valorizacion.tipo_pago.toUpperCase()}
-              </Badge>
+            <Text fz="xs" fw={600} c="yellow.3" className="font-mono mt-0.5">
+              {valorizacion.cuenta_detraccion_info || "No asignada"}
+            </Text>
+            {valorizacion.cuenta_detraccion_cci && (
+              <Text fz={11} c="zinc.300" className="font-mono">
+                CCI: {valorizacion.cuenta_detraccion_cci}
+              </Text>
             )}
-          </Group>
-
-          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="xs">
+          </Box>{" "}
+          {transaccionesAnticipo.length > 0 && (
             <Box
               px="xs"
               py={6}
               className="rounded-lg bg-zinc-950/75 border border-zinc-800/80"
             >
-              <Text fz={11} tt="uppercase" fw={700} c="zinc.300">
-                Cuenta Bancaria Principal
-              </Text>
-              <Text fz="xs" fw={600} c="white" className="font-mono mt-0.5">
-                {valorizacion.cuenta_bancaria_info || "No asignada"}
-              </Text>
-              {valorizacion.cuenta_bancaria_cci && (
-                <Text fz={11} c="zinc.300" className="font-mono">
-                  CCI: {valorizacion.cuenta_bancaria_cci}
+              <Group justify="space-between">
+                <Text fz="xs" fw={700}>
+                  Anticipos descontados ({transaccionesAnticipo.length}):
                 </Text>
-              )}
-            </Box>
-            <Box
-              px="xs"
-              py={6}
-              className="rounded-lg bg-zinc-950/75 border border-zinc-800/80"
-            >
-              <Group gap={6} justify="space-between" wrap="nowrap">
-                <Text fz={11} tt="uppercase" fw={700} c="zinc.300">
-                  Cuenta de Detracción
-                </Text>
-                <Text fz={11} tt="uppercase" fw={700} c="yellow.4">
-                  {Number(valorizacion.porcentaje_detraccion ?? 10).toFixed(0)}%
+                <Text fz="xs" fw={800}>
+                  Total: - {fmtMonedaUsd(valorizacion.total_anticipos)}
                 </Text>
               </Group>
-              <Text fz="xs" fw={600} c="yellow.3" className="font-mono mt-0.5">
-                {valorizacion.cuenta_detraccion_info || "No asignada"}
-              </Text>
-              {valorizacion.cuenta_detraccion_cci && (
-                <Text fz={11} c="zinc.300" className="font-mono">
-                  CCI: {valorizacion.cuenta_detraccion_cci}
-                </Text>
-              )}
-            </Box>{" "}
-            {transaccionesAnticipo.length > 0 && (
-              <div className="pt-1.5 border-t border-zinc-800/70 space-y-1">
-                <Group justify="space-between">
-                  <Text fz="xs" fw={700}>
-                    Anticipos descontados ({transaccionesAnticipo.length}):
-                  </Text>
-                  <Text fz="xs" fw={800}>
-                    Total: - {fmtMonedaUsd(valorizacion.total_anticipos)}
-                  </Text>
-                </Group>
 
-                <Group gap={6} wrap="wrap">
-                  {transaccionesAnticipo.map((t) => (
-                    <Badge key={t.id} color="grape" variant="light" size="sm">
-                      {t.factura || `Anticipo #${t.id_anticipo_proveedor}`}: -{" "}
-                      {fmtMonedaUsd(t.monto_retirado)}
-                    </Badge>
-                  ))}
-                </Group>
-              </div>
-            )}
-          </SimpleGrid>
-        </Box>
+              <Group gap={6} wrap="wrap">
+                {transaccionesAnticipo.map((t) => (
+                  <Badge key={t.id} color="grape" variant="light" size="sm">
+                    {t.factura || `Anticipo #${t.id_anticipo_proveedor}`}: -{" "}
+                    {fmtMonedaUsd(t.monto_retirado)}
+                  </Badge>
+                ))}
+              </Group>
+            </Box>
+          )}
+        </SimpleGrid>
       )}
 
       {/* Lista agrupada por lote estilo imprimible (Au + Ag -> Total/TMS y Total Lote) */}
