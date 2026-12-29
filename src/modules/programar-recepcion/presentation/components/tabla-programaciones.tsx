@@ -189,7 +189,15 @@ export const TablaProgramaciones = ({
           width: 230,
           textAlign: "left",
           render: (r: ProgramacionListItem) => {
-            const guias = r.guias ?? [];
+            const idsVistos = new Set<number>();
+            const guias = [...(r.guias ?? []), ...(r.guias_salida ?? [])].filter(
+              (g) => {
+                if (!g.id) return true;
+                if (idsVistos.has(g.id)) return false;
+                idsVistos.add(g.id);
+                return true;
+              },
+            );
             if (guias.length === 0) {
               return (
                 <Text size="xs" className="text-zinc-400 italic">
@@ -220,6 +228,10 @@ export const TablaProgramaciones = ({
                             nombre: g.empresa_emisora_razon_social,
                           }
                         : null;
+                  const momentoLabel =
+                    g.momento === "Salida" ? "Salida" : "Entrada";
+                  const momentoColor =
+                    g.momento === "Salida" ? "teal" : "blue";
 
                   return (
                     <div
@@ -227,21 +239,38 @@ export const TablaProgramaciones = ({
                       className="flex flex-col gap-0.5"
                     >
                       {emisor ? (
-                        <Stack gap={8}>
-                          <Badge
-                            size="sm"
-                            radius={"sm"}
-                            variant="light"
-                            color={emisor.color}
-                          >
-                            {emisor.tipo}
-                          </Badge>
+                        <Stack gap={4}>
+                          <Group gap={4} wrap="wrap">
+                            <Badge
+                              size="sm"
+                              radius={"sm"}
+                              variant="light"
+                              color={emisor.color}
+                            >
+                              {emisor.tipo}
+                            </Badge>
+                            <Badge
+                              size="sm"
+                              radius={"sm"}
+                              variant="outline"
+                              color={momentoColor}
+                            >
+                              {momentoLabel}
+                            </Badge>
+                          </Group>
                           <Text size="xs" fw={800} c={"white"}>
                             {emisor.nombre}
                           </Text>
                         </Stack>
                       ) : (
-                        <span className="text-xs text-zinc-400">—</span>
+                        <Badge
+                          size="sm"
+                          radius={"sm"}
+                          variant="outline"
+                          color={momentoColor}
+                        >
+                          {momentoLabel}
+                        </Badge>
                       )}
 
                       <Text size="xs">

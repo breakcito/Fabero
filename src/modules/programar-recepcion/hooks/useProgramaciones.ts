@@ -63,7 +63,7 @@ export const useProgramaciones = () => {
       const clientes = (p.clientes ?? [])
         .map((cli) => cli.razon_social ?? "")
         .join(" ");
-      const guias = (p.guias ?? [])
+      const guias = [...(p.guias ?? []), ...(p.guias_salida ?? [])]
         .map((g) => `${g.guia_remitente ?? ""} ${g.guia_transportista ?? ""}`)
         .join(" ");
 

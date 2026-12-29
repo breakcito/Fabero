@@ -6,7 +6,6 @@ import {
   Button,
   Group,
   Loader,
-  ScrollArea,
   Stack,
   Text,
   Tooltip,
@@ -247,7 +246,7 @@ export const ModalDetalleDespacho = ({
       <Box className="rounded-xl border border-zinc-800/80 overflow-hidden bg-zinc-950/40">
         <table className="w-full text-xs border-collapse">
           <thead>
-            <tr className="text-[10px] uppercase tracking-wider text-zinc-500 bg-zinc-900/70 font-bold border-b border-zinc-800/80">
+            <tr className="text-xs uppercase tracking-wider text-zinc-500 bg-zinc-900/70 font-bold border-b border-zinc-800/80">
               <th className="py-2.5 px-3 text-center font-bold">
                 Ítem / Proveedor
               </th>
@@ -275,7 +274,7 @@ export const ModalDetalleDespacho = ({
                 <Group gap="xs" justify="center" wrap="nowrap">
                   <div>
                     <Text
-                      size="9px"
+                      size="xs"
                       c="dimmed"
                       tt="uppercase"
                       lts="0.04em"
@@ -287,7 +286,9 @@ export const ModalDetalleDespacho = ({
                       {formatNumber(pesoTotalTomado, 3)}
                     </Text>
                   </div>
-                  <Text c="zinc.7" className="select-none">|</Text>
+                  <Text c="zinc.7" className="select-none">
+                    |
+                  </Text>
                   <div>
                     <Text
                       size="9px"
@@ -302,7 +303,9 @@ export const ModalDetalleDespacho = ({
                       size="xs"
                       fw={800}
                       className={`font-mono ${
-                        pesoTotalPendiente > 0 ? "text-amber-400" : "text-emerald-400"
+                        pesoTotalPendiente > 0
+                          ? "text-amber-400"
+                          : "text-emerald-400"
                       }`}
                     >
                       {formatNumber(pesoTotalPendiente, 3)}
@@ -356,15 +359,7 @@ export const ModalDetalleDespacho = ({
       <ModalEstandar
         opened={opened}
         close={handleClose}
-        title={
-          <Group gap="xs">
-            <IconTruck size={20} className="text-indigo-400" />
-            <Text fw={700} fz="md" c="white">
-              Detalle del Despacho
-              {cabecera ? ` — ${cabecera.correlativo}` : ""}
-            </Text>
-          </Group>
-        }
+        title="Detalle del Despacho"
         rightSection={
           cabecera && !cabecera.es_anulado && !cabecera.esta_finalizado ? (
             <Button
@@ -393,7 +388,7 @@ export const ModalDetalleDespacho = ({
         }
         size="90%"
       >
-        <ScrollArea h="calc(90vh - 160px)" type="auto" offsetScrollbars>
+        <div>
           <Stack gap="lg" p="md">
             {loading && !detalle ? (
               <div className="flex flex-col items-center justify-center py-16 gap-2">
@@ -505,7 +500,7 @@ export const ModalDetalleDespacho = ({
               </>
             )}
           </Stack>
-        </ScrollArea>
+        </div>
       </ModalEstandar>
 
       {modalDistribucionAbierto && idDespacho !== null && (

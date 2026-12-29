@@ -126,6 +126,7 @@ export interface ProgramacionListItem {
   fecha_llegada_cliente?: string | null;
   fecha_hora_salida?: string | null;
   guias: GuiaProgramacionItem[];
+  guias_salida?: GuiaProgramacionItem[];
   proveedores: IProveedorRecepcion[];
   clientes: ClienteRecepcionItem[];
   fecha_estimada_llegada: string | null;

@@ -78,6 +78,11 @@ export interface CrearRecepcionRequest {
     number,
     { guia_remitente?: File; guia_transportista?: File }
   >;
+  guias_salida?: IGuiaUnificada[];
+  guias_salida_archivos?: Record<
+    number,
+    { guia_remitente?: File; guia_transportista?: File }
+  >;
   guia_remitente_file?: File;
   guia_transportista_file?: File;
   /**

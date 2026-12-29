@@ -9,7 +9,7 @@ import type {
   DespachoDetalleItem,
 } from "../service/programacion-despachos.responses";
 import { useNotify } from "../../../hooks/useNotify";
-import type { MotivoTraslado } from "../../../shared/enums/_generic/motivo-traslado";
+import { MotivoTraslado } from "../../../shared/enums/_generic/motivo-traslado";
 
 // `tipo_remitente` NO se persiste como columna; el backend lo infiere del FK
 // seteado. Solo guardamos `id_remitente` en estado local.
@@ -27,7 +27,7 @@ type GuiaCampos = {
 };
 
 const GUIA_INICIAL: GuiaCampos = {
-  motivo_traslado: null,
+  motivo_traslado: MotivoTraslado.VentaSujetaConfirmacion,
   fecha_inicio_traslado: null,
   fecha_emision: null,
   fecha_en_planta: null,
@@ -198,16 +198,18 @@ export const useRegistroDistribucion = (
         return false;
       }
 
-      // Regla lenient: si el usuario marcó el checkbox y los campos mínimos
-      // están llenos (motivo_traslado + guia_remitente), encadenamos la creación
-      // de la guía. Si falla, NO revertimos la distribución (queda creada y
-      // el usuario puede llenar la guía después desde la card).
-      const guiaMinima =
+      const hayDatosGuia =
         registrarGuia &&
-        guia.motivo_traslado !== null &&
-        guia.guia_remitente.trim().length > 0;
+        (guia.guia_remitente.trim().length > 0 ||
+          guia.guia_transportista.trim().length > 0 ||
+          Boolean(guia.documento_guia_remitente) ||
+          Boolean(guia.documento_guia_transportista) ||
+          Boolean(guia.fecha_inicio_traslado) ||
+          Boolean(guia.fecha_emision) ||
+          Boolean(guia.fecha_en_planta) ||
+          Boolean(remitenteId));
 
-      if (guiaMinima && guia.motivo_traslado) {
+      if (hayDatosGuia) {
         setLoadingGuia(true);
         try {
           const idRemitenteNum = remitenteId ? Number(remitenteId) : null;
@@ -219,14 +221,15 @@ export const useRegistroDistribucion = (
                 : "EMPRESA"
               : null;
 
-          await ProgramacionDespachosService.crearGuiaSegundoTramo(
+          const guiaCreada = await ProgramacionDespachosService.crearGuiaSegundoTramo(
             result.id_recepcion_unidad,
             {
-              motivo_traslado: guia.motivo_traslado,
+              motivo_traslado:
+                guia.motivo_traslado ?? MotivoTraslado.VentaSujetaConfirmacion,
               fecha_inicio_traslado: guia.fecha_inicio_traslado,
               fecha_emision: guia.fecha_emision,
               fecha_en_planta: guia.fecha_en_planta,
-              guia_remitente: guia.guia_remitente.trim(),
+              guia_remitente: guia.guia_remitente.trim() || null,
               guia_transportista: guia.sin_guia_transportista
                 ? null
                 : guia.guia_transportista.trim() || null,
@@ -239,6 +242,14 @@ export const useRegistroDistribucion = (
                 : guia.documento_guia_transportista,
             },
           );
+          if (guiaCreada && result.despacho?.distribuciones) {
+            result.despacho.distribuciones = result.despacho.distribuciones.map(
+              (d) =>
+                d.id === result.id_recepcion_unidad
+                  ? { ...d, guia_segundo_tramo: guiaCreada }
+                  : d,
+            );
+          }
         } catch (guiaErr) {
           console.error(guiaErr);
           notifyWarning(

@@ -12,7 +12,6 @@ import {
   Tooltip,
   NumberInput,
   Stack,
-  Text,
   Grid,
   Divider,
   TextInput,
@@ -23,17 +22,16 @@ import {
   IconTruckDelivery,
   IconBox,
   IconInfoCircle,
-  IconBuildingSkyscraper,
   IconMapPin,
-  IconUserPlus,
 } from "@tabler/icons-react";
 import { useNotify } from "../../../../hooks/useNotify";
 import { useRegistroDespacho } from "../../hooks/useRegistroDespacho";
 import { useItemsDisponibles } from "../../hooks/useItemsDisponibles";
-import { AuxService } from "../../../../service/auxiliar.service";
 import { PlantasDestinoService } from "../../../plantas-destino/service/plantas-destino.service";
+import { RegistroPuntoLlegada } from "../../../plantas-destino/presentation/registro-punto-llegada/registro-punto-llegada";
+import { RegistroClienteSimple } from "../../../../presentation/utils/registro-cliente-simple";
 import type { RES_PuntoLlegadaCliente } from "../../../plantas-destino/service/plantas-destino.responses";
-import type { RES_Empresa } from "../../../../service/responses/empresa";
+import type { RES_Cliente } from "../../../../service/responses/cliente";
 import type {
   DespachoDetalle,
   ItemDisponibleDespacho,
@@ -60,19 +58,6 @@ const fieldClasses = {
   label: "text-zinc-300 mb-1 font-medium text-xs",
 };
 
-const EMPRESA_PREFERRED_NAME_HINTS = ["fabero", "darwin", "darme"] as const;
-
-const matchEmpresaPreferida = (lista: RES_Empresa[]): RES_Empresa | null => {
-  for (const hint of EMPRESA_PREFERRED_NAME_HINTS) {
-    const match = lista.find((e) =>
-      (e.razon_social ?? "").toLowerCase().includes(hint),
-    );
-    if (match) return match;
-  }
-
-  return null;
-};
-
 export const RegistroDespachoModal = ({
   opened,
   onClose,
@@ -81,30 +66,20 @@ export const RegistroDespachoModal = ({
   loadingPlantas,
   onClienteCreado,
 }: Props) => {
-  const [empresas, setEmpresas] = useState<RES_Empresa[]>([]);
-  const [loadingEmpresas, setLoadingEmpresas] = useState(false);
-  const [defaultEmpresaAplicado, setDefaultEmpresaAplicado] = useState(false);
-
   const [clientesLocales, setClientesLocales] = useState<ClienteOption[]>([]);
   const [puntosDestino, setPuntosDestino] = useState<RES_PuntoLlegadaCliente[]>(
     [],
   );
   const [loadingPuntos, setLoadingPuntos] = useState(false);
 
-  // Modal compacto "+ Nuevo Cliente"
   const [modalNuevoCliente, setModalNuevoCliente] = useState(false);
-  const [nuevoRuc, setNuevoRuc] = useState("");
-  const [nuevaRazonSocial, setNuevaRazonSocial] = useState("");
-  const [nuevaDireccion, setNuevaDireccion] = useState("");
-  const [nuevoTelefono, setNuevoTelefono] = useState("");
-  const [nuevoCorreo, setNuevoCorreo] = useState("");
-  const [creandoCliente, setCreandoCliente] = useState(false);
+  const [modalNuevoPunto, setModalNuevoPunto] = useState(false);
 
   const ctrl = useRegistroDespacho((nuevo) => {
     onSuccess(nuevo);
     handleClose();
   });
-  const { notifyError, notifySuccess } = useNotify();
+  const { notifyError } = useNotify();
 
   const {
     items,
@@ -118,51 +93,16 @@ export const RegistroDespachoModal = ({
 
   const handleClose = () => {
     ctrl.reset();
-    setDefaultEmpresaAplicado(false);
     setPuntosDestino([]);
+    setModalNuevoCliente(false);
+    setModalNuevoPunto(false);
     onClose();
   };
 
   useEffect(() => {
-    if (!opened) return;
-    let cancelled = false;
-    setLoadingEmpresas(true);
-    AuxService.get_empresas({ estado: "Activo" })
-      .then((resp) => {
-        if (cancelled) return;
-        const lista = Array.isArray(resp?.data) ? resp.data : [];
-        setEmpresas(lista);
-      })
-      .catch((e) => {
-        console.error(e);
-        if (!cancelled) notifyError("Error al cargar las empresas");
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingEmpresas(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opened]);
-
-  useEffect(() => {
-    if (!opened || defaultEmpresaAplicado || loadingEmpresas) return;
-    if (empresas.length === 0) return;
-    if (ctrl.idEmpresa !== null) return;
-    const match = matchEmpresaPreferida(empresas);
-    if (match) {
-      ctrl.setIdEmpresa(match.id_empresa);
-    }
-    setDefaultEmpresaAplicado(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opened, loadingEmpresas, empresas, defaultEmpresaAplicado]);
-
-  useEffect(() => {
     if (opened) refrescarItems();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctrl.idEmpresa]);
+  }, [opened, ctrl.idEmpresa]);
 
   // Cargar puntos de destino (punto_guia) del cliente seleccionado
   useEffect(() => {
@@ -204,55 +144,30 @@ export const RegistroDespachoModal = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened, ctrl.idCliente]);
 
-  const resetNuevoCliente = () => {
-    setNuevoRuc("");
-    setNuevaRazonSocial("");
-    setNuevaDireccion("");
-    setNuevoTelefono("");
-    setNuevoCorreo("");
+  const handleClienteCreado = (creado: RES_Cliente) => {
+    const opcion: ClienteOption = {
+      id: creado.id_cliente ?? creado.id,
+      ruc: creado.ruc,
+      razon_social: creado.razon_social,
+    };
+    setClientesLocales((prev) =>
+      prev.some((c) => c.id === opcion.id)
+        ? prev.map((c) => (c.id === opcion.id ? opcion : c))
+        : [...prev, opcion],
+    );
+    onClienteCreado?.(opcion);
+    ctrl.setIdCliente(opcion.id);
+    setModalNuevoCliente(false);
   };
 
-  const handleCrearCliente = async () => {
-    const ruc = nuevoRuc.trim();
-    const razon = nuevaRazonSocial.trim();
-    if (!/^\d{11}$/.test(ruc)) {
-      notifyError("El RUC debe tener exactamente 11 dígitos numéricos.");
-      return;
-    }
-    if (razon.length < 3) {
-      notifyError("La razón social debe tener al menos 3 caracteres.");
-      return;
-    }
-
-    setCreandoCliente(true);
-    try {
-      const creado = await PlantasDestinoService.crearPlanta({
-        ruc,
-        razon_social: razon,
-        direccion: nuevaDireccion.trim() || null,
-        telefono: nuevoTelefono.trim() || null,
-        correo: nuevoCorreo.trim() || null,
-        para_venta_mineral: true,
-      });
-      const opcion: ClienteOption = {
-        id: creado.id,
-        ruc: creado.ruc,
-        razon_social: creado.razon_social,
-      };
-      setClientesLocales((prev) =>
-        prev.some((c) => c.id === opcion.id) ? prev : [...prev, opcion],
-      );
-      onClienteCreado?.(opcion);
-      ctrl.setIdCliente(opcion.id);
-      notifySuccess("Cliente creado y seleccionado correctamente");
-      resetNuevoCliente();
-      setModalNuevoCliente(false);
-    } catch (e) {
-      console.error(e);
-      notifyError("Error al crear el cliente");
-    } finally {
-      setCreandoCliente(false);
-    }
+  const handlePuntoCreado = (puntoCreado: RES_PuntoLlegadaCliente) => {
+    setPuntosDestino((prev) =>
+      prev.some((p) => p.id === puntoCreado.id)
+        ? prev.map((p) => (p.id === puntoCreado.id ? puntoCreado : p))
+        : [...prev, puntoCreado],
+    );
+    ctrl.setIdPuntoDestino(puntoCreado.id);
+    setModalNuevoPunto(false);
   };
 
   const clientesData = clientesLocales.map((p) => ({
@@ -269,11 +184,6 @@ export const RegistroDespachoModal = ({
       label: ubigeo ? `${p.direccion} (${ubigeo})` : p.direccion,
     };
   });
-
-  const empresasData = empresas.map((e) => ({
-    value: String(e.id_empresa),
-    label: e.ruc ? `${e.razon_social} (${e.ruc})` : e.razon_social,
-  }));
 
   const itemsData = items.map((it) => {
     const value = it.id_lote_mineral
@@ -353,11 +263,7 @@ export const RegistroDespachoModal = ({
         close={handleClose}
         title="Registrar Despacho"
         size="xl"
-        validateClose={
-          ctrl.items.length > 0 ||
-          ctrl.idCliente !== null ||
-          ctrl.idEmpresa !== null
-        }
+        validateClose={ctrl.items.length > 0 || ctrl.idCliente !== null}
       >
         <Stack gap="md">
           <Grid gutter="sm">
@@ -391,80 +297,73 @@ export const RegistroDespachoModal = ({
                   classNames={{ ...fieldClasses, root: "flex-1 min-w-0" }}
                 />
                 <Tooltip
-                  label="Registrar nuevo cliente de venta de mineral"
+                  label="Registrar nuevo cliente"
                   withArrow
                 >
-                  <Button
+                  <ActionIcon
                     type="button"
                     variant="light"
                     color="indigo"
-                    size="xs"
+                    size={30}
                     radius="lg"
-                    leftSection={<IconUserPlus size={14} />}
                     disabled={ctrl.loading}
                     onClick={() => setModalNuevoCliente(true)}
-                    className="bg-indigo-500/10! hover:bg-indigo-500/20! text-indigo-400! border-indigo-500/20! shrink-0"
+                    className="bg-indigo-500/10! hover:bg-indigo-500/20! text-indigo-400! border border-indigo-500/20! shrink-0"
                   >
-                    + Nuevo Cliente
-                  </Button>
+                    <IconPlus size={16} />
+                  </ActionIcon>
                 </Tooltip>
               </Group>
             </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 6 }}>
-              <Select
-                label="Empresa"
-                placeholder={
-                  loadingEmpresas
-                    ? "Cargando empresas..."
-                    : empresas.length === 0
-                      ? "Sin empresas activas"
-                      : "Seleccione la empresa"
-                }
-                data={empresasData}
-                value={ctrl.idEmpresa ? String(ctrl.idEmpresa) : null}
-                onChange={(val) => ctrl.setIdEmpresa(val ? Number(val) : null)}
-                leftSection={
-                  <IconBuildingSkyscraper className="w-4 h-4 text-zinc-500" />
-                }
-                withAsterisk
-                required
-                searchable
-                clearable
-                radius="lg"
-                size="xs"
-                disabled={loadingEmpresas || ctrl.loading}
-                rightSection={
-                  loadingEmpresas ? <Loader size={16} /> : undefined
-                }
-                classNames={fieldClasses}
-              />
-            </Grid.Col>
-            <Grid.Col span={12}>
-              <Select
-                label="Punto de Destino (opcional)"
-                placeholder={
-                  !ctrl.idCliente
-                    ? "Seleccione un cliente primero"
-                    : loadingPuntos
-                      ? "Cargando puntos de destino..."
-                      : puntosData.length === 0
-                        ? "El cliente no tiene puntos de llegada registrados"
-                        : "Seleccione el punto de destino"
-                }
-                data={puntosData}
-                value={ctrl.idPuntoDestino ? String(ctrl.idPuntoDestino) : null}
-                onChange={(val) =>
-                  ctrl.setIdPuntoDestino(val ? Number(val) : null)
-                }
-                leftSection={<IconMapPin className="w-4 h-4 text-zinc-500" />}
-                searchable
-                clearable
-                radius="lg"
-                size="xs"
-                disabled={!ctrl.idCliente || loadingPuntos || ctrl.loading}
-                rightSection={loadingPuntos ? <Loader size={16} /> : undefined}
-                classNames={fieldClasses}
-              />
+              <Group gap={6} align="end" wrap="nowrap">
+                <Select
+                  label="Punto de Destino (opcional)"
+                  placeholder={
+                    !ctrl.idCliente
+                      ? "Seleccione un cliente primero"
+                      : loadingPuntos
+                        ? "Cargando puntos de destino..."
+                        : puntosData.length === 0
+                          ? "El cliente no tiene puntos de llegada registrados"
+                          : "Seleccione el punto de destino"
+                  }
+                  data={puntosData}
+                  value={ctrl.idPuntoDestino ? String(ctrl.idPuntoDestino) : null}
+                  onChange={(val) =>
+                    ctrl.setIdPuntoDestino(val ? Number(val) : null)
+                  }
+                  leftSection={<IconMapPin className="w-4 h-4 text-zinc-500" />}
+                  searchable
+                  clearable
+                  radius="lg"
+                  size="xs"
+                  disabled={!ctrl.idCliente || loadingPuntos || ctrl.loading}
+                  rightSection={loadingPuntos ? <Loader size={16} /> : undefined}
+                  classNames={{ ...fieldClasses, root: "flex-1 min-w-0" }}
+                />
+                <Tooltip
+                  label={
+                    ctrl.idCliente
+                      ? "Registrar nuevo punto de destino"
+                      : "Seleccione un cliente primero"
+                  }
+                  withArrow
+                >
+                  <ActionIcon
+                    type="button"
+                    variant="light"
+                    color="indigo"
+                    size={30}
+                    radius="lg"
+                    disabled={!ctrl.idCliente || ctrl.loading}
+                    onClick={() => setModalNuevoPunto(true)}
+                    className="bg-indigo-500/10! hover:bg-indigo-500/20! text-indigo-400! border border-indigo-500/20! shrink-0"
+                  >
+                    <IconPlus size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              </Group>
             </Grid.Col>
           </Grid>
 
@@ -488,8 +387,7 @@ export const RegistroDespachoModal = ({
             }}
           >
             Solo se listan <strong>blends confirmados</strong> y{" "}
-            <strong>lotes completos</strong> (100% del peso neto, sin uso
-            parcial). El código preliminar es opcional (máx. 20 caracteres).
+            <strong>lotes completos</strong>. El código preliminar es opcional (máx. 20 caracteres).
           </Alert>
 
           <Stack gap="xs">
@@ -510,13 +408,7 @@ export const RegistroDespachoModal = ({
                     <div className="flex flex-wrap items-end gap-3">
                       <Select
                         label="Item"
-                        placeholder={
-                          ctrl.idEmpresa === null
-                            ? "Seleccione empresa primero"
-                            : loadingItems
-                              ? "Cargando items..."
-                              : "Seleccione"
-                        }
+                        placeholder={loadingItems ? "Cargando items..." : "Seleccione"}
                         data={itemsDataParaFila(it.uid)}
                         value={key}
                         onChange={(val) => handleItemSelect(it.uid, val)}
@@ -527,11 +419,7 @@ export const RegistroDespachoModal = ({
                         size="xs"
                         searchable
                         clearable
-                        disabled={
-                          ctrl.idEmpresa === null ||
-                          loadingItems ||
-                          ctrl.loading
-                        }
+                        disabled={loadingItems || ctrl.loading}
                         rightSection={
                           loadingItems ? <Loader size={16} /> : undefined
                         }
@@ -556,7 +444,7 @@ export const RegistroDespachoModal = ({
                         classNames={{ ...fieldClasses, root: "w-44" }}
                       />
                       <NumberInput
-                        label="Peso Neto Completo (KG)"
+                        label="Peso a Despachar"
                         placeholder="0.000"
                         min={0}
                         fixedDecimalScale
@@ -639,112 +527,30 @@ export const RegistroDespachoModal = ({
 
       <ModalEstandar
         opened={modalNuevoCliente}
-        close={() => {
-          if (creandoCliente) return;
-          resetNuevoCliente();
-          setModalNuevoCliente(false);
-        }}
-        title="Nuevo Cliente (Venta de Mineral)"
+        close={() => setModalNuevoCliente(false)}
+        title="Nuevo Cliente"
         size="md"
-        validateClose={
-          nuevoRuc.trim() !== "" ||
-          nuevaRazonSocial.trim() !== "" ||
-          nuevaDireccion.trim() !== ""
-        }
       >
-        <Stack gap="sm">
-          <Text size="xs" c="dimmed">
-            El cliente se registrará con la opción de venta de mineral activada
-            y quedará seleccionado automáticamente.
-          </Text>
-          <TextInput
-            label="RUC"
-            placeholder="11 dígitos numéricos"
-            maxLength={11}
-            value={nuevoRuc}
-            onChange={(e) =>
-              setNuevoRuc(e.currentTarget.value.replace(/\D/g, ""))
-            }
-            required
-            radius="lg"
-            size="xs"
-            disabled={creandoCliente}
-            classNames={fieldClasses}
+        <RegistroClienteSimple
+          paraVentaMineral
+          onCancel={() => setModalNuevoCliente(false)}
+          onSuccess={handleClienteCreado}
+        />
+      </ModalEstandar>
+
+      <ModalEstandar
+        opened={modalNuevoPunto}
+        close={() => setModalNuevoPunto(false)}
+        title="Nuevo Punto de Destino"
+        size="lg"
+      >
+        {ctrl.idCliente !== null && (
+          <RegistroPuntoLlegada
+            idCliente={ctrl.idCliente}
+            onCancel={() => setModalNuevoPunto(false)}
+            onSuccess={handlePuntoCreado}
           />
-          <TextInput
-            label="Razón Social"
-            placeholder="Nombre o razón social del cliente"
-            value={nuevaRazonSocial}
-            onChange={(e) => setNuevaRazonSocial(e.currentTarget.value)}
-            required
-            radius="lg"
-            size="xs"
-            disabled={creandoCliente}
-            classNames={fieldClasses}
-          />
-          <TextInput
-            label="Dirección (opcional)"
-            placeholder="Dirección fiscal o de planta"
-            value={nuevaDireccion}
-            onChange={(e) =>
-              setNuevaDireccion(e.currentTarget.value.toUpperCase())
-            }
-            radius="lg"
-            size="xs"
-            disabled={creandoCliente}
-            classNames={fieldClasses}
-          />
-          <Grid gutter="xs">
-            <Grid.Col span={6}>
-              <TextInput
-                label="Teléfono (opcional)"
-                placeholder="Ej. 999888777"
-                value={nuevoTelefono}
-                onChange={(e) => setNuevoTelefono(e.currentTarget.value)}
-                radius="lg"
-                size="xs"
-                disabled={creandoCliente}
-                classNames={fieldClasses}
-              />
-            </Grid.Col>
-            <Grid.Col span={6}>
-              <TextInput
-                label="Correo (opcional)"
-                placeholder="correo@empresa.com"
-                value={nuevoCorreo}
-                onChange={(e) => setNuevoCorreo(e.currentTarget.value)}
-                radius="lg"
-                size="xs"
-                disabled={creandoCliente}
-                classNames={fieldClasses}
-              />
-            </Grid.Col>
-          </Grid>
-          <Group justify="flex-end" gap="sm" mt="xs">
-            <Button
-              variant="subtle"
-              size="xs"
-              radius="lg"
-              disabled={creandoCliente}
-              onClick={() => {
-                resetNuevoCliente();
-                setModalNuevoCliente(false);
-              }}
-              className="text-zinc-400 hover:text-white hover:bg-zinc-800/50"
-            >
-              Cancelar
-            </Button>
-            <Button
-              size="xs"
-              radius="lg"
-              loading={creandoCliente}
-              onClick={() => void handleCrearCliente()}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
-            >
-              Crear y seleccionar
-            </Button>
-          </Group>
-        </Stack>
+        )}
       </ModalEstandar>
     </>
   );

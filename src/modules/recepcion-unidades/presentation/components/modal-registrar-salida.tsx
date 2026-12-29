@@ -4,6 +4,7 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconFileText,
+  IconLock,
   IconPlus,
   IconTrash,
 } from "@tabler/icons-react";
@@ -25,6 +26,8 @@ import { RecepcionUnidadesService } from "../../service/recepcion-unidades.servi
 import type { RecepcionUnidadResponse } from "../../service/recepcion-unidades.responses";
 import type { IGuiaUnificada } from "../../service/recepcion-unidades.requests";
 import { EstadoSalida } from "../../../../shared/enums/_generic/estado-salida";
+import { TipoIngreso } from "../../../../shared/enums/_generic/tipo-ingreso";
+import type { IArchivo } from "../../../../shared/interfaces/archivo";
 import { useNotify } from "../../../../hooks/useNotify";
 
 interface Props {
@@ -41,6 +44,8 @@ interface Props {
  * internos no llevan proveedor: es lo que marca `es_interno`.
  */
 interface BloqueGuiaSalida {
+  /** ID de la guía ya registrada en BD (si se precarga). */
+  id?: number | null;
   /** Clave interna del bloque (para React y para quitarlo). */
   clave: string;
   /** La guía la emite la propia empresa: no lleva proveedor. */
@@ -50,6 +55,13 @@ interface BloqueGuiaSalida {
   guia_transportista: string;
   archivo_remitente: File | null;
   archivo_transportista: File | null;
+  guia_remitente_archivo?: IArchivo | null;
+  guia_transportista_archivo?: IArchivo | null;
+  es_existente: boolean;
+  bloqueado_remitente: boolean;
+  bloqueado_transportista: boolean;
+  bloqueado_archivo_remitente: boolean;
+  bloqueado_archivo_transportista: boolean;
 }
 
 let contadorBloques = 0;
@@ -60,6 +72,7 @@ const nuevoBloque = (
 ): BloqueGuiaSalida => {
   contadorBloques += 1;
   return {
+    id: null,
     clave: `bloque-${contadorBloques}`,
     es_interno: esInterno,
     id_proveedor: idProveedor,
@@ -67,6 +80,13 @@ const nuevoBloque = (
     guia_transportista: "",
     archivo_remitente: null,
     archivo_transportista: null,
+    guia_remitente_archivo: null,
+    guia_transportista_archivo: null,
+    es_existente: false,
+    bloqueado_remitente: false,
+    bloqueado_transportista: false,
+    bloqueado_archivo_remitente: false,
+    bloqueado_archivo_transportista: false,
   };
 };
 
@@ -134,12 +154,52 @@ export const ModalRegistrarSalida = ({
       setEvidenciasSalida([]);
       setAgregando(false);
 
-      const ids = (recepcion.proveedores ?? []).map((p) => p.id_proveedor);
-      setBloques(
-        ids.length > 0
-          ? ids.map((id) => nuevoBloque(false, id))
-          : [nuevoBloque(false, null)],
-      );
+      const guiasSalidaExistentes = recepcion.guias_salida ?? [];
+      if (guiasSalidaExistentes.length > 0) {
+        setBloques(
+          guiasSalidaExistentes.map((g) => {
+            contadorBloques += 1;
+            const esInterno =
+              g.emisor === "Empresa" || Boolean(g.es_interno);
+            const idProv = esInterno
+              ? null
+              : (g.id_proveedor_emisor ?? g.id_proveedor ?? null);
+            return {
+              id: g.id ?? null,
+              clave: `bloque-${contadorBloques}`,
+              es_interno: esInterno,
+              id_proveedor: idProv && idProv > 0 ? idProv : null,
+              guia_remitente: g.guia_remitente ?? "",
+              guia_transportista: g.guia_transportista ?? "",
+              archivo_remitente: null,
+              archivo_transportista: null,
+              guia_remitente_archivo: g.guia_remitente_archivo ?? null,
+              guia_transportista_archivo: g.guia_transportista_archivo ?? null,
+              es_existente: true,
+              bloqueado_remitente: Boolean((g.guia_remitente ?? "").trim()),
+              bloqueado_transportista: Boolean(
+                (g.guia_transportista ?? "").trim(),
+              ),
+              bloqueado_archivo_remitente: Boolean(g.guia_remitente_archivo),
+              bloqueado_archivo_transportista: Boolean(
+                g.guia_transportista_archivo,
+              ),
+            };
+          }),
+        );
+      } else {
+        const esDespacho =
+          recepcion.tipo_ingreso === TipoIngreso.DespachoMineral ||
+          recepcion.id_despacho != null;
+        const ids = (recepcion.proveedores ?? []).map((p) => p.id_proveedor);
+        setBloques(
+          esDespacho
+            ? [nuevoBloque(true, null)]
+            : ids.length > 0
+              ? ids.map((id) => nuevoBloque(false, id))
+              : [nuevoBloque(true, null)],
+        );
+      }
     }
   }
 
@@ -259,20 +319,31 @@ export const ModalRegistrarSalida = ({
       bloques.forEach((bloque) => {
         const remitente = bloque.guia_remitente.trim().toUpperCase();
         const transportista = bloque.guia_transportista.trim().toUpperCase();
-        if (remitente === "" && transportista === "") return;
+        if (
+          remitente === "" &&
+          transportista === "" &&
+          !bloque.archivo_remitente &&
+          !bloque.archivo_transportista &&
+          !bloque.guia_remitente_archivo &&
+          !bloque.guia_transportista_archivo
+        ) {
+          return;
+        }
 
         const posicion = guias.length;
         const idProveedor = bloque.es_interno ? 0 : (bloque.id_proveedor ?? 0);
         guias.push({
+          id: bloque.id ?? undefined,
           momento: "Salida",
           emisor: bloque.es_interno ? "Empresa" : "Proveedor",
+          id_empresa_emisora: bloque.es_interno ? 1 : null,
           id_proveedor: idProveedor,
           id_proveedor_emisor: idProveedor > 0 ? idProveedor : null,
           id_cliente_emisor: null,
           guia_remitente: remitente,
           guia_transportista: transportista,
-          guia_remitente_archivo: null,
-          guia_transportista_archivo: null,
+          guia_remitente_archivo: bloque.guia_remitente_archivo ?? null,
+          guia_transportista_archivo: bloque.guia_transportista_archivo ?? null,
           es_interno: bloque.es_interno,
         });
 
@@ -467,14 +538,23 @@ export const ModalRegistrarSalida = ({
                   ) : (
                     <Insignia color="indigo">Guía de salida</Insignia>
                   )}
-                  <BotonIcono
-                    etiqueta="Quitar bloque de guías"
-                    color="rojo"
-                    onClick={() => quitarBloque(bloque.clave)}
-                    disabled={saving}
-                  >
-                    <IconTrash size={16} />
-                  </BotonIcono>
+                  {bloque.es_existente ? (
+                    <div
+                      title="Guía ya registrada"
+                      className="flex h-8 w-8 items-center justify-center text-zinc-500"
+                    >
+                      <IconLock size={16} />
+                    </div>
+                  ) : (
+                    <BotonIcono
+                      etiqueta="Quitar bloque de guías"
+                      color="rojo"
+                      onClick={() => quitarBloque(bloque.clave)}
+                      disabled={saving}
+                    >
+                      <IconTrash size={16} />
+                    </BotonIcono>
+                  )}
                 </div>
 
                 {bloque.es_interno ? null : (
@@ -494,7 +574,9 @@ export const ModalRegistrarSalida = ({
                         id_proveedor: val ? Number(val) : null,
                       })
                     }
-                    deshabilitado={loadingProveedores || saving}
+                    deshabilitado={
+                      loadingProveedores || saving || bloque.es_existente
+                    }
                     buscable
                   />
                 )}
@@ -509,7 +591,8 @@ export const ModalRegistrarSalida = ({
                         guia_remitente: e.currentTarget.value.toUpperCase(),
                       })
                     }
-                    disabled={saving}
+                    readOnly={bloque.bloqueado_remitente}
+                    disabled={saving || bloque.bloqueado_remitente}
                   />
                   <CampoTexto
                     label="Guía Transportista (opcional)"
@@ -521,7 +604,8 @@ export const ModalRegistrarSalida = ({
                           e.currentTarget.value.toUpperCase(),
                       })
                     }
-                    disabled={saving}
+                    readOnly={bloque.bloqueado_transportista}
+                    disabled={saving || bloque.bloqueado_transportista}
                   />
 
                   <div className="space-y-1.5">
@@ -532,7 +616,16 @@ export const ModalRegistrarSalida = ({
                       label="Sin archivo"
                       accept="application/pdf,image/*"
                       archivo={bloque.archivo_remitente}
-                      disabled={saving}
+                      archivoExistente={bloque.guia_remitente_archivo ?? null}
+                      onQuitarExistente={
+                        bloque.bloqueado_archivo_remitente
+                          ? undefined
+                          : () =>
+                              actualizarBloque(bloque.clave, {
+                                guia_remitente_archivo: null,
+                              })
+                      }
+                      disabled={saving || bloque.bloqueado_archivo_remitente}
                       onChange={(archivo) =>
                         actualizarBloque(bloque.clave, {
                           archivo_remitente: archivo,
@@ -548,7 +641,18 @@ export const ModalRegistrarSalida = ({
                       label="Sin archivo"
                       accept="application/pdf,image/*"
                       archivo={bloque.archivo_transportista}
-                      disabled={saving}
+                      archivoExistente={
+                        bloque.guia_transportista_archivo ?? null
+                      }
+                      onQuitarExistente={
+                        bloque.bloqueado_archivo_transportista
+                          ? undefined
+                          : () =>
+                              actualizarBloque(bloque.clave, {
+                                guia_transportista_archivo: null,
+                              })
+                      }
+                      disabled={saving || bloque.bloqueado_archivo_transportista}
                       onChange={(archivo) =>
                         actualizarBloque(bloque.clave, {
                           archivo_transportista: archivo,
@@ -570,7 +674,7 @@ export const ModalRegistrarSalida = ({
                         : bloque.id_proveedor,
                     })
                   }
-                  disabled={saving}
+                  disabled={saving || bloque.es_existente}
                 />
               </div>
             ))

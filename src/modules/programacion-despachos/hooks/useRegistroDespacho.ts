@@ -13,6 +13,8 @@ interface ItemForm {
   codigo_preliminar: string;
 }
 
+export const ID_EMPRESA_DESPACHO_DEFAULT = 1;
+
 const initialItems = (): ItemForm[] => [];
 
 export const useRegistroDespacho = (
@@ -21,7 +23,7 @@ export const useRegistroDespacho = (
   const { notifySuccess, notifyError } = useNotify();
   const [idCliente, setIdCliente] = useState<number | null>(null);
   const [idPuntoDestino, setIdPuntoDestino] = useState<number | null>(null);
-  const [idEmpresa, setIdEmpresa] = useState<number | null>(null);
+  const [idEmpresa, setIdEmpresa] = useState<number>(ID_EMPRESA_DESPACHO_DEFAULT);
   const [items, setItems] = useState<ItemForm[]>(initialItems());
   const [loading, setLoading] = useState(false);
 
@@ -55,7 +57,7 @@ export const useRegistroDespacho = (
   const reset = useCallback(() => {
     setIdCliente(null);
     setIdPuntoDestino(null);
-    setIdEmpresa(null);
+    setIdEmpresa(ID_EMPRESA_DESPACHO_DEFAULT);
     setItems([]);
   }, []);
 
@@ -66,11 +68,6 @@ export const useRegistroDespacho = (
 
     if (!idCliente) {
       notifyError("Debe seleccionar el cliente.");
-      return false;
-    }
-
-    if (idEmpresa === null) {
-      notifyError("Debe seleccionar la empresa.");
       return false;
     }
 

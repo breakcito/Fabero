@@ -6,6 +6,7 @@ import { useNotify } from "../../../hooks/useNotify";
 import { useProgramaciones } from "../hooks/useProgramaciones";
 import { ProgramarRecepcionService } from "../service/programar-recepcion.service";
 import type {
+  GuiaProgramacionItem,
   ProgramacionDetail,
   ProgramacionListItem,
 } from "../service/programar-recepcion.responses";
@@ -42,7 +43,9 @@ const toListItem = (nueva: ProgramacionDetail): ProgramacionListItem => ({
   despacho_cliente_razon_social: nueva.despacho_cliente_razon_social ?? null,
   estado_despacho: nueva.estado_despacho ?? null,
   fecha_llegada_cliente: nueva.fecha_llegada_cliente ?? null,
+  fecha_hora_salida: nueva.fecha_hora_salida ?? null,
   guias: nueva.guias ?? [],
+  guias_salida: (nueva.guias_salida ?? []) as unknown as GuiaProgramacionItem[],
   proveedores: nueva.proveedores ?? [],
   clientes: nueva.clientes ?? [],
   fecha_estimada_llegada: nueva.fecha_estimada_llegada,

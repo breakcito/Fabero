@@ -296,14 +296,13 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
       {/* 1. Ítem / Cód. Preliminar / Proveedor (Combinado para ahorrar espacio) */}
       <td className="py-2.5 px-3 text-center align-middle">
         <div className="flex flex-col items-center justify-center gap-1">
-          <Group justify="center" gap={6} wrap="nowrap">
+          <Stack gap={6}>
             <Badge
               color={esLote ? "yellow" : "gray"}
               variant="filled"
-              size="xs"
+              size="sm"
               fw={700}
               radius="sm"
-              className="text-[9px] px-1 py-0"
             >
               {esLote ? "LOTE" : "BLEND"}
             </Badge>
@@ -315,7 +314,7 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
                 {d.codigo_preliminar}
               </span>
             )}
-          </Group>
+          </Stack>
           {d.proveedor_razon_social && (
             <Text
               size="10px"
@@ -334,7 +333,7 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
           <Group gap="sm" justify="center" wrap="nowrap">
             <div className="text-center">
               <Text
-                size="9px"
+                size="11px"
                 c="dimmed"
                 tt="uppercase"
                 fw={600}
@@ -351,7 +350,7 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
             </Text>
             <div className="text-center">
               <Text
-                size="9px"
+                size="11px"
                 c="dimmed"
                 tt="uppercase"
                 fw={600}
@@ -372,7 +371,7 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
           </Group>
 
           {/* Barra de progreso */}
-          <div className="flex flex-row items-center gap-1.5 justify-center mt-0.5">
+          <div className="flex flex-row items-center gap-1.5 justify-center mt-1">
             <div className="w-14 h-1 bg-zinc-800 rounded-full overflow-hidden">
               <div
                 className={`h-full ${
@@ -382,7 +381,7 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
               />
             </div>
             <Text
-              size="10px"
+              size="xs"
               fw={700}
               className={`font-mono ${
                 pct >= 99.99 ? "text-emerald-400" : "text-zinc-400"
@@ -398,34 +397,18 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
       <td className="py-2.5 px-3 text-center align-middle">
         <Stack gap={3} align="center">
           <Group gap={4} justify="center">
-            <Badge
-              size="xs"
-              color="yellow"
-              variant="light"
-              radius="sm"
-              px={4}
-              py={0}
-              className="font-bold text-[9px]"
-            >
+            <Badge size="sm" color="yellow" variant="light" radius="sm">
               Au
             </Badge>
-            <Text size="xs" fw={600} className="font-mono text-zinc-200">
+            <Text size="sm" fw={600} className="font-mono text-zinc-200">
               {(d.ley_oro_fabero ?? 0).toFixed(3)}
             </Text>
           </Group>
           <Group gap={4} justify="center">
-            <Badge
-              size="xs"
-              color="gray"
-              variant="light"
-              radius="sm"
-              px={4}
-              py={0}
-              className="font-bold text-[9px]"
-            >
+            <Badge size="sm" color="gray" variant="light" radius="sm">
               Ag
             </Badge>
-            <Text size="xs" fw={600} className="font-mono text-zinc-400">
+            <Text size="sm" fw={600} className="font-mono text-zinc-400">
               {(d.ley_plata_fabero ?? 0).toFixed(3)}
             </Text>
           </Group>
@@ -436,15 +419,7 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
       <td className="py-2.5 px-3 text-center align-middle">
         <Stack gap={3} align="center">
           <Group gap={4} justify="center">
-            <Badge
-              size="xs"
-              color="yellow"
-              variant="light"
-              radius="sm"
-              px={4}
-              py={0}
-              className="font-bold text-[9px]"
-            >
+            <Badge size="sm" color="yellow" variant="light" radius="sm">
               Au
             </Badge>
             <Text
@@ -464,15 +439,7 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
             </Text>
           </Group>
           <Group gap={4} justify="center">
-            <Badge
-              size="xs"
-              color="gray"
-              variant="light"
-              radius="sm"
-              px={4}
-              py={0}
-              className="font-bold text-[9px]"
-            >
+            <Badge size="sm" color="gray" variant="light" radius="sm">
               Ag
             </Badge>
             <Text
@@ -500,13 +467,11 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
           {/* Fila Oro */}
           <Group gap={6} justify="center" wrap="nowrap">
             <Badge
-              size="xs"
+              size="sm"
               color="yellow"
               variant="filled"
               radius="sm"
-              px={5}
-              py={1}
-              className="font-bold text-[9px]"
+       
             >
               Au
             </Badge>
@@ -540,13 +505,11 @@ export const FilaItemDespacho = ({ detalle: d }: Props) => {
           {/* Fila Plata */}
           <Group gap={6} justify="center" wrap="nowrap">
             <Badge
-              size="xs"
+              size="sm"
               color="gray"
               variant="filled"
               radius="sm"
-              px={5}
-              py={1}
-              className="font-bold text-[9px]"
+              
             >
               Ag
             </Badge>

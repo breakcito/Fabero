@@ -31,6 +31,11 @@ export interface ConfirmarProgramacionPayload {
     number,
     { guia_remitente?: File; guia_transportista?: File }
   >;
+  guias_salida?: unknown[];
+  guias_salida_archivos?: Record<
+    number,
+    { guia_remitente?: File; guia_transportista?: File }
+  >;
 }
 
 const assertBusinessSuccess = (data: {
@@ -189,11 +194,21 @@ export const ProgramarRecepcionService = {
     const hayArchivosGuias = Object.values(payload.guias_archivos ?? {}).some(
       (arch) => Boolean(arch?.guia_remitente || arch?.guia_transportista),
     );
+    const hayArchivosGuiasSalida = Object.values(
+      payload.guias_salida_archivos ?? {},
+    ).some((arch) => Boolean(arch?.guia_remitente || arch?.guia_transportista));
     const hayGuias = payload.guias !== undefined;
+    const hayGuiasSalida = payload.guias_salida !== undefined;
 
-    if (!hayArchivosEvidencias && !hayArchivosGuias && !hayGuias) {
+    if (
+      !hayArchivosEvidencias &&
+      !hayArchivosGuias &&
+      !hayArchivosGuiasSalida &&
+      !hayGuias &&
+      !hayGuiasSalida
+    ) {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { evidencias: _evidencias, motivo: _motivo, guias: _guias, guias_archivos: _guiasArchivos, ...json } = payload;
+      const { evidencias: _evidencias, motivo: _motivo, guias: _guias, guias_archivos: _guiasArchivos, guias_salida: _guiasSalida, guias_salida_archivos: _guiasSalidaArchivos, ...json } = payload;
       const { data } = await api.post(
         `/programar-recepcion/${id}/confirmar`,
         json,
@@ -244,6 +259,27 @@ export const ProgramarRecepcionService = {
           );
         }
       });
+    }
+    if (payload.guias_salida !== undefined) {
+      formData.append("guias_salida", JSON.stringify(payload.guias_salida));
+    }
+    if (payload.guias_salida_archivos) {
+      Object.entries(payload.guias_salida_archivos).forEach(
+        ([idx, archivos]) => {
+          if (archivos?.guia_remitente) {
+            formData.append(
+              `guias_salida_archivos[${idx}][guia_remitente]`,
+              archivos.guia_remitente,
+            );
+          }
+          if (archivos?.guia_transportista) {
+            formData.append(
+              `guias_salida_archivos[${idx}][guia_transportista]`,
+              archivos.guia_transportista,
+            );
+          }
+        },
+      );
     }
 
     const { data } = await api.post(

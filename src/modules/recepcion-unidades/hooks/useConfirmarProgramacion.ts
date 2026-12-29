@@ -95,21 +95,24 @@ const derivarEmisorInicial = (
 ): EmisorGuia | null => {
   if (!programacion) return null;
   if (
-    (programacion.clientes && programacion.clientes.length > 0) ||
-    programacion.tipo_ingreso === TipoIngreso.OtrosServicios
-  ) {
-    return "Cliente";
-  }
-  if (
     programacion.tipo_ingreso === TipoIngreso.DespachoMineral ||
-    (programacion.guias ?? []).some((g) => g.emisor === "Empresa")
+    programacion.id_despacho != null
   ) {
     return "Empresa";
   }
-  if (
-    (programacion.proveedores && programacion.proveedores.length > 0) ||
-    programacion.tipo_ingreso === TipoIngreso.RecepcionMineral
-  ) {
+  if (programacion.tipo_ingreso === TipoIngreso.OtrosServicios) {
+    return "Cliente";
+  }
+  if (programacion.tipo_ingreso === TipoIngreso.RecepcionMineral) {
+    return "Proveedor";
+  }
+  if ((programacion.guias ?? []).some((g) => g.emisor === "Empresa")) {
+    return "Empresa";
+  }
+  if (programacion.clientes && programacion.clientes.length > 0) {
+    return "Cliente";
+  }
+  if (programacion.proveedores && programacion.proveedores.length > 0) {
     return "Proveedor";
   }
   return null;

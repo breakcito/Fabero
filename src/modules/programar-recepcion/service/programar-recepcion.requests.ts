@@ -16,6 +16,7 @@ export const TIPO_INGRESO_OPTIONS: Array<{
 
 export interface GuiaProgramacionPayload {
   id?: number | null;
+  momento?: "Entrada" | "Salida";
   id_proveedor?: number | null;
   id_proveedor_emisor?: number | null;
   id_cliente?: number | null;

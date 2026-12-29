@@ -7,6 +7,7 @@ import {
   NumberInput,
   FileInput,
   Button,
+  Checkbox,
   Loader,
   Grid,
   ActionIcon,
@@ -204,6 +205,8 @@ export const ProgramarRecepcionModal = ({
     removeArchivoGuiaProveedor,
     updateGuiaCliente,
     removeArchivoGuiaCliente,
+    updateGuiaEntradaDespacho,
+    removeArchivoGuiaEntradaDespacho,
     updateGuiaDespacho,
     removeArchivoGuiaDespacho,
     handleEmpresaCreada,
@@ -1336,9 +1339,121 @@ export const ProgramarRecepcionModal = ({
                 className="bg-zinc-900/30 border border-zinc-800/80 space-y-2"
               >
                 <Group gap="xs">
+                  <IconFileText size={14} className="text-indigo-400" />
+                  <Text size="xs" fw={600} c="zinc.2">
+                    Guía de Entrada (opcional)
+                  </Text>
+                </Group>
+
+                <Grid gutter="xs">
+                  <Grid.Col span={{ base: 12, sm: 6 }}>
+                    <TextInput
+                      label="Guía Remitente (Entrada)"
+                      placeholder="T001-000123"
+                      size="xs"
+                      radius="lg"
+                      value={form.guia_entrada_despacho.guia_remitente}
+                      onChange={(e) =>
+                        updateGuiaEntradaDespacho({
+                          guia_remitente: e.currentTarget.value.toUpperCase(),
+                        })
+                      }
+                      disabled={loading}
+                      classNames={fieldClasses}
+                    />
+                  </Grid.Col>
+
+                  <Grid.Col span={{ base: 12, sm: 6 }}>
+                    <TextInput
+                      label="Guía Transportista (Entrada, opc.)"
+                      placeholder="V001-000123"
+                      size="xs"
+                      radius="lg"
+                      value={form.guia_entrada_despacho.guia_transportista}
+                      onChange={(e) =>
+                        updateGuiaEntradaDespacho({
+                          guia_transportista:
+                            e.currentTarget.value.toUpperCase(),
+                        })
+                      }
+                      disabled={loading}
+                      classNames={fieldClasses}
+                    />
+                  </Grid.Col>
+
+                  <Grid.Col span={{ base: 12, sm: 6 }}>
+                    <FileInput
+                      label="Archivo Guía Remitente"
+                      placeholder="PDF o imagen"
+                      size="xs"
+                      radius="lg"
+                      clearable
+                      accept="application/pdf,image/*"
+                      leftSection={
+                        <IconUpload size={13} className="text-zinc-500" />
+                      }
+                      value={form.guia_entrada_despacho.guia_remitente_file}
+                      onChange={(file) =>
+                        updateGuiaEntradaDespacho({
+                          guia_remitente_file: file,
+                        })
+                      }
+                      disabled={loading}
+                      classNames={fieldClasses}
+                    />
+                    <ExistingFilePill
+                      archivo={
+                        form.guia_entrada_despacho.guia_remitente_archivo
+                      }
+                      onRemove={() =>
+                        removeArchivoGuiaEntradaDespacho("guia_remitente")
+                      }
+                      disabled={loading}
+                    />
+                  </Grid.Col>
+
+                  <Grid.Col span={{ base: 12, sm: 6 }}>
+                    <FileInput
+                      label="Archivo Guía Transportista"
+                      placeholder="PDF o imagen"
+                      size="xs"
+                      radius="lg"
+                      clearable
+                      accept="application/pdf,image/*"
+                      leftSection={
+                        <IconUpload size={13} className="text-zinc-500" />
+                      }
+                      value={form.guia_entrada_despacho.guia_transportista_file}
+                      onChange={(file) =>
+                        updateGuiaEntradaDespacho({
+                          guia_transportista_file: file,
+                        })
+                      }
+                      disabled={loading}
+                      classNames={fieldClasses}
+                    />
+                    <ExistingFilePill
+                      archivo={
+                        form.guia_entrada_despacho.guia_transportista_archivo
+                      }
+                      onRemove={() =>
+                        removeArchivoGuiaEntradaDespacho("guia_transportista")
+                      }
+                      disabled={loading}
+                    />
+                  </Grid.Col>
+                </Grid>
+              </Paper>
+
+              <Paper
+                p="sm"
+                radius="lg"
+                className="bg-zinc-900/30 border border-zinc-800/80 space-y-2"
+              >
+                <Group gap="xs">
                   <IconFileText size={14} className="text-emerald-400" />
                   <Text size="xs" fw={600} c="zinc.2">
-                    Guía de Despacho (opcional)
+                    Guía de Salida / Despacho (opcional)
                   </Text>
                 </Group>
 
@@ -1532,6 +1647,133 @@ export const ProgramarRecepcionModal = ({
                   </Grid.Col>
                 </Grid>
               </Paper>
+            </div>
+          )}
+
+          {/* Guía de Salida opcional para Recepción / Otros Servicios / sin tipo */}
+          {form.tipo_ingreso !== "Despacho de Mineral" && (
+            <div className="border-t border-zinc-800 pt-3 space-y-2.5">
+              <Checkbox
+                label="También registrar Guía de Salida (opcional)"
+                checked={form.incluir_guia_salida}
+                onChange={(e) =>
+                  setField("incluir_guia_salida", e.currentTarget.checked)
+                }
+                disabled={loading}
+                size="xs"
+                color="indigo"
+              />
+              {form.incluir_guia_salida && (
+                <Paper
+                  p="sm"
+                  radius="lg"
+                  className="bg-zinc-900/30 border border-zinc-800/80 space-y-2"
+                >
+                  <Group gap="xs">
+                    <IconFileText size={14} className="text-emerald-400" />
+                    <Text size="xs" fw={600} c="zinc.2">
+                      Guía de Salida
+                    </Text>
+                    <Badge size="xs" color="teal" variant="light">
+                      Emisor: Empresa
+                    </Badge>
+                  </Group>
+
+                  <Grid gutter="xs">
+                    <Grid.Col span={{ base: 12, sm: 6 }}>
+                      <TextInput
+                        label="Guía Remitente (Salida)"
+                        placeholder="T001-000123"
+                        size="xs"
+                        radius="lg"
+                        value={form.guia_despacho.guia_remitente}
+                        onChange={(e) =>
+                          updateGuiaDespacho({
+                            guia_remitente:
+                              e.currentTarget.value.toUpperCase(),
+                          })
+                        }
+                        disabled={loading}
+                        classNames={fieldClasses}
+                      />
+                    </Grid.Col>
+
+                    <Grid.Col span={{ base: 12, sm: 6 }}>
+                      <TextInput
+                        label="Guía Transportista (Salida, opc.)"
+                        placeholder="V001-000123"
+                        size="xs"
+                        radius="lg"
+                        value={form.guia_despacho.guia_transportista}
+                        onChange={(e) =>
+                          updateGuiaDespacho({
+                            guia_transportista:
+                              e.currentTarget.value.toUpperCase(),
+                          })
+                        }
+                        disabled={loading}
+                        classNames={fieldClasses}
+                      />
+                    </Grid.Col>
+
+                    <Grid.Col span={{ base: 12, sm: 6 }}>
+                      <FileInput
+                        label="Archivo Guía Remitente"
+                        placeholder="PDF o imagen"
+                        size="xs"
+                        radius="lg"
+                        clearable
+                        accept="application/pdf,image/*"
+                        leftSection={
+                          <IconUpload size={13} className="text-zinc-500" />
+                        }
+                        value={form.guia_despacho.guia_remitente_file}
+                        onChange={(file) =>
+                          updateGuiaDespacho({ guia_remitente_file: file })
+                        }
+                        disabled={loading}
+                        classNames={fieldClasses}
+                      />
+                      <ExistingFilePill
+                        archivo={form.guia_despacho.guia_remitente_archivo}
+                        onRemove={() =>
+                          removeArchivoGuiaDespacho("guia_remitente")
+                        }
+                        disabled={loading}
+                      />
+                    </Grid.Col>
+
+                    <Grid.Col span={{ base: 12, sm: 6 }}>
+                      <FileInput
+                        label="Archivo Guía Transportista"
+                        placeholder="PDF o imagen"
+                        size="xs"
+                        radius="lg"
+                        clearable
+                        accept="application/pdf,image/*"
+                        leftSection={
+                          <IconUpload size={13} className="text-zinc-500" />
+                        }
+                        value={form.guia_despacho.guia_transportista_file}
+                        onChange={(file) =>
+                          updateGuiaDespacho({
+                            guia_transportista_file: file,
+                          })
+                        }
+                        disabled={loading}
+                        classNames={fieldClasses}
+                      />
+                      <ExistingFilePill
+                        archivo={form.guia_despacho.guia_transportista_archivo}
+                        onRemove={() =>
+                          removeArchivoGuiaDespacho("guia_transportista")
+                        }
+                        disabled={loading}
+                      />
+                    </Grid.Col>
+                  </Grid>
+                </Paper>
+              )}
             </div>
           )}
 

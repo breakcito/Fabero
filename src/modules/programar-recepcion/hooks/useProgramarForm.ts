@@ -42,7 +42,9 @@ export interface ProgramacionFormState {
   clientes: number[];
   guias: GuiaProgramacionInput[];
   guias_clientes: GuiaProgramacionInput[];
+  guia_entrada_despacho: GuiaProgramacionInput;
   guia_despacho: GuiaProgramacionInput;
+  incluir_guia_salida: boolean;
 }
 
 const guiaClienteVacia = (idCliente: number): GuiaProgramacionInput => ({
@@ -103,6 +105,20 @@ const guiaDespachoVacia = (
   guia_transportista_file: null,
 });
 
+const guiaTieneDatos = (g: GuiaProgramacionInput): boolean =>
+  g.guia_remitente.trim() !== "" ||
+  g.guia_transportista.trim() !== "" ||
+  Boolean(g.id_punto_destino) ||
+  Boolean(g.fecha_emision) ||
+  Boolean(g.fecha_inicio_traslado) ||
+  (g.peso_guia_remision !== "" &&
+    g.peso_guia_remision !== null &&
+    Number(g.peso_guia_remision) > 0) ||
+  Boolean(g.guia_remitente_file) ||
+  Boolean(g.guia_transportista_file) ||
+  Boolean(g.guia_remitente_archivo) ||
+  Boolean(g.guia_transportista_archivo);
+
 const INITIAL_FORM: ProgramacionFormState = {
   id_empresa_transporte: 0,
   tipo_ingreso: "",
@@ -118,7 +134,9 @@ const INITIAL_FORM: ProgramacionFormState = {
   clientes: [],
   guias: [],
   guias_clientes: [],
+  guia_entrada_despacho: guiaDespachoVacia(),
   guia_despacho: guiaDespachoVacia(),
+  incluir_guia_salida: false,
 };
 
 const extractErrorMessage = (e: unknown, fallback: string): string => {
@@ -327,10 +345,15 @@ export const useProgramarForm = (
         guias: tipo === "Recepción de Mineral" ? prev.guias : [],
         clientes: tipo === "Otros Servicios" ? prev.clientes : [],
         guias_clientes: tipo === "Otros Servicios" ? prev.guias_clientes : [],
+        guia_entrada_despacho:
+          tipo === "Despacho de Mineral"
+            ? prev.guia_entrada_despacho
+            : guiaDespachoVacia(),
         guia_despacho:
           tipo === "Despacho de Mineral"
             ? prev.guia_despacho
             : guiaDespachoVacia(),
+        incluir_guia_salida: false,
       };
     });
     if (tipo !== "Despacho de Mineral") {
@@ -504,6 +527,30 @@ export const useProgramarForm = (
     [],
   );
 
+  const updateGuiaEntradaDespacho = useCallback(
+    (patch: Partial<GuiaProgramacionInput>) => {
+      setForm((prev) => ({
+        ...prev,
+        guia_entrada_despacho: { ...prev.guia_entrada_despacho, ...patch },
+      }));
+    },
+    [],
+  );
+
+  const removeArchivoGuiaEntradaDespacho = useCallback(
+    (tipo: "guia_remitente" | "guia_transportista") => {
+      setForm((prev) => ({
+        ...prev,
+        guia_entrada_despacho: {
+          ...prev.guia_entrada_despacho,
+          [`${tipo}_archivo`]: null,
+          [`${tipo}_file`]: null,
+        },
+      }));
+    },
+    [],
+  );
+
   const updateGuiaDespacho = useCallback(
     (patch: Partial<GuiaProgramacionInput>) => {
       setForm((prev) => ({
@@ -537,7 +584,20 @@ export const useProgramarForm = (
       const tipoIngreso = (p.tipo_ingreso ?? "") as
         | TipoIngresoProgramacion
         | "";
-      const guiasExistentes = p.guias ?? [];
+      const guiasEntradaExistentes = (p.guias ?? []).filter(
+        (item) => (item.momento ?? "Entrada") === "Entrada",
+      );
+      const guiasSalidaLista = [
+        ...((p.guias_salida ?? []) as typeof guiasEntradaExistentes),
+        ...(p.guias ?? []).filter((item) => item.momento === "Salida"),
+      ];
+      const guiasSalidaVistas = new Set<number>();
+      const guiasSalidaExistentes = guiasSalidaLista.filter((item) => {
+        if (!item.id) return true;
+        if (guiasSalidaVistas.has(item.id)) return false;
+        guiasSalidaVistas.add(item.id);
+        return true;
+      });
 
       const idsProveedor = (p.proveedores ?? []).map(
         (prov) => prov.id_proveedor,
@@ -562,7 +622,7 @@ export const useProgramarForm = (
 
       const guiasProveedor: GuiaProgramacionInput[] = idsProveedor.map(
         (idProveedor) => {
-          const g = guiasExistentes.find(
+          const g = guiasEntradaExistentes.find(
             (item) =>
               Number(item.id_proveedor_emisor ?? item.id_proveedor ?? 0) ===
               idProveedor,
@@ -597,9 +657,44 @@ export const useProgramarForm = (
         },
       );
 
-      const gDesp = guiasExistentes.find(
-        (item) => item.momento === "Salida" || item.emisor === "Empresa",
+      const gEntradaEmp = guiasEntradaExistentes.find(
+        (item) => item.emisor === "Empresa",
       );
+      const guiaEntradaDespacho: GuiaProgramacionInput = gEntradaEmp
+        ? {
+            id: gEntradaEmp.id ?? null,
+            id_proveedor: null,
+            id_proveedor_emisor: null,
+            id_punto_origen: null,
+            id_punto_destino: null,
+            id_concesion: null,
+            peso_guia_remision:
+              gEntradaEmp.peso_guia_remision &&
+              Number(gEntradaEmp.peso_guia_remision) > 0
+                ? Number(gEntradaEmp.peso_guia_remision)
+                : "",
+            fecha_emision: gEntradaEmp.fecha_emision
+              ? gEntradaEmp.fecha_emision.slice(0, 10)
+              : "",
+            fecha_inicio_traslado: gEntradaEmp.fecha_inicio_traslado
+              ? gEntradaEmp.fecha_inicio_traslado.slice(0, 10)
+              : "",
+            guia_remitente: gEntradaEmp.guia_remitente ?? "",
+            guia_transportista: gEntradaEmp.guia_transportista ?? "",
+            guia_remitente_archivo:
+              gEntradaEmp.guia_remitente_archivo ??
+              gEntradaEmp.documentos?.guia_remitente ??
+              null,
+            guia_transportista_archivo:
+              gEntradaEmp.guia_transportista_archivo ??
+              gEntradaEmp.documentos?.guia_transportista ??
+              null,
+            guia_remitente_file: null,
+            guia_transportista_file: null,
+          }
+        : guiaDespachoVacia();
+
+      const gDesp = guiasSalidaExistentes[0] ?? null;
       const guiaDespacho: GuiaProgramacionInput = gDesp
         ? {
             id: gDesp.id ?? null,
@@ -636,7 +731,7 @@ export const useProgramarForm = (
 
       const guiasClientes: GuiaProgramacionInput[] = idsCliente.map(
         (idCliente) => {
-          const g = guiasExistentes.find(
+          const g = guiasEntradaExistentes.find(
             (item) =>
               item.emisor === "Cliente" &&
               Number(item.id_cliente_emisor ?? 0) === idCliente,
@@ -688,7 +783,10 @@ export const useProgramarForm = (
         clientes: tipoIngreso === "Otros Servicios" ? idsCliente : [],
         guias: guiasProveedor,
         guias_clientes: guiasClientes,
+        guia_entrada_despacho: guiaEntradaDespacho,
         guia_despacho: guiaDespacho,
+        incluir_guia_salida:
+          tipoIngreso !== "Despacho de Mineral" && Boolean(gDesp),
       });
     },
     [cargarAuxProveedor, cargarPuntosCliente, cargarPuntosDestinoCliente],
@@ -717,8 +815,12 @@ export const useProgramarForm = (
     const guiasPayload: GuiaProgramacionPayload[] = [];
     const guiasArchivos: GuiaProgramacionArchivos = {};
 
-    const toPayload = (g: GuiaProgramacionInput): GuiaProgramacionPayload => ({
+    const toPayload = (
+      g: GuiaProgramacionInput,
+      momento: "Entrada" | "Salida",
+    ): GuiaProgramacionPayload => ({
       id: g.id ?? null,
+      momento,
       id_proveedor: g.id_proveedor ?? null,
       id_proveedor_emisor: g.id_proveedor_emisor ?? g.id_proveedor ?? null,
       id_cliente: g.id_cliente ?? null,
@@ -738,53 +840,43 @@ export const useProgramarForm = (
       guia_transportista_archivo: g.guia_transportista_archivo,
     });
 
-    if (form.tipo_ingreso === "Recepción de Mineral") {
-      form.guias.forEach((g, indice) => {
-        guiasPayload.push(toPayload(g));
-        const archivos: { guia_remitente?: File; guia_transportista?: File } =
-          {};
-        if (g.guia_remitente_file)
-          archivos.guia_remitente = g.guia_remitente_file;
-        if (g.guia_transportista_file)
-          archivos.guia_transportista = g.guia_transportista_file;
-        if (Object.keys(archivos).length > 0) guiasArchivos[indice] = archivos;
-      });
-    } else if (form.tipo_ingreso === "Otros Servicios") {
-      form.guias_clientes.forEach((g, indice) => {
-        guiasPayload.push(toPayload(g));
-        const archivos: { guia_remitente?: File; guia_transportista?: File } =
-          {};
-        if (g.guia_remitente_file)
-          archivos.guia_remitente = g.guia_remitente_file;
-        if (g.guia_transportista_file)
-          archivos.guia_transportista = g.guia_transportista_file;
-        if (Object.keys(archivos).length > 0) guiasArchivos[indice] = archivos;
-      });
-    } else if (form.tipo_ingreso === "Despacho de Mineral") {
-      const g = form.guia_despacho;
-      const tieneDatos =
-        g.guia_remitente.trim() !== "" ||
-        g.guia_transportista.trim() !== "" ||
-        Boolean(g.id_punto_destino) ||
-        Boolean(g.fecha_emision) ||
-        Boolean(g.fecha_inicio_traslado) ||
-        (g.peso_guia_remision !== "" &&
-          g.peso_guia_remision !== null &&
-          Number(g.peso_guia_remision) > 0) ||
-        Boolean(g.guia_remitente_file) ||
-        Boolean(g.guia_transportista_file) ||
-        Boolean(g.guia_remitente_archivo) ||
-        Boolean(g.guia_transportista_archivo);
+    const pushGuiaConArchivos = (
+      g: GuiaProgramacionInput,
+      momento: "Entrada" | "Salida",
+    ) => {
+      const indice = guiasPayload.length;
+      guiasPayload.push(toPayload(g, momento));
+      const archivos: { guia_remitente?: File; guia_transportista?: File } = {};
+      if (g.guia_remitente_file)
+        archivos.guia_remitente = g.guia_remitente_file;
+      if (g.guia_transportista_file)
+        archivos.guia_transportista = g.guia_transportista_file;
+      if (Object.keys(archivos).length > 0) guiasArchivos[indice] = archivos;
+    };
 
-      if (tieneDatos) {
-        guiasPayload.push(toPayload(g));
-        const archivos: { guia_remitente?: File; guia_transportista?: File } =
-          {};
-        if (g.guia_remitente_file)
-          archivos.guia_remitente = g.guia_remitente_file;
-        if (g.guia_transportista_file)
-          archivos.guia_transportista = g.guia_transportista_file;
-        if (Object.keys(archivos).length > 0) guiasArchivos[0] = archivos;
+    if (form.tipo_ingreso === "Recepción de Mineral") {
+      form.guias.forEach((g) => pushGuiaConArchivos(g, "Entrada"));
+      if (form.incluir_guia_salida && guiaTieneDatos(form.guia_despacho)) {
+        pushGuiaConArchivos(form.guia_despacho, "Salida");
+      }
+    } else if (form.tipo_ingreso === "Otros Servicios") {
+      form.guias_clientes.forEach((g) => pushGuiaConArchivos(g, "Entrada"));
+      if (form.incluir_guia_salida && guiaTieneDatos(form.guia_despacho)) {
+        pushGuiaConArchivos(form.guia_despacho, "Salida");
+      }
+    } else if (form.tipo_ingreso === "Despacho de Mineral") {
+      if (guiaTieneDatos(form.guia_entrada_despacho)) {
+        pushGuiaConArchivos(form.guia_entrada_despacho, "Entrada");
+      }
+      if (guiaTieneDatos(form.guia_despacho)) {
+        pushGuiaConArchivos(form.guia_despacho, "Salida");
+      }
+    } else {
+      if (guiaTieneDatos(form.guia_entrada_despacho)) {
+        pushGuiaConArchivos(form.guia_entrada_despacho, "Entrada");
+      }
+      if (form.incluir_guia_salida && guiaTieneDatos(form.guia_despacho)) {
+        pushGuiaConArchivos(form.guia_despacho, "Salida");
       }
     }
 
@@ -1024,6 +1116,8 @@ export const useProgramarForm = (
     removeArchivoGuiaProveedor,
     updateGuiaCliente,
     removeArchivoGuiaCliente,
+    updateGuiaEntradaDespacho,
+    removeArchivoGuiaEntradaDespacho,
     updateGuiaDespacho,
     removeArchivoGuiaDespacho,
     handleEmpresaCreada,

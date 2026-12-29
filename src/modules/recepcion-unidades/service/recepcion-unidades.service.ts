@@ -39,17 +39,18 @@ const appendGuiasArchivos = (
     number,
     { guia_remitente?: File; guia_transportista?: File }
   >,
+  fieldPrefix = "guias_archivos",
 ): void => {
   Object.entries(guiasArchivos ?? {}).forEach(([indice, archivos]) => {
     if (archivos.guia_remitente) {
       fd.append(
-        `guias_archivos[${indice}][guia_remitente]`,
+        `${fieldPrefix}[${indice}][guia_remitente]`,
         archivos.guia_remitente,
       );
     }
     if (archivos.guia_transportista) {
       fd.append(
-        `guias_archivos[${indice}][guia_transportista]`,
+        `${fieldPrefix}[${indice}][guia_transportista]`,
         archivos.guia_transportista,
       );
     }
@@ -93,6 +94,14 @@ export const RecepcionUnidadesService = {
       formData.append("guias", JSON.stringify(payload.guias));
     }
     appendGuiasArchivos(formData, payload.guias_archivos);
+    if (payload.guias_salida && payload.guias_salida.length > 0) {
+      formData.append("guias_salida", JSON.stringify(payload.guias_salida));
+    }
+    appendGuiasArchivos(
+      formData,
+      payload.guias_salida_archivos,
+      "guias_salida_archivos",
+    );
 
     if (payload.guia_remitente_file) {
       formData.append("guia_remitente_file", payload.guia_remitente_file);

@@ -1,15 +1,8 @@
 import { Text, Badge, Group, ActionIcon, Tooltip } from "@mantine/core";
-import {
-  IconBan,
-  IconBuildingSkyscraper,
-  IconCircleCheck,
-  IconEye,
-} from "@tabler/icons-react";
+import { IconBan, IconCircleCheck, IconEye } from "@tabler/icons-react";
 import { DataTableEstandar } from "../../../../presentation/utils/datatable-estandar";
 import { mostrarConfirmacion } from "../../../../presentation/utils/modal-confirmacion";
-import type {
-  DespachoListItem,
-} from "../../service/programacion-despachos.responses";
+import type { DespachoListItem } from "../../service/programacion-despachos.responses";
 import { formatNumber } from "../../../../shared/functions/formatNumber";
 
 interface Props {
@@ -50,8 +43,19 @@ export const TablaDespachos = ({
       idAccessor="id"
       records={despachos}
       loading={loading}
-      onRowClick={onRowClick ? ((record: DespachoListItem) => onRowClick(record)) : undefined}
+      onRowClick={
+        onRowClick
+          ? (record: DespachoListItem) => onRowClick(record)
+          : undefined
+      }
       columns={[
+        {
+          accessor: "index",
+          title: "#",
+          textAlign: "center",
+          width: 50,
+          render: (_, index) => index + 1,
+        },
         {
           accessor: "correlativo",
           title: "Correlativo",
@@ -67,36 +71,19 @@ export const TablaDespachos = ({
           accessor: "cliente_razon_social",
           title: "Cliente",
           width: 240,
-          textAlign: "center",
           render: (r: DespachoListItem) => (
-            <div className="flex flex-col items-center gap-0.5 w-full text-center">
+            <div className="flex flex-col gap-0.5 w-full">
               <Text size="sm" className="text-zinc-200" fw={500}>
                 {r.cliente_razon_social}
               </Text>
-              <Text size="xs" className="text-zinc-500">
+              <Text size="xs" className="text-zinc-300">
                 {r.cliente_ruc}
               </Text>
               {r.punto_destino_direccion && (
-                <Text size="11px" className="text-zinc-400 line-clamp-1">
+                <Text size="xs" className="text-zinc-400 ">
                   {r.punto_destino_direccion}
                 </Text>
               )}
-            </div>
-          ),
-        },
-        {
-          accessor: "empresa_razon_social",
-          title: "Empresa",
-          width: 220,
-          textAlign: "center",
-          render: (r: DespachoListItem) => (
-            <div className="flex flex-col items-center gap-0.5 w-full text-center">
-              <Group gap={4} justify="center" wrap="nowrap">
-                <IconBuildingSkyscraper size={14} className="text-teal-400" />
-                <Text size="sm" className="text-zinc-200" fw={500}>
-                  {r.empresa_razon_social ?? "—"}
-                </Text>
-              </Group>
             </div>
           ),
         },
@@ -114,11 +101,14 @@ export const TablaDespachos = ({
                 <Text size="sm" className="text-zinc-200" fw={600}>
                   {formatNumber(tomado, 3)} KG
                 </Text>
-                <Text size="11px" className="text-zinc-500">
-                  Pendiente: <span className="text-amber-400">{formatNumber(pendiente, 3)} KG</span>
+                <Text size="xs" className="text-zinc-300">
+                  Por cargar:{" "}
+                  <span className="text-amber-400">
+                    {formatNumber(pendiente, 3)} KG
+                  </span>
                 </Text>
-                <Text size="11px" className="text-emerald-400">
-                  Programado: {formatNumber(distribuido, 3)} KG
+                <Text size="xs" className="text-emerald-400">
+                  Cargado: {formatNumber(distribuido, 3)} KG
                 </Text>
               </div>
             );
@@ -145,7 +135,7 @@ export const TablaDespachos = ({
               <Text size="xs" className="text-zinc-300" fw={500}>
                 {formatFecha(r.created_at)}
               </Text>
-              <Text size="11px" className="text-zinc-500">
+              <Text size="xs" className="text-zinc-400">
                 {r.empleado_registro_nombre ?? "—"}
               </Text>
             </div>

@@ -29,8 +29,10 @@ import { ModalEstandar } from "../../../../presentation/utils/modal-estandar";
 import { ArchivoCard } from "../../../../presentation/utils/archivo/archivo-card";
 import { mostrarConfirmacion } from "../../../../presentation/utils/modal-confirmacion";
 import type { IArchivo } from "../../../../shared/interfaces/archivo";
-import { MOTIVO_TRASLADO_OPTIONS } from "../../../../shared/enums/_generic/motivo-traslado";
-import type { MotivoTraslado } from "../../../../shared/enums/_generic/motivo-traslado";
+import {
+  MOTIVO_TRASLADO_OPTIONS,
+  MotivoTraslado,
+} from "../../../../shared/enums/_generic/motivo-traslado";
 import { useGuiaSegundoTramo } from "../../hooks/useGuiaSegundoTramo";
 import { AuxService } from "../../../../service/auxiliar.service";
 import { PlantasDestinoService } from "../../../plantas-destino/service/plantas-destino.service";
@@ -471,19 +473,29 @@ export const ModalGuiaSegundoTramo = ({
     };
   };
 
-  const handleSubmit = async () => {
-    if (!motivoTraslado) return;
-    if (!guiaRemitente.trim()) return;
+  const tieneArchivoRemitente =
+    Boolean(documentoRemitente) ||
+    (!remitenteEliminado && Boolean(archivoRemitenteExistente));
+  const tieneArchivoTransportista =
+    !sinGuiaTransportista &&
+    (Boolean(documentoTransportista) ||
+      (!transportistaEliminado && Boolean(archivoTransportistaExistente)));
+  const tieneAlgunDatoOArchivo =
+    guiaRemitente.trim().length > 0 ||
+    (!sinGuiaTransportista && guiaTransportista.trim().length > 0) ||
+    tieneArchivoRemitente ||
+    tieneArchivoTransportista ||
+    Boolean(idPuntoDestino);
 
-    const guiaRemitenteTrim = guiaRemitente.trim();
+  const handleSubmit = async () => {
+    if (!tieneAlgunDatoOArchivo) return;
+
+    const guiaRemitenteTrim = guiaRemitente.trim() || null;
     const numeroGuiaTransportista = sinGuiaTransportista
       ? null
       : guiaTransportista.trim() || null;
-
-    if (!sinGuiaTransportista && !numeroGuiaTransportista) {
-      // Si el usuario no marco "sin guia transportista" y dejo vacio, abortar.
-      return;
-    }
+    const motivoFinal = (motivoTraslado ||
+      MotivoTraslado.VentaSujetaConfirmacion) as MotivoTraslado;
 
     const idRemitenteNum = remitenteId ? Number(remitenteId) : null;
     const idPuntoDestinoNum = idPuntoDestino ? Number(idPuntoDestino) : null;
@@ -498,7 +510,7 @@ export const ModalGuiaSegundoTramo = ({
     try {
       if (esEdicion && guia) {
         const actualizada = await actualizarGuia(idDistribucion, guia.id, {
-          motivo_traslado: motivoTraslado as MotivoTraslado,
+          motivo_traslado: motivoFinal,
           fecha_inicio_traslado: dateInputToIsoDate(
             fechaInicioTraslado,
             guia.fecha_inicio_traslado,
@@ -532,7 +544,7 @@ export const ModalGuiaSegundoTramo = ({
         onSaved(actualizada);
       } else {
         const creada = await crearGuia(idDistribucion, {
-          motivo_traslado: motivoTraslado as MotivoTraslado,
+          motivo_traslado: motivoFinal,
           fecha_inicio_traslado: dateInputToIsoDate(fechaInicioTraslado, null),
           fecha_emision: dateInputToIsoDateTime(fechaEmision, null),
           fecha_en_planta: dateInputToIsoDateTime(fechaEnPlanta, null),
@@ -557,11 +569,7 @@ export const ModalGuiaSegundoTramo = ({
   };
 
   const submitDisabled =
-    submitting ||
-    cargandoInicial ||
-    !motivoTraslado ||
-    !guiaRemitente.trim() ||
-    (!sinGuiaTransportista && !guiaTransportista.trim());
+    submitting || cargandoInicial || !tieneAlgunDatoOArchivo;
 
   const titulo = esEdicion
     ? `Editar Guía de Segundo Tramo — Distribución #${contexto?.distribucionId ?? idDistribucion}`
