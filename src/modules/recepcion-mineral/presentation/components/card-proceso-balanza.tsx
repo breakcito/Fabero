@@ -675,14 +675,14 @@ export const CardProcesoBalanza = ({
         loaderProps={{ color: "indigo", type: "dots" }}
       />
       {/* Layout 2 columnas */}
-      <Grid columns={24} gutter="xs">
+      <Grid
+        columns={24}
+        gutter="xs"
+        className="bg-zinc-900/30 border border-zinc-800/80"
+      >
         {/* === Columna Izquierda: Datos de la unidad (Condición siempre bloqueada; resto bloqueado si es programación) === */}
         <Grid.Col span={{ base: 24, md: 8 }}>
-          <Paper
-            radius="md"
-            p="xs"
-            className="bg-zinc-900/30 border border-zinc-800/80 h-full"
-          >
+          <div className="h-full flex flex-col rounded-md p-3">
             <Group
               justify="space-between"
               align="center"
@@ -1032,16 +1032,12 @@ export const CardProcesoBalanza = ({
                 </div>
               </Grid.Col>
             </Grid>
-          </Paper>
+          </div>
         </Grid.Col>
 
         {/* === Columna Derecha: Lotes === */}
         <Grid.Col span={{ base: 24, md: 16 }}>
-          <Paper
-            radius="md"
-            p="xs"
-            className="bg-zinc-900/30 border border-zinc-800/80 h-full flex flex-col"
-          >
+          <div className="h-full flex flex-col rounded-md p-3">
             {/* Header interno: contador de lotes/particiones + botones de acción.
                 El subtítulo "Proceso de Pesaje y Lotes" vive en el header GLOBAL
                 del panel (en recepcion-mineral.page.tsx), no aquí. */}
@@ -1131,7 +1127,7 @@ export const CardProcesoBalanza = ({
                 {loadingItems && <Skeleton height={96} radius="md" />}
               </div>
             )}
-          </Paper>
+          </div>
         </Grid.Col>
       </Grid>
 
